@@ -247,9 +247,17 @@ const signature=[{},{
  j5:[[-7,-14,-6,-11,17,-58,13,-40,11,-26,-16,-29,-.19],[9,7,-19,-3,33,-4,18,-13,4,-44,-22,-28,.23]],
  shot:[[0,0,-13,-3,10,-14,16,-22,8,-60,-12,-30,-.16],[10,4,-19,-3,19,-3,20,-12,37,-34,-17,-26,.16]]
 }];
+// 二段与抓投分别使用独立蓄势和发力姿势。
+forms.second=forms.grab=forms.j1;
+for(let k=0;k<4;k++){
+ signature[k].second=[[-9,7,-20,-3,13,-3,16,-11,-9,-21,13,-44,-.26],
+ [[15,6,-22,-3,25,-3,20,-11,48,-21,-21,-39,.29],[-8,-2,-15,-3,21,-3,13,-12,36,-43,25,-22,-.17],[17,10,-22,-3,22,-3,14,-10,53,-24,43,-38,.31],[-10,-9,-13,-6,29,-61,14,-18,14,-24,-16,-41,-.32]][k]];
+ signature[k].grab=[[1,9,-21,-3,14,-3,16,-9,22,-25,14,-21,.09],[11,5,-17,-3,21,-3,14,-12,41,-34,38,-19,.23],
+ [[-10,-3,-24,-3,12,-3,10,-12,-25,-52,-13,-45,-.31],[4,11,-21,-3,27,-4,15,-10,20,-15,13,-12,.18],[2,-6,-19,-3,15,-3,13,-10,29,-63,-7,-59,-.05],[-7,-8,-15,-3,20,-41,14,-12,28,-57,5,-46,-.21]][k]]
+}
 for(const kit of signature)for(const frames of Object.values(kit)){
  const [a,b]=frames;
- frames.push(b.map((v,i)=>i===0||i===1||i>=8?v+(v-a[i])*.095:v))
+ if(frames.length===3)continue;frames.push(b.map((v,i)=>i===0||i===1||i>=8?v+(v-a[i])*.095:v))
 }
 function strokeArc(x,y,m,n,u,v,color,width){
  for(let i=0;i<36;i++){
@@ -381,6 +389,7 @@ function cat(p,t,ghost=false,alt=false){
  if(hit&&a==='dive'){dx=-12;v=-4}
  if(dash&&p.dd!==p.d)dx=-9;
  c.save();c.translate(Math.round(p.x),Math.round(p.y));c.scale(p.d,1);
+ if(p.toss){c.translate(0,-25);c.rotate((10-p.toss)*.58);c.translate(0,25)}
  if(p.down||!p.life){c.translate(-25,-3);c.rotate(1.48)}
  if(ghost)c.globalAlpha=.23;
  if(p.flash&&!ghost&&display.flash){
@@ -456,7 +465,13 @@ function cat(p,t,ghost=false,alt=false){
  if(display.effects&&hit&&a!=='counter'&&a!=='shot'){
  let size=m[5],up=['lift','rise','fan'].includes(a),Y=low?-21:-32;
  c.save();
- if(a==='air2'||a==='air3')styleFx(k||1,a==='air2'?'j4':'j3',phase,size);
+ if(a==='grab')burstRing(33,-31,12+phase*2,.9,false);
+ else if(a==='second'){
+   if(k===1)for(let i=0;i<3;i++)strokeArc(12,-22,65,-75+i*33,129,-31,'#9ffafa',3);
+   else if(k===0){for(let i=0;i<3;i++)strokeArc(-12,-51+i*8,99,-60,60,-8+i*5,'#ff8d53',4)}
+   else styleFx(k,k===2?'j5':'j3',phase,size)
+ }
+ else if(a==='air2'||a==='air3')styleFx(k||1,a==='air2'?'j4':'j3',phase,size);
  else if(k>0&&(a==='wheel'||a==='heel'))styleFx(k,a==='wheel'?'j3':'j4',phase,size);
  else if(k>0&&/^j[1-5]$/.test(a)){styleFx(k,a,phase,size)}
  else if(a==='zip'||a==='bolt'||a==='cloud'){
@@ -629,7 +644,10 @@ function render(g,debug,shake){
  if(!display.effects&&e.type!=='break'&&e.type!=='parry'&&e.type!=='guard')continue;
  let f=1-e.n/e.max,x=e.x,y=e.y;
  c.save();c.globalAlpha=Math.min(1,1.8*(1-f));
- if(e.type==='decoy'){
+ if(e.type==='wallBurst'){
+   for(let i=-5;i<=5;i++)line(x,y,x+e.d*(1+f*55)*(1-Math.abs(i)*.1),y+i*(4+9*f),'#ffe396')
+   glyph(e.txt,x+e.d*56,y-39-f*20,'#fff2a6',13)
+ }else if(e.type==='decoy'){
    c.translate(x,y-22-12*Math.sin(f*3.14));c.rotate(f*e.d*1.7);
    rect(-8,-20,16,40,ink);rect(-6,-18,12,36,'#906039');rect(-4,-18,3,36,'#dba963');
    for(let j of [-11,8])rect(-8,j,16,4,'#ffe8b4');

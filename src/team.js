@@ -121,7 +121,7 @@ class Squad extends Arena{
    return
   }
   if(a==='shot'&&source===2){o.lastEmber=this.t;o.emberHit=!def}
-  const q=p.qi,r=o.qi,armor=(o.armor||o.palmGuard&&o.a==='palm')&&!def&&moves[a][3]<90&&!o.stun;
+  const q=p.qi,r=o.qi,armor=a!=='grab'&&(o.armor||o.palmGuard&&o.a==='palm')&&!def&&moves[a][3]<90&&!o.stun;
   const pose={a:o.a,f:o.f,stun:o.stun,vx:o.vx,vy:o.vy,fall:o.fall};
   super.hit(p,o,a,d,def,source);
   if(p.awake||['spark','echo','aidHit','duo','blaze','thunder'].includes(a))p.qi=q;

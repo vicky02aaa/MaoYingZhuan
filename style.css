@@ -84,7 +84,7 @@ h2{margin:0 0 1.25cqw;font-size:2.45cqw;letter-spacing:.25cqw}
 #guide{gap:.8cqw}#options{flex:none}
 
 #card:has(.routes){width:57cqw}
-.routes{display:grid;grid-template-columns:auto 1fr auto;text-align:left;align-items:center;column-gap:1.35cqw;row-gap:1.18cqw;margin:1.8cqw 0}
+.routes{display:grid;grid-template-columns:auto 1fr auto;text-align:left;align-items:center;column-gap:1.35cqw;row-gap:.68cqw;margin:1cqw 0}
 .routes b{font-weight:600;color:#ffcd86}
 .routes span{color:#eaf4ff;line-height:1.7}
 .routes small{color:#9fb9cc;text-align:right;font-size:1.04cqw}

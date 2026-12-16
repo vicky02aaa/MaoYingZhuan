@@ -534,6 +534,26 @@
    "pass": true
   },
   {
+   "name": "second keyboard",
+   "pass": true
+  },
+  {
+   "name": "grab keyboard",
+   "pass": true
+  },
+  {
+   "name": "throw crosses",
+   "pass": true
+  },
+  {
+   "name": "wall",
+   "pass": true
+  },
+  {
+   "name": "wall chase",
+   "pass": true
+  },
+  {
    "name": "perfect window",
    "pass": true
   },

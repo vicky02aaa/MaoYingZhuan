@@ -33,6 +33,15 @@ for(let k=1;k<4;k++){
 // 防反只在精准格挡后的短时间内开放。
 [[3,4,12,62,22,67,'返影爪'],[4,4,15,54,24,94,'卷雪引'],[5,5,18,90,27,76,'震炉掌'],[3,4,14,58,32,70,'逆雷踢']].forEach((m,i)=>styles[i].riposte=m);
 moves.riposte=styles[0].riposte;
+const openers=['pierce','snow','palm','zip'];
+const arts=[
+ [[4,4,12,68,26,74,'折影返爪'],[5,3,21,74,32,35,'翻肩换位'],'绕背返爪','背投','低弹快追'],
+ [[5,5,12,51,31,132,'雪线回牵'],[7,3,20,60,35,42,'流袖缠摔'],'牵回身前','近身绊摔','长距回弹'],
+ [[8,5,18,97,32,97,'崩炉劲'],[9,4,23,105,38,37,'扛鼎投'],'震飞撞墙','举高远投','滞墙再落'],
+ [[4,5,10,58,34,83,'逐雷升脚'],[6,3,18,64,35,36,'天轮抛'],'浮空追打','挑抛','高弹追空']
+];
+arts.forEach(([second,grab],i)=>Object.assign(styles[i],{second,grab}));
+Object.assign(moves,{second:arts[0][0],grab:arts[0][1]});
 const moveOf=(k,a)=>styles[k]?.[a]||moves[a];
 const chainText=k=>[1,2,3,4,5].map(i=>moveOf(k,'j'+i)[6]).join(' → ');
 
@@ -47,7 +56,7 @@ const breakRange=52;
 function actor(i,kind,x){
  return {i,kind,x,y:310,d:i?-1:1,life:1000,qi:0,guard:100,vx:0,vy:0,ground:true,jumps:0,airDash:false,walk:0,
  a:'',f:0,hit:false,cancel:0,stun:0,block:0,hold:false,parry:0,lock:0,regen:0,inv:0,cd:0,dash:0,dc:0,dd:1,slip:0,dodgeCD:0,dodge:false,
- escapeCD:0,reply:0,retry:false,landing:0,guardAge:0,runFrame:0,prevMove:'',prevF:0,closeFrames:0,broken:0,chain:0,damage:0,lifts:0,combo:0,sum:0,show:0,skip:-1,down:0,tech:0,buf:[],keys:{},trail:[],flash:0,wasHit:0,evaded:false,wall:0}
+ pursue:0,pin:0,phase2:0,toss:0,rebound:0,bounced:false,escapeCD:0,reply:0,retry:false,landing:0,guardAge:0,runFrame:0,prevMove:'',prevF:0,closeFrames:0,broken:0,chain:0,damage:0,lifts:0,combo:0,sum:0,show:0,skip:-1,down:0,tech:0,buf:[],keys:{},trail:[],flash:0,wasHit:0,evaded:false,wall:0}
 }
 class Arena{
  constructor(mode=0,kinds=[0,1],flat=false){
@@ -93,7 +102,9 @@ class Arena{
  if(--this.plan<=0){
  this.plan=7+Math.floor(this.rand()*9);this.ai={};let k=this.ai,r=this.rand();
  const press=key=>this.input(1,key,k);
- if(b.reply&&d<95)press('j')
+ if(b.phase2)press('i');
+ else if(a.hold&&d<42&&r>.64){k.s=true;press('uShot')}
+ else if(b.reply&&d<95)press('j')
  else if(b.stun&&b.chain>=3&&!b.escapeCD&&r<.58)press('lDash')
  else if(a.hold&&b.ground&&!b.a&&d<breakRange&&r<.55){k[dx>0?'r':'l']=true;press('j')}
  else if(b.stun){if(r<.4)press('k')}
@@ -113,7 +124,17 @@ class Arena{
  }
  start(p,a){
  Object.assign(p,{reply:0,prevMove:p.a,prevF:p.f,a,f:0,hit:false,cancel:0,inv:0,hold:false,parry:0,walk:0,dash:0,slip:0});
- if(specials.includes(a))p.cd=240;
+ if(specials.includes(a)){p.cd=240;p.phase2=0}
+ if(a==='second'){
+   const o=this.p[1-p.i];p.phase2=0;
+   if(!p.kind&&Math.abs(o.x-p.x)<148){
+     this.fx('dash',p.x,p.y,p.d,0,'',10);
+     const to=o.x+p.d*38;
+     if(to>=14&&to<=626)p.x=to
+   }
+   p.d=Math.sign(o.x-p.x)||p.d;
+   this.fx('notice',p.x,p.y-63,p.d,p.kind,arts[p.kind][0][6],22)
+ }
  p.retry=false;if(a==='moon'||a==='storm')p.qi=0
  }
  action(p,b){
@@ -126,8 +147,8 @@ class Arena{
    this.fx('decoy',p.x,p.y,p.d,p.kind,'',26);
    Object.assign(p,{x,y:foe.y,d:Math.sign(foe.x-x),vx:0,vy:0,ground:foe.ground,jumps:foe.ground?0:1,
     a:'',fall:false,stun:0,chain:0,lifts:0,damage:0,wasHit:0,flash:0,inv:16,escapeCD:720,
-    buf:[],retry:false,mark:0,hold:false,reply:0,airDash:false,skip:-1,trail:[]});
-   foe.combo=foe.sum=foe.show=0;
+    buf:[],pin:0,toss:0,rebound:0,bounced:false,retry:false,mark:0,hold:false,reply:0,airDash:false,skip:-1,trail:[]});
+   foe.pursue=0;foe.combo=foe.sum=foe.show=0;
    this.fx('notice',x,p.y-62,p.d,p.kind,'替身',26);this.shake=3;return true
  }
  if(p.block||p.stun||p.down)return false;
@@ -136,13 +157,26 @@ class Arena{
    this.start(p,'riposte');p.inv=moveOf(p.kind,'riposte')[0]+1;return true
  }
  const o=this.p[1-p.i],dx=o.x-p.x,dist=Math.abs(dx),inDash=p.dash>0;
+ if(k==='j'&&p.pursue&&o.stun&&o.bounced&&dist<155&&(!a||['j5','second','grab'].includes(a))){
+   p.pursue=0;p.d=Math.sign(dx)||p.d;
+   p.vx=p.d*Math.max(0,dist-40)*.31;
+   if(p.kind===3){
+     p.ground=false;p.jumps=1;p.vy=cap((o.y-p.y)/5+o.vy,-12,-3);
+     this.start(p,'air')
+   }else this.start(p,['rush','j3','j3'][p.kind]);
+   return true
+ }
+ if(k==='i'&&p.phase2&&!inDash&&(!a||a===openers[p.kind])){
+   this.start(p,'second');return true
+ }
+ if(k==='uShot'&&b.s&&p.ground&&!inDash&&!a){p.d=Math.sign(dx)||p.d;this.start(p,'grab');return true}
  const basic=links.includes(a)||a==='riposte'&&p.kind<2;
  // 空挥仅开放普攻派生，不允许无代价冲刺取消。
  const whiff=links.includes(a)&&!p.hit&&p.f>=moveOf(p.kind,a)[0]+moveOf(p.kind,a)[1]+1;
  if(a&&!(whiff&&k==='j')&&!(p.cancel&&(
     (basic&&['j','i','uShot'].includes(k))||
     (a==='breach'&&k==='j'&&p.f>=moves.breach[0]+5)||
-    (['j','k'].includes(k)&&(a==='lift'||a==='riposte'&&p.kind===3)&&o.stun&&!o.ground)||
+    (['j','k'].includes(k)&&(a==='lift'||(a==='riposte'||a==='second'||a==='grab')&&p.kind===3)&&o.stun&&!o.ground&&!o.toss)||
     (airborne.includes(a)&&['j','i'].includes(k))||
     (k==='lDash'&&(basic||a==='air')&&!p.evaded))))return false;
  if((k==='i'&&p.cd)||(k==='o'&&p.qi<100))return true;
@@ -175,7 +209,7 @@ class Arena{
  }
  if(k==='j'){
    let next;
-   if(a==='lift'||a==='riposte'&&p.kind===3){
+   if(a==='lift'||(a==='riposte'||a==='second'||a==='grab')&&p.kind===3){
      p.ground=false;p.jumps=1;p.vy=-9;p.vx=p.d*Math.max(0,dist-35)*.2;
      this.fx('dust',p.x,p.y,p.d,p.kind,'',12);next='air'
    }else if(!p.ground)next=b.s||a==='air3'?'dive':a==='air'?'air2':a==='air2'?'air3':'air';
@@ -201,7 +235,7 @@ class Arena{
  if(!k.j)p.retry=false;
  else if(p.stun||p.down||p.block)p.retry=true;
  if(p.landing)p.landing--;
- for(const f of ['escapeCD','reply','stun','broken','block','slip','dodgeCD','dc','cd','lock','inv','regen','show','flash','tech','down','wasHit'])if(p[f])p[f]--;
+ for(const f of ['pursue','phase2','escapeCD','reply','stun','broken','block','slip','dodgeCD','dc','cd','lock','inv','regen','show','flash','tech','down','wasHit'])if(p[f])p[f]--;
  if(p.a&&p.f>=moveOf(p.kind,p.a).slice(0,3).reduce((a,b)=>a+b)){
    
    if(p.a==='wheel')this.start(p,'heel');
@@ -209,7 +243,7 @@ class Arena{
  }
  if(!p.stun&&!p.down&&!p.a&&!p.dash&&!p.block&&!p.hold&&Math.abs(o.x-p.x)>1)p.d=Math.sign(o.x-p.x);
  if(!p.broken&&p.guard===0&&!p.block)p.guard=50;
- if(!p.stun&&!p.down){p.chain=p.damage=p.lifts=0;o.evaded=false}
+ if(!p.stun&&!p.down){p.chain=p.damage=p.lifts=p.rebound=0;p.bounced=false;o.evaded=false}
  if(p.hold&&!k.s){p.lock=12;p.hold=false;p.parry=0}
  if(p.down&&p.down>=14&&p.buf.some(b=>b.key==='k')){
  p.down=0;p.stun=0;p.inv=18;p.buf=[];this.fx('notice',p.x,p.y-62,p.d,p.kind,'受身')
@@ -225,7 +259,7 @@ class Arena{
  // 按住一次只打一套，手动输入优先。
  const m0=moveOf(p.kind,p.a);
  if(k.j&&!p.buf.length&&((links.includes(p.a)&&!p.hit&&p.f===m0[0]+m0[1]+1)||
-   ((p.a==='lift'||p.a==='riposte'&&p.kind===3||airborne.includes(p.a))&&p.cancel===6)))
+   ((p.a==='lift'||['riposte','second','grab'].includes(p.a)&&p.kind===3||airborne.includes(p.a))&&p.cancel===6)))
    this.action(p,{key:'j',x,u:k.u,s:k.s});
  if(k.j&&!p.buf.length&&(links.includes(p.a)||p.a==='riposte'&&p.kind<2||p.a==='breach')&&p.cancel===6)
    this.action(p,{key:'j',x,u:k.u,s:k.s});
@@ -279,8 +313,16 @@ class Arena{
    speed=p.d*Math.min(Math.abs(speed),Math.max(0,(o.x-p.x)*p.d-40));
  if(p.dash||p.a==='moon'||p.a==='pierce'||p.a==='rush'&&p.f<8){p.trail.unshift({x:p.x,y:p.y,t:6,d:p.d,dash:p.dash,a:p.a,f:p.f})}
  p.trail=p.trail.filter(t=>--t.t>0);
+ if(p.pin&&p.stun){p.pin--;return}
  const old=p.y;
- p.x=cap(p.x+speed+p.vx,14,626);p.vx*=.76;
+ p.x=cap(p.x+speed+p.vx,14,626);
+ // 只有被击飞并触墙才反弹。一次连段限一次，触发后给出追击时间。
+ if(p.rebound&&!p.bounced&&p.stun&&!p.inv&&((p.x===14&&p.vx<0)||(p.x===626&&p.vx>0))){
+   const type=p.rebound-1,d=p.x===14?1:-1;
+   o.pursue=22;p.pin=type===2?6:0;p.rebound=0;p.bounced=true;p.fall=false;p.ground=false;
+   p.vx=d*[9,16,5,8][type];p.vy=[-4,-5,-6,-8][type];p.stun=[30,34,40,38][type];
+   this.shake=6;this.fx('wallBurst',p.x,p.y-28,d,type,arts[type][4],30)
+ }else p.vx*=p.rebound ? .91 : .76;
  p.vy+=.56;p.y+=p.vy;p.ground=false;
  const land=y=>{p.y=y;p.ground=true;p.vy=0;p.jumps=0;p.airDash=false;p.wall=0;p.skip=-1};
  if(!this.flat)pads.forEach(([l,r,h],i)=>{if(p.skip!==i&&p.x>=l&&p.x<=r&&old<=h&&p.y>=h)land(h)});
@@ -295,6 +337,11 @@ class Arena{
  box(p){
  if(!p.a)return null;
  let m=moveOf(p.kind,p.a),a=p.a;if(p.f<=m[0]||p.f>m[0]+m[1]||!m[5])return null;
+ if(a==='grab'){
+   const o=this.p[1-p.i];
+   if(!p.ground||!o.ground||o.stun||o.dash||Math.abs(o.y-p.y)>12)return null
+ }
+ if(a==='second'&&p.kind===3)return [p.x+(p.d<0?-m[5]:-8),p.y-100,m[5]+8,110];
  if(p.kind===2&&a==='j5')return [p.x-84,p.y-33,168,34];
  if(p.kind===3&&['j4','j5'].includes(a))return [p.x+(p.d>0?-10:-m[5]),p.y-97,m[5]+10,102];
  let h=['lift','rise','fan'].includes(a)?82:a==='low'?21:a==='storm'?89:55;
@@ -326,7 +373,7 @@ class Arena{
  p.combo=o.chain;p.sum=o.damage;p.show=80;
  if(a!=='shot'&&p.a===a)p.cancel=10;
  if(!['moon','storm'].includes(a))p.qi=Math.min(100,p.qi+(specials.includes(a)?12:8));
- Object.assign(o,{reply:0,a:'',dash:0,slip:0,hold:false,block:0,stun:Math.max(o.broken,m[4]),life:Math.max(0,o.life-dam),flash:4,wasHit:10,cancel:0});
+ Object.assign(o,{pursue:0,pin:0,rebound:0,toss:0,phase2:0,reply:0,a:'',dash:0,slip:0,hold:false,block:0,stun:Math.max(o.broken,m[4]),life:Math.max(0,o.life-dam),flash:4,wasHit:10,cancel:0});
  o.vx=dir*(a==='j5'?9:m[3]>90?7:a==='lift'||a==='heel'?1.45:.85);
  if(a==='riposte'){
    if(p.kind===1)o.vx=-dir*4;
@@ -340,7 +387,7 @@ class Arena{
  if(p.kind===2&&a==='j4'){o.vy=-2.5;o.ground=false}
  if(p.kind===2&&a==='j5'){o.vy=-3;o.ground=false;o.vx=dir*4;o.fall=true}
  if(p.kind===3&&(a==='j3'||a==='j4')){o.vy=a==='j3'?-5:-2;o.ground=false}
- if(p.kind===3&&a==='j5'){o.vy=9;o.vx=dir*4;o.fall=true}
+ if(p.kind===3&&a==='j5'){const edge=(dir>0?626-o.x:o.x-14)<80;o.vy=edge?-2:9;o.vx=dir*(edge?14:4);o.fall=true}
  if(p.kind===0&&a==='j5'&&!o.ground)o.vy=2.4;
  if(['lift','rise','fan'].includes(a)){o.lifts++;o.vy=-8.4;o.ground=false}
  if(airborne.includes(a)){
@@ -349,6 +396,17 @@ class Arena{
  }
  if(a==='dive'){o.vy=o.ground?-2:14;o.ground=false;o.fall=true;o.vx=dir*3}
  if(a==='low'){o.vy=-2.7;o.ground=false;o.fall=true}
+ if(a===openers[p.kind]&&p.a===a)p.phase2=48;
+ if(a==='grab'){
+   p.cancel=0;o.toss=9;o.vx=o.vy=0;o.fall=false;o.block=0;o.parry=0;
+   this.fx('notice',p.x,p.y-55,dir,p.kind,m[6],25)
+ }
+ if(a==='second'){
+   o.ground=false;o.vx=dir*[12,-7,18,6][p.kind];o.vy=[-3,-2,-4,-8][p.kind];
+   if(p.kind===3){o.lifts++;o.vx=dir*1.4}
+   if(p.kind===2)o.fall=true
+ }
+ if(!o.bounced&&(a==='j5'||a==='second'&&p.kind<3&&p.kind!==1))o.rebound=p.kind+1;
  if(o.lifts>=3||o.chain>=12){o.inv=60;o.vy=4;o.fall=true;o.stun=50}
  this.shake=heavy?4:1.6;fx();this.fx(heavy?'heavy':'hit',o.x-dir*8,o.y-31,dir,p.kind,'−'+dam,23)
  }
@@ -364,7 +422,23 @@ class Arena{
  const level=l.ground&&r.ground&&Math.abs(l.y-r.y)<=18;
  for(const p of this.p)p.closeFrames=!level?0:Math.abs(l.x-r.x)<=breakRange?5:Math.max(0,p.closeFrames-1);
  const ai=this.think();this.step(l,r,keys[0]);this.step(r,l,this.mode===2||(!this.mode&&this.dummy===2)?keys[1]:ai);
- if(Math.abs(l.x-r.x)<25&&Math.abs(l.y-r.y)<44&&!this.p.some(p=>p.dash||p.a==='pierce'||p.a==='moon')){
+ // 抓取过程在双方移动完成后统一结算，避免左右玩家先后顺序影响投掷。
+ for(const target of this.p)if(target.toss){
+   const owner=other(target),k=owner.kind,d=owner.d;
+   if(owner.a!=='grab'||!target.stun||target.inv){target.toss=0;continue}
+   const t=(10-target.toss)/9;
+   target.x=cap(owner.x+d*(k===0?34-68*t:32-16*Math.sin(t*Math.PI)),14,626);
+   target.y=owner.y-[48,22,62,40][k]*Math.sin(t*2.8);
+   target.ground=false;target.vx=target.vy=0;
+   if(!--target.toss){
+     target.vx=d*[-10,2,18,1.5][k];target.vy=[-4,-3,-4,-8][k];
+     target.fall=k===2;target.stun=32;
+     if(!target.bounced&&k!==3)target.rebound=k+1;
+     if(k===0)owner.d=-d;
+     if(k===3)owner.cancel=7
+   }
+ }
+ if(!l.toss&&!r.toss&&Math.abs(l.x-r.x)<25&&Math.abs(l.y-r.y)<44&&!this.p.some(p=>p.dash||p.a==='pierce'||p.a==='moon')){
  const d=Math.sign(r.x-l.x)||1,mid=(r.x+l.x)/2;
  l.x=cap(mid-d*12.5,14,626);r.x=cap(mid+d*12.5,14,626)
  }
@@ -372,7 +446,7 @@ class Arena{
  const add=(p,a,d,source=p.kind)=>{
  let o=other(p);if(o.inv||o.down)return false;
  let front=o.d===-d,def=front&&o.a==='counter'&&o.f<=15?'counter':front&&(o.hold||o.block)?o.parry?'parry':'guard':'';
- hits.push([p,o,a,d,def,source]);return true
+ if(a==='grab')def='';hits.push([p,o,a,d,def,source]);return true
  };
  for(let p of this.p)if(!p.hit&&this.contact(other(p),this.box(p)))p.hit=add(p,p.a,p.d);
  this.shots=this.shots.filter(s=>{
