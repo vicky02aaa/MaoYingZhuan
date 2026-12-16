@@ -191,7 +191,7 @@ class Arena{
    // 出手时锁定直线，之后可跳开。投射物只在碰撞或飞出擂台时消失。
    const v=p.kind?9.1:9.6,x0=p.x+20*p.d,y0=p.y-30;
    const vy=cap((o.y-p.y)*v/Math.max(40,Math.abs(o.x-x0)),-4.8,4.8);
-   this.shots.push({owner:p,x:x0,y:y0,v:p.d*v,vy,age:0})
+   this.shots.push({owner:p,source:p.kind,x:x0,y:y0,v:p.d*v,vy,age:0})
  }
  if(a==='rise'||a==='fan'){p.vy=-6;p.ground=false;p.jumps=1}
  if(this.sound)this.sound(({j1:'claw',j2:'turn',j3:'sweep',j4:'knee',j5:'finish',breach:'crush',wheel:'turn',heel:'finish',dive:'finish',rush:'finish',shot:'wave'})[a]||'swish')}
@@ -268,6 +268,7 @@ class Arena{
  this.t++;this.effects=this.effects.filter(e=>--e.n>0);this.shake*=.78;
  if(this.intro){this.intro--;return}
  if(this.freeze){this.freeze--;return}
+ if(this.rows)this.partyTick();
  let [l,r]=this.p,other=p=>p===l?r:l;
  // 双方按同一帧开始的位置判断贴身，避免后更新的一方提前看到对手跳起。
  // 后退起手允许短暂容错，超过实际攻击范围则失效。
@@ -279,20 +280,28 @@ class Arena{
  l.x=cap(mid-d*12.5,14,626);r.x=cap(mid+d*12.5,14,626)
  }
  let hits=[];
- const add=(p,a,d)=>{
+ const add=(p,a,d,source=p.kind)=>{
  let o=other(p);if(o.inv||o.down)return false;
  let front=o.d===-d,def=front&&o.a==='counter'&&o.f<=15?'counter':front&&(o.hold||o.block)?o.parry?'parry':'guard':'';
- hits.push([p,o,a,d,def]);return true
+ hits.push([p,o,a,d,def,source]);return true
  };
  for(let p of this.p)if(!p.hit&&this.contact(other(p),this.box(p)))p.hit=add(p,p.a,p.d);
  this.shots=this.shots.filter(s=>{
  s.x+=s.v;s.y+=s.vy;s.age++;
- return s.y>=0&&s.y<311&&s.x>=0&&s.x<=640&&!(this.contact(other(s.owner),[s.x-8,s.y-5,16,10])&&add(s.owner,'shot',Math.sign(s.v)))
+ return s.y>=0&&s.y<311&&s.x>=0&&s.x<=640&&!(this.contact(other(s.owner),[s.x-8,s.y-5,16,10])&&add(s.owner,'shot',Math.sign(s.v),s.source))
+ });
+ if(this.rows)this.events=this.events.filter(e=>{
+   if(--e.wait>0)return true;
+   const o=other(e.p);
+   if((e.echo||e.kind!==1)&&Math.abs(o.x-e.x)<=e.radius&&Math.abs(o.y-e.y)<(e.kind===3?140:64))
+     add(e.p,e.echo?'echo':'aidHit',e.dir);
+   return false
  });
  for(let h of hits)this.hit(...h);
+ if(this.rows)for(let p of this.p)if(!p.life&&p.bench.life)this.switchIn(p,true);
  if(this.mode){
  if(--this.left<=0||!l.life||!r.life){
- const win=l.life===r.life?-1:l.life>r.life?0:1;if(win>=0)this.wins[win]++;
+ const diff=l.life+(l.bench?.life||0)-r.life-(r.bench?.life||0),win=!diff?-1:diff>0?0:1;if(win>=0)this.wins[win]++;
  this.end={win,match:this.wins.includes(2)}
  }
  }else for(let p of this.p)if(!p.life&&!p.stun&&!p.down){p.life=1000;p.inv=18}

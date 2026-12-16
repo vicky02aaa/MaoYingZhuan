@@ -136,9 +136,9 @@ const platform=layer(640,360,()=>{
  for(let u of [x+2,x+10,r-15,r-7]){rect(u,y-1,4,12,'#352031');rect(u+1,y-1,2,10,'#bc844b')}
  }
 });
-const ink='#0a111f', scar=['#e94124','#2bd2dc'];
+const ink='#0a111f', scar=['#e94124','#2bd2dc','#ff982a','#b594ff'];
 function catHead(kind,alt=false,blink=false){
- const fur=kind?'#fff3d7':'#283048',sh=kind?'#c6bec2':'#191f34',light=kind?'#fff9e6':'#4b5872',eye=kind?'#298e98':'#ffce63';
+ const fur=kind===2?'#ffad50':kind===3?'#bac8de':kind?'#fff3d7':'#283048',sh=kind===2?'#a64b23':kind===3?'#525680':kind?'#c6bec2':'#191f34',light=kind?'#fff9e6':'#4b5872',eye=kind?'#298e98':'#ffce63';
  poly(ink,-11,3,-12,-11,-2,-6,6,-6,13,-12,13,0,15,6,10,11,-5,11,-14,7,-11,5);
  poly(fur,-10,3,-10,-9,-2,-5,6,-5,12,-9,11,1,13,5,9,9,-5,9,-12,7);
  poly('#bf625b',-9,-7,-4,-4,-8,-2);poly('#bf625b',11,-7,8,-4,11,-2);
@@ -149,7 +149,15 @@ function catHead(kind,alt=false,blink=false){
  }
  rect(-1,0,3,1,ink);rect(10,0,2,1,ink);rect(5,5,2,1,kind?'#b75655':'#ea9081');rect(5,7,3,1,ink);
  rect(-5,5,4,1,light);rect(-6,7,3,1,light);
- if(kind){
+ if(kind===2){
+   for(let x of [-5,1,7])poly('#8c3920',x-2,-6,x+2,-6,x,-1);
+   rect(-12,-7,23,2,'#c33323');rect(-4,-8,4,4,'#ffdf62')
+ }
+ if(kind===3){
+   poly('#e3eafb',-10,-6,0,-16,-1,-10,7,-14,5,-6,-4,0);
+   poly('#7347be',-10,-3,-3,-5,-6,1,-1,0,-9,7,-6,1)
+ }
+ if(kind===1){
  poly(ink,-20,-2,0,-13,20,-2,16,0,-17,0);poly('#876040',-18,-3,0,-12,18,-3);
  for(let x=-14;x<=14;x+=5)line(0,-11,x,-3,'#dca963');rect(-18,-3,37,2,'#efc579');rect(-16,-1,33,1,'#6a3f30');
  rect(-15,-1,1,12,'#ffb678');rect(-16,10,3,5,alt?'#fb7837':'#408fa5')
@@ -219,6 +227,8 @@ function readPose(a,f,from=idlePose){
  if(f<=start+active+1)return ease(force,finish,(f-start-1)/active);
  return ease(finish,idlePose,(f-start-active-1)/(recover-1))
 }
+// 门派动作复用基础骨架，独立控制出招时间和命中轨迹
+Object.assign(forms,{palm:forms.j5,steam:forms.lift,quake:forms.breach,zip:forms.pierce,cloud:forms.lift,bolt:forms.air,thunder:forms.storm,blaze:forms.moon,duo:forms.j5});
 function burstRing(x,y,r,alpha,split){
  c.save();c.translate(x,y);c.globalAlpha*=alpha;
  for(let j=0;j<14;j++){
@@ -284,6 +294,8 @@ function cat(p,t,ghost=false,alt=false){
  low=a==='low',guard=p.hold||p.block||a==='counter',dash=p.dash>0,ouch=p.wasHit>0,
  v=low?10:guard||wind?4:dash?8:ouch?2:run?Math.round(Math.abs(step)*.32):Math.round(Math.sin(t*.084)*1.2),
  dx=ouch?-7:guard?-2:dash?11:hit?7:wind?-4:run?4:0;
+ if(k===2){col='#af3d24';shadow='#662c27';bright='#ffbc5c';fur='#ffad50'}
+ if(k===3){col='#493d82';shadow='#231f47';bright='#acbfff';fur='#cad7ef'}
  const kick=a==='wheel'||a==='heel'||a==='dive',drive=a==='rush';
  if(drive){v=hit?9:5;dx=hit?14:8}
  if(kick){dx=wind?3:hit?-7:0;v=wind?5:0}
@@ -342,7 +354,7 @@ function cat(p,t,ghost=false,alt=false){
  if(dash&&!pose||drive||kick&&hit){bx=-23;byArm=-29}
  limb(X-7,-30,bx,byArm,8,col,bright);rect(bx-3,byArm-3,6,5,fur);
  // 袖缘、护腕、衣褶和门派纹饰
- if(k){
+ if(k===1){
    poly('#7994a9',X-9,-30,bx-4,byArm+5,bx+6,byArm+6,X+2,-23);
    line(bx-3,byArm+4,bx+5,byArm+5,trim,2);
    line(X-8,-17,7,-16,'#e6efef',2)
@@ -368,7 +380,23 @@ function cat(p,t,ghost=false,alt=false){
  if(display.effects&&hit&&a!=='counter'&&a!=='shot'){
  let size=m[5],up=['lift','rise','fan'].includes(a),Y=low?-21:-32;
  c.save();
- if(a==='moon'||a==='storm'){
+ if(a==='zip'||a==='bolt'||a==='cloud'){
+   for(let j=0;j<3;j++)for(let i=0;i<6;i++){
+     const z=n=>Math.sin(n*7+phase+j)*6+j*5;
+     line(i*10,-26+z(i),(i+1)*10,-26+z(i+1),j===0?'#fffde8':'#ad9bff',2)
+   }
+ }else if(a==='quake'||a==='palm'||a==='steam'){
+   for(let i=0;i<6;i++){
+     let w=i*12,y=a==='quake'?-10:a==='steam'?-15-i*9:-29;
+     poly(i%2?'#ffe187':'#fc702a',w,y,w+18,y-12,w+9,y,w+15,y+4,w,y+5)
+   }
+ }else if(a==='duo'||a==='thunder'||a==='blaze'){
+   const r=a==='duo'?bonds[p.bond][3]:size;
+   for(let i=0;i<3;i++){
+     c.strokeStyle=i===1?'#fff6cb':i&&a==='duo'?scar[p.bench.kind]:red;
+     c.lineWidth=2;c.beginPath();c.ellipse(a==='duo'&&['01','03','12'].includes(p.bond)?r*.45:0,-29,r*(a==='duo'&&['01','03','12'].includes(p.bond)?.48:.88),14+i*10,.13*(i-1),0,rad);c.stroke()
+   }
+ }else if(a==='moon'||a==='storm'){
    const snow=a==='storm';
    for(let j=0;j<(snow?3:2);j++){
      const x=18+j*22+phase*3,y=-35+j*2;
@@ -454,12 +482,24 @@ function render(g,debug,shake){
  for(let i=0;i<30;i++)rect(296+Math.sin(t*.021+i*67)*28,251+i%23,5+Math.sin(i+t*.01)*4,1,'#ffe49677');
  }
  if(!g.flat)c.drawImage(platform,0,0);
+ if(g.rows){
+  for(let e of g.events){
+    if(e.kind===3&&!e.echo){rect(e.x-24,e.y-2,48,2,'#c6b9ff');if(e.wait<7)line(e.x,82,e.x,e.y,'#ddcbff',3)}
+    cat({...actor(e.p.i,e.kind,e.x),d:e.dir,y:e.y,a:'j1',f:Math.max(1,10-e.wait)},t,true)
+  }
+  for(let p of g.p){
+    if(p.a==='duo')cat({...p,kind:p.bench.kind,x:p.x-p.d*34,a:'snow'},t);
+    if(p.wallTime)for(let j=0;j<4;j++)line(p.x+p.d*(27+j*3),p.y,p.x+p.d*(25+j*3),p.y-62,'#9aeaff99',2);
+    if(p.mark)glyph('雷',p.x,p.y-88,'#d7b8ff',12);
+    if(p.awake)burstRing(p.x,p.y-27,37,.45,false)
+  }
+ }
  const order=g.p[0].a&&!g.p[1].a?[g.p[1],g.p[0]]:g.p;
  for(let p of order){
  let y=310;if(!g.flat)for(let [l,r,h] of pads)if(p.x>=l&&p.x<=r&&p.y<=h)y=h;
  dot(p.x,y+1,18,'#070b179a',3);
- if(display.effects)for(let v of p.trail)if(v.t%2===0)cat({...p,...v},t,true,g.kinds[0]===g.kinds[1]&&p.i===1);
- cat(p,t,false,g.kinds[0]===g.kinds[1]&&p.i===1);
+ if(display.effects)for(let v of p.trail)if(v.t%2===0)cat({...p,...v},t,true,g.p[0].kind===g.p[1].kind&&p.i===1);
+ cat(p,t,false,g.p[0].kind===g.p[1].kind&&p.i===1);
  let x=p.x,Y=p.y-67;
  if(!p.a&&!p.stun&&!p.down&&p.life&&p.y>130){let k=p.i?'#88ffff':'#ff845c';poly(k,x-4,Y,x+4,Y,x,Y+4);glyph(p.i?g.mode===1?'CPU':!g.mode&&g.dummy!==2?'木人':'2P':'1P',x,Y-2,k,8)}
  if(p.broken&&!p.a){for(let j=0;j<3;j++){
@@ -470,7 +510,7 @@ function render(g,debug,shake){
  if(debug){rect(...g.hurt(p),'#52efbc66');let b=g.box(p);if(b)rect(...b,'#f44336b0')}
  }
  for(let s of g.shots){
- let d=Math.sign(s.v),col=scar[s.owner.kind];
+ let d=Math.sign(s.v),col=scar[s.source];
  c.save();c.translate(s.x,s.y);c.scale(d,1);c.rotate(Math.atan2(s.vy,Math.abs(s.v)));
  glow(-5,0,27,col+'cc');
  const tail=Math.min(64,s.age*9);

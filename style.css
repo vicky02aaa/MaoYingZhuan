@@ -104,3 +104,14 @@ h2{margin:0 0 1.25cqw;font-size:2.45cqw;letter-spacing:.25cqw}
 .large #guide span,.large #options button{font-size:1.12cqw}
 .large #guide{gap:.34cqw}
 .large #options button{padding:.5cqw .3cqw}
+#card:has(.rosters){width:63cqw;padding:1.5cqw 2.5cqw}
+#card:has(.rosters) img{width:3.2cqw}
+.rosters,#reserve{display:flex;justify-content:space-between;gap:1cqw}
+.rosters button{flex:1;padding:.8cqw .4cqw;font-size:1.12cqw;border:1px solid #997949;border-radius:.35cqw}
+.bond{color:#ffd896;background:#091927;padding:.8cqw;border-block:1px solid #765e39}
+#reserve{position:absolute;top:8.3cqw;left:3cqw;right:3cqw;pointer-events:none}
+#reserve div{display:flex;gap:.65cqw;background:#061323cf;padding:.35cqw .8cqw;align-items:center;font-size:1cqw;line-height:1.55;color:#ffdaa0;border-left:2px solid #ff9569}
+#reserve div+div{flex-direction:row-reverse;text-align:right;color:#a4f6ff;border-left:none;border-right:2px solid #78eafa}
+#reserve img{width:3cqw;image-rendering:pixelated}
+#reserve:not(:empty)~#chain{top:14cqw}
+nav button{padding:0 1.15cqw}
