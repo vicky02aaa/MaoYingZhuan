@@ -444,7 +444,7 @@ class Arena{
    this.fx('break',o.x-dir*10,o.y-29,dir,p.kind,'破防',31);
    return
  }
- if(def==='parry'){o.reply=21;o.parry=0;p.a='';p.stun=12;p.dash=p.slip=p.cancel=0;p.buf=[];this.fx('parry',o.x,o.y-30,o.d,o.kind,'精准格挡');fx();return}
+ if(def==='parry'){o.reply=21;o.parry=0;p.a='';p.stun=this.trial&&o.i===0&&this.trial.has('counter')?16:12;p.dash=p.slip=p.cancel=0;p.buf=[];this.fx('parry',o.x,o.y-30,o.d,o.kind,'精准格挡');fx();return}
  if(def==='guard'){
  o.guard-=heavy?25:10;o.block=8;o.parry=0;o.vx=dir*1.8;
  if(o.guard<=0){o.guard=50;o.block=0;o.hold=false;o.stun=36;this.fx('parry',o.x,o.y-28,o.d,o.kind,'破防')}
@@ -456,7 +456,9 @@ class Arena{
    this.fx('ultimate',o.x,o.y-30,dir,fin,m[6],48);
    this.freeze=Math.max(this.freeze,12)
  }
- let dam=Math.floor(m[3]*Math.max(fin>=0 ? .75 : .35,.9**o.chain));o.chain++;o.damage+=dam;
+ let dam=Math.floor(m[3]*Math.max(fin>=0 ? .75 : .35,.9**o.chain));
+ if(this.trial)dam=this.trial.damage(p,o,a,dam);
+ o.chain++;o.damage+=dam;
  p.combo=o.chain;p.sum=o.damage;p.show=80;
  if(a!=='shot'&&p.a===a)p.cancel=10;
  // 两个技能独立记账。二段沿用门派技的标志，满豆命中也消耗本次回豆资格。
@@ -529,7 +531,7 @@ class Arena{
    for(const key of ['escapeCD','extraCD','cd','duoCD'])if(p[key])p[key]--;
    if(p.bench)for(const key of ['cd','extraCD'])if(p.bench[key])p.bench[key]--;
    if(p.empty)p.empty--;
-   else if(p.qi<100&&!p.dash&&++p.gasTick>=(p.awake?4:6)){p.gasTick=0;p.qi++}
+   else if(p.qi<100&&!p.dash&&++p.gasTick>=(p.awake||(p.i===0&&this.trial?.has('breath'))?4:6)){p.gasTick=0;p.qi++}
  }
  if(this.freeze){this.freeze--;return}
  if(this.events)this.partyTick();
