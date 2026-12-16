@@ -174,12 +174,12 @@ function select(mode){
 function routes(){
  const key=i=>'<kbd>'+keyName(bind[0][i])+'</kbd>',j=key(4),l=key(6),f='前';
  const list=[
- ['五连击','按住 '+j+' 或连按 5 次',styles[G.p[0].kind].title],
+ ['五连击','按住 '+j+' 或连按，空挥也能接',styles[G.p[0].kind].title],
  ['裂门靠',key(0)+' 或 '+key(1)+' ＋ '+j,'贴身起手可破防'],
  [moveOf(G.p[0].kind,'wheel')[6],j+' → '+j+' → '+f+' ＋ '+j+' → '+j,'二段变招后接终结技'],
  ['逐影',l+' → 按住 '+j,'冲刺途中出招'],
- ['挑空追击',j+' → '+j+' → '+key(2)+' ＋ '+j+' → '+key(5)+' → '+j+' → '+key(8),'空中接门派技'],
- ['坠星',key(2)+' ＋ '+j+' → '+key(5)+' → '+j+' → '+j,'空中再按普攻下砸'],
+ ['挑空追击',j+' → '+j+' → '+key(2)+' ＋ 按住 '+j,'挑飞后自动追打三击并下砸'],
+ ['坠星','空中 '+key(3)+' ＋ '+j,'空中任一击命中后可提前下砸'],
  ['扫堂',key(3)+' ＋ '+j,'低扫击倒'],
  [moveOf(G.p[0].kind,'shot')[6],key(7),styles[G.p[0].kind].tip]
  ];

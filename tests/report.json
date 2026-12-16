@@ -202,7 +202,7 @@
    "detail": "ok"
   },
   {
-   "name": "P1 hold before walking into reach",
+   "name": "P1 whiff five",
    "pass": true,
    "detail": "ok"
   },
@@ -402,7 +402,7 @@
    "detail": "ok"
   },
   {
-   "name": "P2 hold before walking into reach",
+   "name": "P2 whiff five",
    "pass": true,
    "detail": "ok"
   },
@@ -534,7 +534,7 @@
    "pass": true
   },
   {
-   "name": "held approach keyboard",
+   "name": "walk then held combo",
    "pass": true
   },
   {
@@ -595,6 +595,18 @@
   },
   {
    "name": "air slam keyboard",
+   "pass": true
+  },
+  {
+   "name": "seven hits",
+   "pass": true
+  },
+  {
+   "name": "whiff into finisher",
+   "pass": true
+  },
+  {
+   "name": "jump dive",
    "pass": true
   },
   {

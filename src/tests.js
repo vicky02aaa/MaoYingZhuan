@@ -81,10 +81,10 @@ function runChecks(){
    check(title+' lower input priority',()=>{let g=at();g.input(i,'j',{...forward,s:true});g.tick();return g.p[i].a==='low'});
    check(title+' upper input priority',()=>{let g=at();g.input(i,'j',{...forward,u:true});g.tick();return g.p[i].a==='lift'});
    check(title+' guard break misses jump',()=>{let g=at();g.input(i,'j',forward);g.input(1-i,'k');sim(g,17);return g.p[1-i].life===1000});
-   check(title+' hold before walking into reach',()=>{
-     let g=at(192),h=keys({j:true});sim(g,25,{0:'j'},h,i);
-     Object.assign(h[i],forward);sim(g,34,{},h);h[i]={j:true};sim(g,100,{},h);
-     return g.p[1-i].life===810&&g.p[i].combo===5
+   check(title+' whiff five',()=>{
+     let g=at(612),h=keys({j:true}),seen=new Set();g.input(i,'j');
+     for(let t=0;t<90;t++){g.tick(h);if(g.p[i].a)seen.add(g.p[i].a)}
+     return [...seen].join()==='j1,j2,j3,j4,j5'&&!g.p[i].combo&&g.p[1-i].life===1000
    });
    check(title+' press during stun',()=>{
      let g=at();g.p[i].stun=21;sim(g,120,{0:'j'},keys({j:true}),i);return g.p[1-i].life===810
@@ -119,7 +119,7 @@ function runChecks(){
    check(title+' dash jump',()=>{let p=sim(at(192),6,{0:'lDash',3:'k'},keys({}),i).p[i];return !p.dash&&!p.ground&&p.jumps===1&&p.y<290});
    check(title+' single air dash',()=>{let p=sim(at(480),23,{0:'k',4:'lDash',17:'lDash'},keys({}),i).p[i];return !p.ground&&p.airDash&&!p.dash});
    check(title+' cancel into dash chain',()=>{let p=sim(at(),55,{0:'j',9:'j',18:'lDash',20:'j',28:'j',38:'j'},keys({}),i).p[i];return p.combo===5&&p.sum===160});
-   check(title+' air finisher',()=>{let g=sim(at(),54,{0:'j',9:'j',18:'lift',32:'k',37:'j',46:'j'},keys({}),i);return g.p[i].combo===5&&g.p[1-i].fall&&g.p[i].sum===182});
+   check(title+' air finisher',()=>{let g=sim(at(),46,{0:'j',9:'j',18:'lift',32:'k',37:'j'},keys({}),i);g.input(i,'j',{s:true});sim(g,8);return g.p[i].combo===5&&g.p[1-i].fall&&g.p[i].sum===182});
    check(title+' J into shot',()=>sim(at(),28,{0:'j',8:'uShot'},keys({}),i).p[i].combo===2);
    check(title+' J into skill',()=>sim(at(),32,{0:'j',8:'i'},keys({}),i).p[i].combo===2);
    check(title+' whiff cannot dash cancel',()=>{let p=sim(at(192),11,{0:'j',6:'lDash'},keys({}),i).p[i];return p.a==='j1'&&!p.dash});

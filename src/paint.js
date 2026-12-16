@@ -195,6 +195,12 @@ const forms={
  lift:[[-6,8,-16,-3,16,-3,16,-8,7,-18,-10,-20,.08],
  [6,-2,-16,-3,17,-3,18,-13,20,-54,-11,-26,-.12],
  [2,-2,-13,-3,15,-3,17,-12,11,-52,-9,-25,-.15]],
+ air2:[[-7,4,-22,-5,8,-14,9,-23,2,-34,-17,-25,-.24],
+ [9,-5,-19,-4,30,-39,14,-20,20,-26,-18,-36,.21],
+ [4,-3,-14,-7,22,-31,14,-20,27,-25,-16,-37,.08]],
+ air3:[[6,3,-9,-19,12,-8,18,-21,26,-31,6,-22,.22],
+ [-10,2,-21,-12,47,-30,12,-19,3,-34,-32,-25,-.31],
+ [-5,1,-26,-19,37,-17,14,-20,12,-30,-28,-18,-.15]],
  air:[[0,0,-14,-8,13,-15,16,-22,7,-37,-7,-25,-.05],
  [8,1,-17,-9,16,-19,15,-24,36,-22,-13,-31,.18],
  [7,2,-16,-6,17,-11,14,-18,26,-12,-10,-26,.18]],
@@ -361,9 +367,13 @@ function cat(p,t,ghost=false,alt=false){
  if(drive){v=hit?9:5;dx=hit?14:8}
  if(kick){dx=wind?3:hit?-7:0;v=wind?5:0}
  let pose=forms[a]?readPose(a,p.f,forms[p.prevMove]?readPose(p.prevMove,p.prevF,idlePose,k):idlePose,k):motionPose(p,t);
+ // 放大蓄势、跨步和挥击，收招时平滑回到原站姿。
+ if(pose&&(/^(j[1-5]|lift|air|wheel|heel)$/.test(a))){
+  pose=pose.map((n,i)=>n+(n-idlePose[i])*([0,1,12].includes(i)?.48:[2,4,8,10].includes(i)?.31:.24))
+ }
  if(!a&&p.broken)pose=[-9,5,-16,-3,13,-3,17,-11,5,-43,-22,-25,-.24];
  if(pose)[dx,v]=pose;
- if(hit&&a==='air')dx=9;
+ if(hit&&a==='dive'){dx=-12;v=-4}
  if(dash&&p.dd!==p.d)dx=-9;
  c.save();c.translate(Math.round(p.x),Math.round(p.y));c.scale(p.d,1);
  if(p.down||!p.life){c.translate(-25,-3);c.rotate(1.48)}
@@ -375,8 +385,8 @@ function cat(p,t,ghost=false,alt=false){
  limb(-5,-20+v,-19,-13+v,4,shadow,col);limb(-19,-13+v,-28,tailY,4,fur,bright);limb(-28,tailY,-26,tailY-6,4,fur,bright);
  let back=-12+step,front=12-step,fy=p.ground?-3:-10,by=p.ground?-3:-6;
  if(hit&&kick){
-   front=a==='wheel'?37:a==='heel'?42:31;
-   fy=a==='wheel'?-44:a==='heel'?-23:13;back=a==='dive'?-16:-8
+   front=a==='wheel'?37:a==='heel'?42:38;
+   fy=a==='wheel'?-44:a==='heel'?-23:22;back=a==='dive'?-16:-8
  }else if(kick&&wind){front=16;fy=-22}
  if(hit&&a==='air'){fy=-19;front=16;back=-17}
  if(dash||drive){back=-23;front=19;by=dash?-8:-3}
@@ -441,7 +451,8 @@ function cat(p,t,ghost=false,alt=false){
  if(display.effects&&hit&&a!=='counter'&&a!=='shot'){
  let size=m[5],up=['lift','rise','fan'].includes(a),Y=low?-21:-32;
  c.save();
- if(k>0&&(a==='wheel'||a==='heel'))styleFx(k,a==='wheel'?'j3':'j4',phase,size);
+ if(a==='air2'||a==='air3')styleFx(k||1,a==='air2'?'j4':'j3',phase,size);
+ else if(k>0&&(a==='wheel'||a==='heel'))styleFx(k,a==='wheel'?'j3':'j4',phase,size);
  else if(k>0&&/^j[1-5]$/.test(a)){styleFx(k,a,phase,size)}
  else if(a==='zip'||a==='bolt'||a==='cloud'){
    for(let j=0;j<3;j++)for(let i=0;i<6;i++){
