@@ -9,7 +9,7 @@ for(let k=0;k<4;k++)for(let i=0;i<2;i++){
  function run(n){while(n--)g.tick(keys)}
  function beats(key){
   setup();keys[i][key]=true;g.input(i,key);let a=[],time=0
-  for(let t=0;t<145&&a.length<5;t++){
+  for(let t=0;t<230&&a.length<5;t++){
    const pre=o.life,q=p.qi,frozen=g.freeze
    run(1);if(frozen)continue
    if(key==='j'?o.life<pre:p.qi<q)a.push(time)
@@ -18,13 +18,27 @@ for(let k=0;k<4;k++)for(let i=0;i<2;i++){
   check(a.length===5,key+' count')
   return a.slice(1).map((n,j)=>n-a[j])
  }
- assert.deepStrictEqual(beats('j'),beats('uShot'));count++
- setup(9);g.input(i,'uShot');run(1);check(p.qi===9&&!p.a,'low')
- setup(10);g.input(i,'uShot');keys[i].uShot=true;run(1);check(!p.qi&&p.empty===180,'empty');run(175);check(!p.a&&!p.qi&&p.beans===1,'stop')
+ const melee=beats('j'),shots=beats('uShot')
+ check(shots.every((gap,j)=>gap===[28,30,32,36][k]&&gap>melee[j]),'cadence')
+ for(let mode of ['move','guard','jump']){
+   setup();keys[i].uShot=true;g.input(i,'uShot')
+   for(let t=0;t<20&&!o.stun;t++)run(1)
+   check(o.stun>0,'initial hit')
+   const life=o.life
+   while(o.stun>1)run(1)
+   if(mode==='jump')g.input(1-i,'k')
+   if(mode==='guard')keys[1-i].s=true
+   if(mode==='move')keys[1-i][i?'l':'r']=true
+   run(5)
+   check(mode==='jump'?o.vy<0:mode==='move'?!!o.walk:o.hold,'escape '+mode)
+   if(mode==='guard'){run(36);check(life===o.life,'blocked next')}
+ }
+ setup(14);g.input(i,'uShot');run(1);check(p.qi===14&&!p.a,'low')
+ setup(15);g.input(i,'uShot');keys[i].uShot=true;run(1);check(!p.qi&&p.empty===180,'empty');run(175);check(!p.a&&!p.qi&&p.beans===1,'stop')
  setup(19);g.input(i,'lDash');run(1);check(!p.dash&&p.qi===19,'low dash')
  setup(20);g.input(i,'lDash');run(1);check(p.dash&&!p.qi&&p.empty===180,'dash')
  setup(0);g.input(i,'uShot',{s:true});run(1);check(p.a==='grab'&&!p.qi,'grab')
- setup();g.input(i,'uShot');run(1);check(p.qi===90,'cost');run(35);check(p.qi===95&&p.beans===1,'single')
+ setup();g.input(i,'uShot');run(1);check(p.qi===85,'cost');run(35);check(p.qi===90&&p.beans===1,'single')
  setup();p.beans=0;run(1801);check(!p.beans,'no refill')
 }
 console.log(count+' passed')

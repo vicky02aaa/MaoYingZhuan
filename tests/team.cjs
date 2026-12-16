@@ -19,7 +19,7 @@ for(let i=0;i<4;i++){
  p.power=100;p.qi=100;run(g,1,'wake');ok(p.awake===480&&p.qi===100,'wake');run(g,25,'j');ok(p.qi===100,'no qi');run(g,490);ok(!p.awake,'expire');
  g=make([i,(i+1)%4,(i+2)%4]);p=g.p[0];run(g,30,'aid');ok(p.assist>680&&p.qi===100&&((p.helper===1&&p.wallTime)||g.p[1].life<1000),'aid '+p.helper)
 }
-let g=make();g.p[1].x=625;run(g,28,'uShot');run(g,12,'tag');ok(g.p[0].beans===1&&g.p[0].qi===96,'shot owner');
+let g=make();g.p[1].x=625;run(g,28,'uShot');run(g,12,'tag');ok(g.p[0].beans===1&&g.p[0].qi===91,'shot owner');
 g=make();run(g,1,'tag');g.reset();ok(!g.p[0].tagging&&!g.events.length,'reset');
 for(let cmd of teamKeys){let solo=new Arena();run(solo,11,cmd);ok(!solo.p[0].bench&&!solo.p[0].a,'solo')}
 for(let round=0;round<2;round++){

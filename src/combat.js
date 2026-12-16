@@ -14,13 +14,13 @@ const moves={
 };
 // 四套独立节奏。每段依次为准备帧、有效帧、收势帧、伤害、硬直、触及距离、名称。
 const styles=[
- {title:'影渡 · 贴身快攻',tip:'墨羽疾射，直线贯穿全场',stride:[3,4,3,5,6],shot:[7,1,14,45,14,0,'墨羽']},
+ {title:'影渡 · 贴身快攻',tip:'墨羽疾射，直线贯穿全场',stride:[3,4,3,5,6],shot:[7,1,20,45,10,0,'墨羽']},
  {title:'听雪 · 长袖控距',tip:'雪轮落空后折返，二次封路',stride:[1,1,1.5,1,2],
- j1:[4,3,10,36,17,62,'拂雪'],j2:[5,3,11,42,19,69,'卷帘'],j3:[5,3,11,38,20,73,'牵云'],j4:[5,3,11,47,21,74,'展扇'],j5:[7,4,15,82,27,89,'霜潮'],shot:[9,1,22,45,17,0,'回雪轮']},
+ j1:[4,3,10,36,17,62,'拂雪'],j2:[5,3,11,42,19,69,'卷帘'],j3:[5,3,11,38,20,73,'牵云'],j4:[5,3,11,47,21,74,'展扇'],j5:[7,4,15,82,27,89,'霜潮'],shot:[9,1,20,45,10,0,'回雪轮']},
  {title:'灶火 · 近身重压',tip:'炉星三路散射，近身多枚重叠增伤',stride:[3,4,5,4,2],
- j1:[6,4,11,46,19,44,'架锤'],j2:[5,3,10,39,20,49,'顶肘'],j3:[7,4,12,54,21,53,'撞钟'],j4:[5,3,11,41,22,55,'托炉'],j5:[10,5,19,94,29,84,'撼地'],shot:[10,1,19,42,16,0,'炉星']},
+ j1:[6,4,11,46,19,44,'架锤'],j2:[5,3,10,39,20,49,'顶肘'],j3:[7,4,12,54,21,53,'撞钟'],j4:[5,3,11,41,22,55,'托炉'],j5:[10,5,19,94,29,84,'撼地'],shot:[10,1,21,42,11,0,'炉星']},
  {title:'鸣川 · 挑空追击',tip:'电梭挂标，延迟落雷。门派技可追标',stride:[4,4,5,5,3],
- j1:[3,3,9,30,16,53,'点足'],j2:[4,3,10,35,18,57,'弦踢'],j3:[4,4,10,43,18,62,'升雷'],j4:[3,4,11,45,19,65,'凌空'],j5:[6,5,15,79,26,75,'坠电'],shot:[11,1,21,29,14,0,'引雷梭']}
+ j1:[3,3,9,30,16,53,'点足'],j2:[4,3,10,35,18,57,'弦踢'],j3:[4,4,10,43,18,62,'升雷'],j4:[3,4,11,45,19,65,'凌空'],j5:[6,5,15,79,26,75,'坠电'],shot:[11,1,24,29,9,0,'引雷梭']}
 ];
 for(let k=1;k<4;k++){
  const name=['','双袖回澜','连环撞','双飞电'][k];
@@ -69,7 +69,7 @@ const links=['j1','j2','j3','j4','heel','rush'];
 const follow={j1:'j2',rush:'j2',j2:'j3',j3:'j4',j4:'j5',heel:'j5'};
 const breakRange=52;
 function actor(i,kind,x){
- return {i,kind,x,y:310,d:i?-1:1,life:1000,scroll:equipped[i][kind],power:0,phase3:0,qi:100,empty:0,gasTick:0,beans:1,shotBeat:0,shotTime:0,extraCD:0,duoCD:0,kickOff:0,guard:100,vx:0,vy:0,ground:true,jumps:0,airDash:false,walk:0,
+ return {i,kind,x,y:310,d:i?-1:1,life:1000,scroll:equipped[i][kind],power:0,phase3:0,qi:100,empty:0,gasTick:0,beans:1,extraCD:0,duoCD:0,kickOff:0,guard:100,vx:0,vy:0,ground:true,jumps:0,airDash:false,walk:0,
  a:'',f:0,hit:false,cancel:0,stun:0,block:0,hold:false,parry:0,lock:0,regen:0,inv:0,cd:0,dash:0,dc:0,dd:1,slip:0,dodgeCD:0,dodge:false,
  pursue:0,pin:0,phase2:0,toss:0,rebound:0,bounced:false,escapeCD:0,reply:0,retry:false,landing:0,guardAge:0,runFrame:0,prevMove:'',prevF:0,closeFrames:0,broken:0,chain:0,damage:0,lifts:0,combo:0,sum:0,show:0,skip:-1,down:0,tech:0,buf:[],keys:{},trail:[],flash:0,wasHit:0,evaded:false,wall:0}
 }
@@ -257,12 +257,8 @@ class Arena{
  }
  if(k==='extra'){this.start(p,'scroll'+p.scroll);return true}
  if(k==='uShot'){
-   if(p.qi<10)return true;
-   p.qi-=10;p.gasTick=0;if(!p.qi)p.empty=180;
-   // 取该角色普攻下一段的前摇，加上命中后的衔接帧。一次出招只扣一次气。
-   if(!p.shotTime)p.shotBeat=0;
-   p.shotGap=moveOf(p.kind,'j'+(2+p.shotBeat))[0]+5;
-   p.shotBeat=(p.shotBeat+1)%4;p.shotTime=p.shotGap+10;
+   if(p.qi<15)return true;
+   p.qi-=15;p.gasTick=0;if(!p.qi)p.empty=180;
    this.start(p,'shot');return true
  }
  if(k==='i'){this.start(p,b.u?p.kind?'fan':'rise':b.s?p.kind?'counter':'back':p.kind?'snow':'pierce');return true}
@@ -275,9 +271,11 @@ class Arena{
  if(!k.j)p.retry=false;
  else if(p.stun||p.down||p.block)p.retry=true;
  if(p.landing)p.landing--;
- for(const f of ['shotTime','pursue','phase2','phase3','kickOff','reply','stun','broken','block','slip','dodgeCD','dc','lock','inv','regen','show','flash','tech','down','wasHit'])if(p[f])p[f]--;
- const fired=p.a==='shot'&&p.f>=p.shotGap;
- if(p.a&&(fired||p.f>=moveOf(p.kind,p.a).slice(0,3).reduce((a,b)=>a+b))){
+ for(const f of ['pursue','phase2','phase3','kickOff','reply','stun','broken','block','slip','dodgeCD','dc','lock','inv','regen','show','flash','tech','down','wasHit'])if(p[f])p[f]--;
+ // 点按与长按都必须完成整段收招，不能借下一发提前取消。
+ const finished=p.a&&p.f>=moveOf(p.kind,p.a).slice(0,3).reduce((a,b)=>a+b);
+ const fired=finished&&p.a==='shot';
+ if(finished){
    
    if(p.a==='wheel')this.start(p,'heel');
    else {p.a='';p.cancel=0}
@@ -295,7 +293,7 @@ class Arena{
  }
  for(let m=0;m<p.buf.length;m++)if(this.action(p,p.buf[m])){p.buf.splice(m,1);break}
  // 松开、改按抓投或气不足时结束连续远招。其他输入优先。
- if(fired&&k.uShot&&!k.s&&!p.a&&!p.buf.length&&!p.dash&&p.qi>=10)
+ if(fired&&k.uShot&&!k.s&&!p.a&&!p.buf.length&&!p.dash&&p.qi>=15)
    this.action(p,{key:'uShot',x:0});
  if(p.retry&&k.j&&!k.s&&!p.a&&!p.dash&&!p.buf.length&&p.ground&&!p.stun&&!p.down&&!p.block&&
     Math.abs(o.x-p.x)<=moveOf(p.kind,'j1')[5]+12&&Math.abs(o.y-p.y)<49&&!o.down&&!o.inv)
