@@ -248,6 +248,7 @@ const signature=[{},{
  shot:[[0,0,-13,-3,10,-14,16,-22,8,-60,-12,-30,-.16],[10,4,-19,-3,19,-3,20,-12,37,-34,-17,-26,.16]]
 }];
 // 二段与抓投分别使用独立蓄势和发力姿势。
+Object.assign(forms,{scroll0:forms.j5,scroll1:forms.shot,scroll2:forms.lift,scroll3:forms.j3});
 forms.extra=forms.second=forms.grab=forms.j1;
 for(let k=0;k<4;k++){
  signature[k].second=[[-9,7,-20,-3,13,-3,16,-11,-9,-21,13,-44,-.26],
@@ -466,7 +467,15 @@ function cat(p,t,ghost=false,alt=false){
  if(display.effects&&hit&&a!=='counter'&&a!=='shot'){
  let size=m[5],up=['lift','rise','fan'].includes(a),Y=low?-21:-32;
  c.save();
- if(a==='extra'){
+ if(a==='scroll0'){
+   for(let n=0;n<3;n++)burstRing(0,-30,27+phase*7+n*9,.78,false)
+ }else if(a==='scroll1'){
+   for(let n=0;n<3;n++)strokeArc(10,-32,85,-78+43*n,154,-29,'#88f6ec',2)
+ }else if(a==='scroll2'){
+   for(let j=0;j<6;j++)poly(j%2?'#ffb95a':'#fff0bc',j*14,-1,18+j*14,-48-23*Math.sin(j*.62),16+j*14,-1)
+ }else if(a==='scroll3'){
+   for(let n=0;n<4;n++)strokeArc(-80,-46+n*11,3,-50+n*9,54,-29,'#baafff',3)
+ }else if(a==='extra'){
   if(!k)for(let i=0;i<3;i++)strokeArc(-67,-18+i*7,-12,-64+i*6,64,-41+i*8,'#fc8342',4);
   if(k===1)for(let n=1;n<=7;n++)poly('#bbfafa',n*17-10,-4,n*17,-35-23*Math.sin(n),n*17+5,-4);
   if(k===2)styleFx(2,'j5',phase,size);

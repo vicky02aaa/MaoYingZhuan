@@ -17,8 +17,8 @@ Object.assign(moves,{
  spark:[0,1,0,24,13,0,'落雷'],aidHit:[0,1,0,46,18,50,'援'],echo:[0,1,0,28,14,48,'影击'],duo:[11,6,30,260,36,120,'合击']
 });
 specials.push('palm','steam','quake','zip','cloud','bolt');
-const fields=['kind','life','guard','extraCD','cd','awake','snow','armor','count','snowCD','bonus'];
-function fighter(kind){return {kind,life:1000,guard:100,extraCD:0,cd:0,awake:0,snow:0,armor:0,count:0,snowCD:0,bonus:0}}
+const fields=['kind','power','life','guard','extraCD','cd','awake','snow','armor','count','snowCD','bonus'];
+function fighter(kind){return {kind,power:0,life:1000,guard:100,extraCD:0,cd:0,awake:0,snow:0,armor:0,count:0,snowCD:0,bonus:0}}
 class Squad extends Arena{
  constructor(mode,rows,flat){
   super(mode,rows.map(r=>r[0]),flat);this.rows=rows.map(r=>r.slice());this.reset()
@@ -39,8 +39,9 @@ class Squad extends Arena{
  }
  switchIn(p,dead=false){
   let old=Object.fromEntries(fields.map(k=>[k,p[k]])),next=p.bench;
-  const saved={beans:p.beans,beanTick:p.beanTick,qi:p.qi,empty:p.empty,gasTick:p.gasTick,duoCD:p.duoCD,wakeCD:p.wakeCD,escapeCD:p.escapeCD,x:p.x,y:p.y,d:p.d,ground:p.ground,jumps:p.jumps,airDash:p.airDash,combo:p.combo,sum:p.sum,show:p.show,buf:dead?[]:p.buf};
+  const saved={beans:p.beans,beanTick:p.beanTick,qi:p.qi,empty:p.empty,gasTick:p.gasTick,duoCD:p.duoCD,escapeCD:p.escapeCD,x:p.x,y:p.y,d:p.d,ground:p.ground,jumps:p.jumps,airDash:p.airDash,combo:p.combo,sum:p.sum,show:p.show,buf:dead?[]:p.buf};
   Object.assign(p,actor(p.i,next.kind,p.x),saved,next,{bench:old,swap:360,tagging:0,usedQ:true,inv:dead?24:0,mark:0,extra:false,turned:false});
+  p.scroll=equipped[p.i][p.kind];
   if(p.bond==='02'&&p.crossed&&p.kind===2)p.bonus=1;
   p.crossed=false;
   if(!dead&&p.bond==='01')this.schedule(p,old.kind,p.x,p.y,9,67,p.d,true);
@@ -49,7 +50,7 @@ class Squad extends Arena{
  action(p,b){
   const k=b.key,o=this.p[1-p.i];
   if(p.tagging)return false;
-  if(this.solo&&teamKeys.includes(k))return true;
+  if(this.solo&&k!=='wake'&&teamKeys.includes(k))return true;
   if(!teamKeys.includes(k))return super.action(p,b);
   if(p.stun||p.down||p.block||p.dash||p.a&&!(k==='tag'&&p.a==='lift'&&p.cancel))return false;
   if(k==='tag'){
@@ -62,8 +63,8 @@ class Squad extends Arena{
     this.note(p,names[h]+' · '+['背袭','雪幕','震退','落雷'][h])
    }
   }else if(k==='wake'){
-   if(!p.wakeCD&&!p.awake){p.wakeCD=1800;p.awake=480;this.note(p,'觉醒 · '+names[p.kind])}
-   else this.note(p,'觉醒冷却中')
+   if(p.power===100&&!p.awake){p.power=0;p.awake=480;this.note(p,'觉醒 · '+names[p.kind])}
+   else this.note(p,'觉醒未蓄满')
   }else if(p.bench.life&&!p.duoCD){
    p.duoCD=1500;this.start(p,'duo');this.note(p,bonds[p.bond][1])
   }else this.note(p,'合击未就绪')
@@ -155,10 +156,11 @@ class Squad extends Arena{
    for(let k of ['swap','assist','wallTime','mark','awake','snowCD'])if(p[k])p[k]--;
    for(let k of ['awake','snowCD'])if(p.bench[k])p.bench[k]--;
    if(!this.p[1-p.i].stun&&!p.tagging&&!this.events.some(e=>e.p===p)){p.usedQ=p.usedE=false}
+   if(p.i&&this.mode===1&&p.power===100&&!p.awake&&!p.stun&&!p.a)this.input(1,'wake');
    if(this.rows&&p.i&&this.mode===1&&this.t%45===0&&!p.a&&!p.stun){
     if(p.bench.life&&!p.duoCD)this.input(1,'duo');
     else if(p.bench.life&&!p.swap&&p.life<p.bench.life-160)this.input(1,'tag');
-    else if(!p.assist)this.input(1,'aid');else if(!p.wakeCD)this.input(1,'wake')
+    else if(!p.assist)this.input(1,'aid')
    }
   }
   this.shots=this.shots.filter(s=>!s.short||s.age<18)

@@ -137,3 +137,19 @@ nav button{padding:0 1.15cqw}
 #card:has(.routes){padding-block:1.3cqw}.routes{row-gap:.46cqw}
 .ability[data-state=again] strong{font-size:1.18cqw}
 .ability span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.meters{gap:.52cqw;height:1.65cqw;font-size:.96cqw;font-weight:700}
+.meters .mini{height:.85cqw;width:auto;flex:1;flex-shrink:1}
+.meters .power{border-color:#f29672;flex:1.22}
+.power i{background:linear-gradient(#ff9170,#d63535)}
+.meters .qi{border-color:#79d8ff}
+.meters .qi i{background:linear-gradient(#91eaff,#228ee9)}
+.meters span,.right .meters span{margin:0;min-width:4.25cqw;white-space:nowrap;color:#a2e1ff}
+.meters span:first-child{color:#ffa089}
+.meters span.lit{color:#ffeca0;text-shadow:0 0 .5cqw #ff6028}
+.manuals{display:grid;grid-template-columns:repeat(2,1fr);gap:.8cqw}
+.manuals button{padding:1cqw;background:#0c1825;border:1px solid #667e8e;border-radius:.5cqw;font-size:1.1cqw;line-height:1.6}
+.manuals b{font-size:1.55cqw}
+.manuals button.selected{background:#674523;border-color:#ffe299;color:#fff3d8}
+.manuals svg{width:3.6cqw;height:3.6cqw;float:left;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linejoin:round;stroke-linecap:round}
+#card:has(.manuals){width:54cqw}
+#card:has(.manuals) img{width:3.4cqw;height:3.4cqw}
