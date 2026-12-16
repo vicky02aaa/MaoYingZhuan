@@ -534,6 +534,22 @@
    "pass": true
   },
   {
+   "name": "perfect window",
+   "pass": true
+  },
+  {
+   "name": "riposte",
+   "pass": true
+  },
+  {
+   "name": "swap escape",
+   "pass": true
+  },
+  {
+   "name": "drill loops",
+   "pass": true
+  },
+  {
    "name": "walk then held combo",
    "pass": true
   },

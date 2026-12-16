@@ -183,12 +183,12 @@ function routes(){
  ['扫堂',key(3)+' ＋ '+j,'低扫击倒'],
  [moveOf(G.p[0].kind,'shot')[6],key(7),styles[G.p[0].kind].tip]
  ];
- dialog('routes','连招表','<div class="routes">'+list.map(([name,keys,note])=>'<b>'+name+'</b><span>'+keys+'</span><small>'+note+'</small>').join('')+'</div><p>'+chainText(G.p[0].kind)+'<br>破防后松开方向，按住普攻可接完整五连。</p>'+
+ dialog('routes','连招表','<div class="routes">'+list.map(([name,keys,note])=>'<b>'+name+'</b><span>'+keys+'</span><small>'+note+'</small>').join('')+'</div><p>'+chainText(G.p[0].kind)+'<br>受击按 '+l+' 替身　·　精准格挡后按 '+j+' 使出'+moveOf(G.p[0].kind,'riposte')[6]+'。</p>'+
  row(button('贴身练习','near'),button('破防练习','shield'),button('拉远练习','far'),button('继续训练','close','primary')))
 }
 function training(){
  dialog('train','训练设置','<p>陪练行为</p>'+row(...['原地站立','正面格挡','2P 接管'].map((s,i)=>button(s,'dummy'+i,G.dummy===i?'selected':'')))+
- row(button(record?'结束录制':'录制 2P','record'),tape.length?button(loop?'停止回放':'循环回放','loop'):'')+
+ row(button('替身与防反练习','defend'),button(record?'结束录制':'录制 2P','record'),tape.length?button(loop?'停止回放':'循环回放','loop'):'')+
  row(button(flat?'地形 · 平地':'地形 · 竹台','flat'),button('判定框 '+(debug?'开':'关'),'debug'),button('补满气血','fill'))+
  '<p>用 2P 键位录制，最多 8 秒，回放时由 1P 对练。<br>B 显示判定与帧数　·　F 补满气血　·　T 复位<br>暂停后按句号键逐帧前进，Esc 继续。</p>'+
  row(button('更换角色','select'),button('招式与按键','bind'),button('继续训练','close','primary')))
@@ -225,19 +225,19 @@ function rebind(code){
  bind[i][j]=code;bindings(note);guide();save()
 }
 
-function fill(){G.p.forEach(p=>{p.life=1000;p.qi=p.guard=100;p.cd=0;if(G.rows){p.bench.life=1000;p.bench.qi=100;p.bench.cd=p.swap=p.assist=0}})}
+function fill(){G.p.forEach(p=>{p.life=1000;p.qi=p.guard=100;p.escapeCD=p.cd=0;if(G.rows){p.bench.life=1000;p.bench.qi=100;p.bench.cd=p.swap=p.assist=0}})}
 function showEnd(){
  let e=G.end;dialog('end',e.win<0?'平局':label(e.win)+' · '+names[G.p[e.win].kind]+(e.match?' 获胜':' 胜出'),'<h2>'+G.wins.join('　比　')+'</h2><p>'+(e.match?'对决结束':'第 '+G.round+' 回合结束')+'</p>'+row(button(e.match?'再战一场':'下一回合','next','primary'),button('选择角色','select'),button('回训练场','home')))
 }
 function drill(kind){
  // 离开破防练习时还原陪练方式，保留玩家手动选择的格挡和录制配置。
- reset();G.drill=kind;
+ reset();G.drill=kind;if(kind==='defend'){G.practice=0;G.dummy=0;loop=false}
  if(kind==='shield'){G.lastDummy=G.dummy;G.lastLoop=loop;G.dummy=1;loop=false}
  if(kind==='far'){G.p[0].x=G.p[0].kind===2?240:14;G.p[1].x=G.p[0].kind===2?400:626}
  else {G.p[0].x=300;G.p[1].x=338}
  heads()
 }
-const actions={party,viewSettings,settingsBack:pauseMenu,calm:()=>{shake=false;display.depth=display.effects=display.flash=false;keepView();viewSettings()},reset,training,routes,far:()=>drill('far'),near:()=>drill('near'),shield:()=>drill('shield'),
+const actions={party,viewSettings,settingsBack:pauseMenu,calm:()=>{shake=false;display.depth=display.effects=display.flash=false;keepView();viewSettings()},reset,training,routes,far:()=>drill('far'),defend:()=>drill('defend'),near:()=>drill('near'),shield:()=>drill('shield'),
  record:()=>{if(record){record=false;training();return}reset();tape=[];record=true;loop=false;G.dummy=2;heads()},
  loop:()=>{reset();loop=!loop;G.dummy=loop?2:0;heads()},select:()=>G.rows?party():select(G.mode),close:()=>G.end?showEnd():closePanel(),debug:()=>{debug=!debug;training()},flat:()=>{flat=!flat;G.flat=flat;reset();training()},fill:()=>{fill();closePanel()},bind:bindings,defaults:()=>{bind=def.map(a=>a.slice());guide();bindings('已恢复默认键位');save()},shake:()=>{shake=!shake;pauseMenu()},next:()=>{G.next();closePanel()},home:()=>newGame(0)};
 document.addEventListener('click',e=>{
@@ -335,7 +335,7 @@ function draw(){
  showTeam();
  for(let p of G.p){let i=p.i;
  $('life'+i).style.width=p.life/10+'%';$('qi'+i).style.width=p.qi+'%';$('block'+i).style.width=p.guard+'%';
- write('val'+i,p.life+' / 1000');write('mana'+i,p.cd?'冷却 '+(p.cd/60).toFixed(1)+'s':'气 '+p.qi);
+ write('val'+i,(p.reply?'防反 '+keyName(bind[i][4]):p.escapeCD?'替身 '+Math.ceil(p.escapeCD/60)+'s':'替身 '+keyName(bind[i][6]))+'　'+p.life+' / 1000');write('mana'+i,p.cd?'冷却 '+(p.cd/60).toFixed(1)+'s':'气 '+p.qi);
  write('win'+i,G.mode?'◆'.repeat(G.wins[i])+'◇'.repeat(2-G.wins[i]):'')
  }
  write('time',G.mode?String(Math.ceil(G.left/60)):'∞');write('round',G.mode?'第 '+G.round+' 回合':'自由训练');
@@ -345,6 +345,8 @@ function draw(){
  if(!G.mode&&!debug&&a.a)s+='　│　'+moveOf(a.kind,a.a)[6];
  if(!G.mode&&G.drill==='far')s+='　│　间距 '+Math.round(Math.abs(a.x-b.x))+' / 612';
  if(!G.mode&&b.broken)s+='　│　破防 '+b.broken+'F';
+ if(!G.mode&&G.drill==='defend')s='每轮自动复位　·　挨打按 '+keyName(bind[0][6])+' 替身　·　来招前按 '+keyName(bind[0][3])+' 精准格挡，再按 '+keyName(bind[0][4])+' 防反';
+ if(a.reply)s='精准格挡　·　按 '+keyName(bind[0][4])+' 施展 '+moveOf(a.kind,'riposte')[6];
  write('stats',(record?'● 录制 '+(tape.length/60).toFixed(1)+'s　':loop?'循环回放　':'')+(panel==='step'?'逐帧　. 前进　Esc 继续　│　':'')+s);
  let p=a.show>=b.show?a:b;
  let html=p.show?'<span class="total">'+p.combo+'</span> 连击<br>'+p.sum+' 伤害':'';

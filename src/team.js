@@ -39,7 +39,7 @@ class Squad extends Arena{
  }
  switchIn(p,dead=false){
   let old=Object.fromEntries(fields.map(k=>[k,p[k]])),next=p.bench;
-  const saved={x:p.x,y:p.y,d:p.d,ground:p.ground,jumps:p.jumps,airDash:p.airDash,combo:p.combo,sum:p.sum,show:p.show,buf:dead?[]:p.buf};
+  const saved={escapeCD:p.escapeCD,x:p.x,y:p.y,d:p.d,ground:p.ground,jumps:p.jumps,airDash:p.airDash,combo:p.combo,sum:p.sum,show:p.show,buf:dead?[]:p.buf};
   Object.assign(p,actor(p.i,next.kind,p.x),saved,next,{bench:old,swap:360,tagging:0,usedQ:true,inv:dead?24:0,mark:0,extra:false,turned:false});
   if(p.bond==='02'&&p.crossed&&p.kind===2)p.bonus=1;
   p.crossed=false;

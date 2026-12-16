@@ -30,6 +30,9 @@ for(let k=1;k<4;k++){
   styles[k][a][5]=styles[k][a==='wheel'?'j3':'j4'][5]
  }
 }
+// 防反只在精准格挡后的短时间内开放。
+[[3,4,12,62,22,67,'返影爪'],[4,4,15,54,24,94,'卷雪引'],[5,5,18,90,27,76,'震炉掌'],[3,4,14,58,32,70,'逆雷踢']].forEach((m,i)=>styles[i].riposte=m);
+moves.riposte=styles[0].riposte;
 const moveOf=(k,a)=>styles[k]?.[a]||moves[a];
 const chainText=k=>[1,2,3,4,5].map(i=>moveOf(k,'j'+i)[6]).join(' → ');
 
@@ -44,7 +47,7 @@ const breakRange=52;
 function actor(i,kind,x){
  return {i,kind,x,y:310,d:i?-1:1,life:1000,qi:0,guard:100,vx:0,vy:0,ground:true,jumps:0,airDash:false,walk:0,
  a:'',f:0,hit:false,cancel:0,stun:0,block:0,hold:false,parry:0,lock:0,regen:0,inv:0,cd:0,dash:0,dc:0,dd:1,slip:0,dodgeCD:0,dodge:false,
- retry:false,landing:0,guardAge:0,runFrame:0,prevMove:'',prevF:0,closeFrames:0,broken:0,chain:0,damage:0,lifts:0,combo:0,sum:0,show:0,skip:-1,down:0,tech:0,buf:[],keys:{},trail:[],flash:0,wasHit:0,evaded:false,wall:0}
+ escapeCD:0,reply:0,retry:false,landing:0,guardAge:0,runFrame:0,prevMove:'',prevF:0,closeFrames:0,broken:0,chain:0,damage:0,lifts:0,combo:0,sum:0,show:0,skip:-1,down:0,tech:0,buf:[],keys:{},trail:[],flash:0,wasHit:0,evaded:false,wall:0}
 }
 class Arena{
  constructor(mode=0,kinds=[0,1],flat=false){
@@ -61,6 +64,11 @@ class Arena{
  if(!i)this.feed=[...this.feed.slice(-6),{key,dir:held.u?'↑':held.s?'↓':held.l?'←':held.r?'→':'',t:this.t}];
  // 同帧冲刺与普攻按组合技处理，避免按键到达顺序改变结果。
  const cmd={key,side:!!(held.r||held.l),u:!!held.u,s:!!held.s,x:+!!held.r- +!!held.l,ttl:10,frame:this.t};
+ // 只认受击后新按下的冲刺，避免提前缓存误用。
+ if(key==='lDash'&&p.stun){
+   if(!p.escapeCD&&!p.broken&&!p.down&&p.chain&&p.life)p.buf.unshift({...cmd,key:'escape'});
+   return
+ }
  const prev=p.buf.at(-1);
  if(key==='lDash'&&prev?.key==='j'&&prev.frame===this.t)p.buf.splice(-1,0,cmd);
  else p.buf.push(cmd);
@@ -70,12 +78,24 @@ class Arena{
  }
  think(){
  const [a,b]=this.p,dx=a.x-b.x,d=Math.abs(dx),dy=a.y-b.y;
+ if(!this.mode&&this.drill==='defend'){
+   const n=this.practice=(this.practice||0)+1;
+   if(n===1)this.fx('notice',b.x,b.y-58,b.d,b.kind,'准备',32);
+   if(n===46)this.fx('notice',b.x,b.y-58,b.d,b.kind,'出招',16);
+   if(n===60)this.input(1,'j');
+   if(n>=192&&!a.a&&!b.a&&!a.stun&&!b.stun&&!a.down&&!b.down&&a.ground&&b.ground){
+     this.practice=0;a.x=300;b.x=338;a.life=b.life=1000;a.escapeCD=0
+   }
+   return {j:n>=60&&n<138}
+ }
  if(!this.mode)return {s:this.dummy===1};
  if(this.mode===2)return {};
  if(--this.plan<=0){
  this.plan=7+Math.floor(this.rand()*9);this.ai={};let k=this.ai,r=this.rand();
  const press=key=>this.input(1,key,k);
- if(a.hold&&b.ground&&!b.a&&d<breakRange&&r<.55){k[dx>0?'r':'l']=true;press('j')}
+ if(b.reply&&d<95)press('j')
+ else if(b.stun&&b.chain>=3&&!b.escapeCD&&r<.58)press('lDash')
+ else if(a.hold&&b.ground&&!b.a&&d<breakRange&&r<.55){k[dx>0?'r':'l']=true;press('j')}
  else if(b.stun){if(r<.4)press('k')}
  else if(b.a&&b.hit&&b.cancel){if(b.a==='lift')press('k');else if(b.a==='air')press('i');else press('j')}
  else if(a.a&&d<80&&r<.42){k.s=true}
@@ -92,21 +112,37 @@ class Arena{
  return this.ai
  }
  start(p,a){
- Object.assign(p,{prevMove:p.a,prevF:p.f,a,f:0,hit:false,cancel:0,inv:0,hold:false,parry:0,walk:0,dash:0,slip:0});
+ Object.assign(p,{reply:0,prevMove:p.a,prevF:p.f,a,f:0,hit:false,cancel:0,inv:0,hold:false,parry:0,walk:0,dash:0,slip:0});
  if(specials.includes(a))p.cd=240;
  p.retry=false;if(a==='moon'||a==='storm')p.qi=0
  }
  action(p,b){
  const k=b.key,a=p.a;
+ if(k==='escape'){
+   if(!p.stun||!p.chain||p.escapeCD||p.broken||p.down||!p.life)return true;
+   const foe=this.p[1-p.i],side=foe.d||1;
+   let x=foe.x-48*side;
+   if(x<14||x>626)x=foe.x+60*side;
+   this.fx('decoy',p.x,p.y,p.d,p.kind,'',26);
+   Object.assign(p,{x,y:foe.y,d:Math.sign(foe.x-x),vx:0,vy:0,ground:foe.ground,jumps:foe.ground?0:1,
+    a:'',fall:false,stun:0,chain:0,lifts:0,damage:0,wasHit:0,flash:0,inv:16,escapeCD:720,
+    buf:[],retry:false,mark:0,hold:false,reply:0,airDash:false,skip:-1,trail:[]});
+   foe.combo=foe.sum=foe.show=0;
+   this.fx('notice',x,p.y-62,p.d,p.kind,'替身',26);this.shake=3;return true
+ }
  if(p.block||p.stun||p.down)return false;
+ if(k==='j'&&p.reply&&!a&&!p.dash){
+   p.d=Math.sign(this.p[1-p.i].x-p.x)||p.d;
+   this.start(p,'riposte');p.inv=moveOf(p.kind,'riposte')[0]+1;return true
+ }
  const o=this.p[1-p.i],dx=o.x-p.x,dist=Math.abs(dx),inDash=p.dash>0;
- const basic=links.includes(a);
+ const basic=links.includes(a)||a==='riposte'&&p.kind<2;
  // 空挥仅开放普攻派生，不允许无代价冲刺取消。
- const whiff=basic&&!p.hit&&p.f>=moveOf(p.kind,a)[0]+moveOf(p.kind,a)[1]+1;
+ const whiff=links.includes(a)&&!p.hit&&p.f>=moveOf(p.kind,a)[0]+moveOf(p.kind,a)[1]+1;
  if(a&&!(whiff&&k==='j')&&!(p.cancel&&(
     (basic&&['j','i','uShot'].includes(k))||
     (a==='breach'&&k==='j'&&p.f>=moves.breach[0]+5)||
-    (['j','k'].includes(k)&&a==='lift'&&o.stun&&!o.ground)||
+    (['j','k'].includes(k)&&(a==='lift'||a==='riposte'&&p.kind===3)&&o.stun&&!o.ground)||
     (airborne.includes(a)&&['j','i'].includes(k))||
     (k==='lDash'&&(basic||a==='air')&&!p.evaded))))return false;
  if((k==='i'&&p.cd)||(k==='o'&&p.qi<100))return true;
@@ -139,10 +175,11 @@ class Arena{
  }
  if(k==='j'){
    let next;
-   if(a==='lift'){
+   if(a==='lift'||a==='riposte'&&p.kind===3){
      p.ground=false;p.jumps=1;p.vy=-9;p.vx=p.d*Math.max(0,dist-35)*.2;
      this.fx('dust',p.x,p.y,p.d,p.kind,'',12);next='air'
    }else if(!p.ground)next=b.s||a==='air3'?'dive':a==='air'?'air2':a==='air2'?'air3':'air';
+   else if(a==='riposte'&&!b.u)next='j1';
    else if(b.u||b.s)next=b.u?'lift':'low';
    else if(inDash||p.slip)next='rush';
    // 只有起手可出裂门靠。朝向取自对手方位，左右输入均可。
@@ -164,7 +201,7 @@ class Arena{
  if(!k.j)p.retry=false;
  else if(p.stun||p.down||p.block)p.retry=true;
  if(p.landing)p.landing--;
- for(const f of ['stun','broken','block','slip','dodgeCD','dc','cd','lock','inv','regen','show','flash','tech','down','wasHit'])if(p[f])p[f]--;
+ for(const f of ['escapeCD','reply','stun','broken','block','slip','dodgeCD','dc','cd','lock','inv','regen','show','flash','tech','down','wasHit'])if(p[f])p[f]--;
  if(p.a&&p.f>=moveOf(p.kind,p.a).slice(0,3).reduce((a,b)=>a+b)){
    
    if(p.a==='wheel')this.start(p,'heel');
@@ -188,9 +225,9 @@ class Arena{
  // 按住一次只打一套，手动输入优先。
  const m0=moveOf(p.kind,p.a);
  if(k.j&&!p.buf.length&&((links.includes(p.a)&&!p.hit&&p.f===m0[0]+m0[1]+1)||
-   ((p.a==='lift'||airborne.includes(p.a))&&p.cancel===6)))
+   ((p.a==='lift'||p.a==='riposte'&&p.kind===3||airborne.includes(p.a))&&p.cancel===6)))
    this.action(p,{key:'j',x,u:k.u,s:k.s});
- if(k.j&&!p.buf.length&&(links.includes(p.a)||p.a==='breach')&&p.cancel===6)
+ if(k.j&&!p.buf.length&&(links.includes(p.a)||p.a==='riposte'&&p.kind<2||p.a==='breach')&&p.cancel===6)
    this.action(p,{key:'j',x,u:k.u,s:k.s});
  p.buf=p.buf.filter(b=>--b.ttl>0);
  const free=!p.stun&&!p.down&&!p.dash&&!p.a&&!p.block;
@@ -212,6 +249,7 @@ class Arena{
  if(p.a){
  let a=p.a,m=moveOf(p.kind,a);p.f++;
  let f=p.f-m[0];
+ if(a==='riposte'&&f<=1)speed=p.d*Math.min([12,4,6,9][p.kind],Math.max(0,(o.x-p.x)*p.d-34));
  if(a==='rush'&&f<=m[1]){
    speed=p.d*Math.min(f<=1?8:4,Math.max(0,(o.x-p.x)*p.d-27))
  }
@@ -276,7 +314,7 @@ class Arena{
    this.fx('break',o.x-dir*10,o.y-29,dir,p.kind,'破防',31);
    return
  }
- if(def==='parry'){o.qi=Math.min(100,o.qi+15);o.parry=0;p.a='';p.stun=12;p.dash=p.slip=p.cancel=0;p.buf=[];this.fx('parry',o.x,o.y-30,o.d,o.kind,'精准格挡');fx();return}
+ if(def==='parry'){o.reply=21;o.qi=Math.min(100,o.qi+15);o.parry=0;p.a='';p.stun=12;p.dash=p.slip=p.cancel=0;p.buf=[];this.fx('parry',o.x,o.y-30,o.d,o.kind,'精准格挡');fx();return}
  if(def==='guard'){
  o.guard-=heavy?25:10;o.block=8;o.parry=0;o.vx=dir*1.8;
  if(o.guard<=0){o.guard=50;o.block=0;o.hold=false;o.stun=36;this.fx('parry',o.x,o.y-28,o.d,o.kind,'破防')}
@@ -288,8 +326,14 @@ class Arena{
  p.combo=o.chain;p.sum=o.damage;p.show=80;
  if(a!=='shot'&&p.a===a)p.cancel=10;
  if(!['moon','storm'].includes(a))p.qi=Math.min(100,p.qi+(specials.includes(a)?12:8));
- Object.assign(o,{a:'',dash:0,slip:0,hold:false,block:0,stun:Math.max(o.broken,m[4]),life:Math.max(0,o.life-dam),flash:4,wasHit:10,cancel:0});
+ Object.assign(o,{reply:0,a:'',dash:0,slip:0,hold:false,block:0,stun:Math.max(o.broken,m[4]),life:Math.max(0,o.life-dam),flash:4,wasHit:10,cancel:0});
  o.vx=dir*(a==='j5'?9:m[3]>90?7:a==='lift'||a==='heel'?1.45:.85);
+ if(a==='riposte'){
+   if(p.kind===1)o.vx=-dir*4;
+   if(p.kind===2){o.vx=dir*10;o.vy=-4;o.ground=false;o.fall=true}
+   if(p.kind===3){o.vy=-8.4;o.ground=false;o.lifts++}
+   this.fx('notice',p.x,p.y-66,dir,p.kind,m[6],24)
+ }
  if(p.kind===0&&a==='j4'){o.vy=-3.25;o.ground=false;o.vx=dir*1.55}
  if(p.kind===1&&a==='j3')o.vx=-dir*2.8;
  if(p.kind===1&&a==='j5'){o.vx=dir*11;o.vy=-4;o.ground=false}

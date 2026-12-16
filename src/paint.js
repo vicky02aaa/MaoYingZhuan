@@ -354,6 +354,11 @@ function motionPose(p,t){
  return [x,y,b,by,f,fy,f*.66+7,Math.min(-10+y*.4,fy-5),a,ay,u,uy,tilt]
 }
 function cat(p,t,ghost=false,alt=false){
+ if(p.a==='riposte'){
+   const a=['j5','j3','j5','j3'][p.kind],m=moveOf(p.kind,a),start=moveOf(p.kind,'riposte')[0];
+   p={...p,a,f:p.f<=start?Math.round(p.f*m[0]/start):p.f-start+m[0]};
+   if(!ghost&&display.effects&&p.f<=m[0]+4)burstRing(p.x,p.y-27,14+p.f*2,.6,false)
+ }
  let k=p.kind,a=p.a,m=moveOf(k,a),phase=m?p.f-m[0]:-99,hit=m&&phase>0&&phase<=m[1]+3,wind=m&&phase<=0,
  run=p.walk&&p.ground,step=run?Math.sin(t*.46)*10:0,
  col=k?'#d6e1e1':'#46526e',shadow=k?'#7f94aa':'#181b30',bright=k?'#fff5da':'#667795',
@@ -624,7 +629,12 @@ function render(g,debug,shake){
  if(!display.effects&&e.type!=='break'&&e.type!=='parry'&&e.type!=='guard')continue;
  let f=1-e.n/e.max,x=e.x,y=e.y;
  c.save();c.globalAlpha=Math.min(1,1.8*(1-f));
- if(e.type==='break'){
+ if(e.type==='decoy'){
+   c.translate(x,y-22-12*Math.sin(f*3.14));c.rotate(f*e.d*1.7);
+   rect(-8,-20,16,40,ink);rect(-6,-18,12,36,'#906039');rect(-4,-18,3,36,'#dba963');
+   for(let j of [-11,8])rect(-8,j,16,4,'#ffe8b4');
+   for(let j=0;j<14;j++){let a=j*2.4;rect(Math.cos(a)*f*47,Math.sin(a)*f*38,7,4,j%2?'#c1eed9':'#65b89c')}
+ }else if(e.type==='break'){
    if(display.effects&&f<.7)burstRing(x,y,16+f*45,1-f,true);
    glyph('破防',cap(x+e.d*17,25,615),y-34-f*18,'#ffdb78',16)
  }else if(e.type==='ultimate'){glyph(e.txt,320,144,'#ffeaa8',28)}
