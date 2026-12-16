@@ -1,0 +1,38 @@
+name: Restore and publish
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/import.yml]
+permissions:
+  contents: write
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify and import 13 snapshots
+        run: |
+          set -euo pipefail
+          echo '0d346763d4b993624fd4c26dc73765965e96efaa21782612c3fc6b5d06852cc5  MaoYingZhuan.bundle' | sha256sum -c -
+          git bundle verify MaoYingZhuan.bundle
+          git fetch ./MaoYingZhuan.bundle refs/heads/main:refs/heads/restored 'refs/tags/*:refs/tags/*'
+          test "$(git rev-parse restored)" = 47ee7136c8c10a550a306c6499255a19720a2770
+          test "$(git rev-list --count restored)" = 13
+          test "$(git tag | wc -l)" = 13
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          merge=$(git commit-tree 'restored^{tree}' -p restored -p HEAD -m '导入猫影传历史版本，主分支同步至 v0.3.10')
+          git push --atomic origin "$merge:refs/heads/main" --tags
+          git ls-remote --refs origin | sort > /tmp/remote
+          { git show-ref --tags; echo "$merge refs/heads/main"; } | sort > /tmp/local
+          diff -w /tmp/local /tmp/remote
+      - name: Publish v0.3.10
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create v0.3.10 --verify-tag --title '猫影传 · 竹渡 v0.3.10' --notes '下载 game.html 后用浏览器打开即可游玩。source.zip 为原始源码包，ultimate.mp4 为奥义实机演示。历史标签由存档源码恢复。' MaoYingZhuan-v0.3.10-*
+          gh release download v0.3.10 -D /tmp/check
+          for f in MaoYingZhuan-v0.3.10-*; do cmp "$f" "/tmp/check/$f"; done
