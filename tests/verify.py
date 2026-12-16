@@ -39,6 +39,15 @@ with sync_playwright() as pw:
  for x in ['shake','effects','flash','depth']:act('view'+x)
  act('close')
  act('near');go(6)
+ ok('guide K',ev("$('guide').innerText.includes('门派技')&&!$('guide').innerText.includes('三段技')&&$('guide').innerText.includes('K')"))
+ act('far');key('u',1)
+ ok('cost per shot',ev("G.p[0].qi===90"))
+ act('far');key('u',42)
+ ok('auto fire',ev("G.shots.length===3&&G.p[0].qi<80"))
+ act('near');key('l',1)
+ ok('dash 20',ev("G.p[0].qi===80"))
+ act('near');go(910)
+ ok('no passive',ev("G.p[0].beans===1&&!$('charge0').innerText.includes('回豆')"))
  act('near');key('k',9)
  ok('extra skill',ev("G.p[0].beans===2&&G.p[0].qi===100&&G.p[0].extraCD===352&&G.p[0].cd===0"))
  ok('visible clocks',ev("document.querySelectorAll('.ability').length===8&&document.querySelector('#ab01 strong').innerText==='5.9'"))
@@ -72,9 +81,9 @@ with sync_playwright() as pw:
  act('routes')
  ok('routes fit',ev("panel==='routes'&&$('card').scrollHeight===$('card').clientHeight"))
  act('far')
- ok('version badge',ev("document.querySelector('.brand span').innerText==='归元 v0.3.6'"))
+ ok('version badge',ev("document.querySelector('.brand span').innerText==='流羽 v0.3.7'"))
  ok('spacing in far drill',ev("G.p[0].x===14&&G.p[1].x===626"))
- key('u',45)
+ key('u',1);go(44)
  ok('wave crosses center',ev("G.shots.length===1&&G.shots[0].x>320"))
  go(40)
  ok('full screen hit',ev("G.p[1].life===955&&G.shots.length===0"))
@@ -173,7 +182,7 @@ with sync_playwright() as pw:
  ok('two player jump',ev('G.p.every(p=>p.y<310)'));go(50)
  for n in range(2):
   if n:click('[data-action=next]');go(56)
-  for a in range(30):
+  for a in range(110):
    if ev('!!G.end'):break
    if ev('G.p[1].x-G.p[0].x>200'):key('d',20)
    key('u',35)

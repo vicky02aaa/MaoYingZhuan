@@ -39,7 +39,7 @@ class Squad extends Arena{
  }
  switchIn(p,dead=false){
   let old=Object.fromEntries(fields.map(k=>[k,p[k]])),next=p.bench;
-  const saved={beans:p.beans,beanTick:p.beanTick,qi:p.qi,empty:p.empty,gasTick:p.gasTick,duoCD:p.duoCD,escapeCD:p.escapeCD,x:p.x,y:p.y,d:p.d,ground:p.ground,jumps:p.jumps,airDash:p.airDash,combo:p.combo,sum:p.sum,show:p.show,buf:dead?[]:p.buf};
+  const saved={beans:p.beans,qi:p.qi,empty:p.empty,gasTick:p.gasTick,duoCD:p.duoCD,escapeCD:p.escapeCD,x:p.x,y:p.y,d:p.d,ground:p.ground,jumps:p.jumps,airDash:p.airDash,combo:p.combo,sum:p.sum,show:p.show,buf:dead?[]:p.buf};
   Object.assign(p,actor(p.i,next.kind,p.x),saved,next,{bench:old,swap:360,tagging:0,usedQ:true,inv:dead?24:0,mark:0,extra:false,turned:false});
   p.scroll=equipped[p.i][p.kind];
   if(p.bond==='02'&&p.crossed&&p.kind===2)p.bonus=1;

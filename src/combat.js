@@ -69,7 +69,7 @@ const links=['j1','j2','j3','j4','heel','rush'];
 const follow={j1:'j2',rush:'j2',j2:'j3',j3:'j4',j4:'j5',heel:'j5'};
 const breakRange=52;
 function actor(i,kind,x){
- return {i,kind,x,y:310,d:i?-1:1,life:1000,scroll:equipped[i][kind],power:0,phase3:0,qi:100,empty:0,gasTick:0,beans:1,beanTick:0,extraCD:0,duoCD:0,kickOff:0,guard:100,vx:0,vy:0,ground:true,jumps:0,airDash:false,walk:0,
+ return {i,kind,x,y:310,d:i?-1:1,life:1000,scroll:equipped[i][kind],power:0,phase3:0,qi:100,empty:0,gasTick:0,beans:1,shotBeat:0,shotTime:0,extraCD:0,duoCD:0,kickOff:0,guard:100,vx:0,vy:0,ground:true,jumps:0,airDash:false,walk:0,
  a:'',f:0,hit:false,cancel:0,stun:0,block:0,hold:false,parry:0,lock:0,regen:0,inv:0,cd:0,dash:0,dc:0,dd:1,slip:0,dodgeCD:0,dodge:false,
  pursue:0,pin:0,phase2:0,toss:0,rebound:0,bounced:false,escapeCD:0,reply:0,retry:false,landing:0,guardAge:0,runFrame:0,prevMove:'',prevF:0,closeFrames:0,broken:0,chain:0,damage:0,lifts:0,combo:0,sum:0,show:0,skip:-1,down:0,tech:0,buf:[],keys:{},trail:[],flash:0,wasHit:0,evaded:false,wall:0}
 }
@@ -110,7 +110,7 @@ class Arena{
    if(n===46)this.fx('notice',b.x,b.y-58,b.d,b.kind,'出招',16);
    if(n===60)this.input(1,'j');
    if(n>=192&&!a.a&&!b.a&&!a.stun&&!b.stun&&!a.down&&!b.down&&a.ground&&b.ground){
-     this.practice=0;a.x=300;b.x=338;a.life=b.life=1000;a.escapeCD=0;a.beans=1;a.beanTick=0
+     this.practice=0;a.x=300;b.x=338;a.life=b.life=1000;a.escapeCD=0;a.beans=1
    }
    return {j:n>=60&&n<138}
  }
@@ -230,8 +230,8 @@ class Arena{
  if(k==='lDash'){
  if(p.dc||(!p.ground&&p.airDash))return false;
  
- if(p.qi<25)return true;if(!p.ground)p.airDash=true;
- p.qi-=25;p.gasTick=0;if(!p.qi)p.empty=180;
+ if(p.qi<20)return true;if(!p.ground)p.airDash=true;
+ p.qi-=20;p.gasTick=0;if(!p.qi)p.empty=180;
  if(a)p.evaded=true;
  p.a='';p.cancel=0;p.dash=stride.length;p.dd=b.x||p.d;p.dc=stride.length;
  p.dodge=!p.dodgeCD;if(p.dodge)p.dodgeCD=30;
@@ -256,7 +256,15 @@ class Arena{
    this.start(p,next);return true
  }
  if(k==='extra'){this.start(p,'scroll'+p.scroll);return true}
- if(k==='uShot'){this.start(p,'shot');return true}
+ if(k==='uShot'){
+   if(p.qi<10)return true;
+   p.qi-=10;p.gasTick=0;if(!p.qi)p.empty=180;
+   // 取该角色普攻下一段的前摇，加上命中后的衔接帧。一次出招只扣一次气。
+   if(!p.shotTime)p.shotBeat=0;
+   p.shotGap=moveOf(p.kind,'j'+(2+p.shotBeat))[0]+5;
+   p.shotBeat=(p.shotBeat+1)%4;p.shotTime=p.shotGap+10;
+   this.start(p,'shot');return true
+ }
  if(k==='i'){this.start(p,b.u?p.kind?'fan':'rise':b.s?p.kind?'counter':'back':p.kind?'snow':'pierce');return true}
  if(k==='o'){this.start(p,p.kind?'storm':'moon');return true}
  return false
@@ -267,8 +275,9 @@ class Arena{
  if(!k.j)p.retry=false;
  else if(p.stun||p.down||p.block)p.retry=true;
  if(p.landing)p.landing--;
- for(const f of ['pursue','phase2','phase3','kickOff','reply','stun','broken','block','slip','dodgeCD','dc','lock','inv','regen','show','flash','tech','down','wasHit'])if(p[f])p[f]--;
- if(p.a&&p.f>=moveOf(p.kind,p.a).slice(0,3).reduce((a,b)=>a+b)){
+ for(const f of ['shotTime','pursue','phase2','phase3','kickOff','reply','stun','broken','block','slip','dodgeCD','dc','lock','inv','regen','show','flash','tech','down','wasHit'])if(p[f])p[f]--;
+ const fired=p.a==='shot'&&p.f>=p.shotGap;
+ if(p.a&&(fired||p.f>=moveOf(p.kind,p.a).slice(0,3).reduce((a,b)=>a+b))){
    
    if(p.a==='wheel')this.start(p,'heel');
    else {p.a='';p.cancel=0}
@@ -285,6 +294,9 @@ class Arena{
    cmd.side=true;cmd.x=x
  }
  for(let m=0;m<p.buf.length;m++)if(this.action(p,p.buf[m])){p.buf.splice(m,1);break}
+ // 松开、改按抓投或气不足时结束连续远招。其他输入优先。
+ if(fired&&k.uShot&&!k.s&&!p.a&&!p.buf.length&&!p.dash&&p.qi>=10)
+   this.action(p,{key:'uShot',x:0});
  if(p.retry&&k.j&&!k.s&&!p.a&&!p.dash&&!p.buf.length&&p.ground&&!p.stun&&!p.down&&!p.block&&
     Math.abs(o.x-p.x)<=moveOf(p.kind,'j1')[5]+12&&Math.abs(o.y-p.y)<49&&!o.down&&!o.inv)
    this.action(p,{key:'j',x:0,u:k.u,s:false});
@@ -478,7 +490,7 @@ class Arena{
  if(this.intro){this.intro--;return}
  // 独立资源时钟按 60Hz 对战时间计，暂停和开场均不计时。
  for(const p of this.p){
-   if(++p.beanTick>=900){p.beanTick=0;p.beans=Math.min(4,p.beans+1)}
+
    for(const key of ['escapeCD','extraCD','cd','duoCD'])if(p[key])p[key]--;
    if(p.bench)for(const key of ['cd','extraCD'])if(p.bench[key])p.bench[key]--;
    if(p.empty)p.empty--;
