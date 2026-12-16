@@ -8,19 +8,19 @@ const moves={
  rush:[4,4,11,41,24,68,'逐影'],wheel:[4,3,2,30,16,56,'回环踢'],heel:[2,4,15,52,23,64,'回环踢·落'],
  dive:[4,6,10,56,22,52,'坠星'],
  lift:[6,4,13,55,32,54,'挑空'],air:[3,4,9,40,21,53,'空击'],low:[6,4,13,52,24,50,'扫堂'],
- shot:[9,1,17,45,14,0,'远招'],pierce:[9,5,22,108,24,68,'穿灯'],snow:[12,5,20,115,26,91,'听雪'],
+ shot:[9,1,17,30,14,0,'远招'],pierce:[9,5,22,108,24,68,'穿灯'],snow:[12,5,20,115,26,91,'听雪'],
  rise:[7,9,21,92,29,55,'掠月'],fan:[9,7,19,94,27,69,'挑帘'],back:[3,5,12,52,16,43,'归影'],
  counter:[0,15,22,0,0,0,'藏锋'],moon:[14,6,32,220,35,134,'月缺'],storm:[14,6,32,220,35,175,'雪满庭']
 };
 // 四套独立节奏。每段依次为准备帧、有效帧、收势帧、伤害、硬直、触及距离、名称。
 const styles=[
- {title:'影渡 · 贴身快攻',tip:'墨羽疾射，直线贯穿全场',stride:[3,4,3,5,6],shot:[7,1,20,45,10,0,'墨羽']},
+ {title:'影渡 · 贴身快攻',tip:'墨羽疾射，直线贯穿全场',stride:[3,4,3,5,6],shot:[7,1,20,30,10,0,'墨羽']},
  {title:'听雪 · 长袖控距',tip:'雪轮落空后折返，二次封路',stride:[1,1,1.5,1,2],
- j1:[4,3,10,36,17,62,'拂雪'],j2:[5,3,11,42,19,69,'卷帘'],j3:[5,3,11,38,20,73,'牵云'],j4:[5,3,11,47,21,74,'展扇'],j5:[7,4,15,82,27,89,'霜潮'],shot:[9,1,20,45,10,0,'回雪轮']},
+ j1:[4,3,10,36,17,62,'拂雪'],j2:[5,3,11,42,19,69,'卷帘'],j3:[5,3,11,38,20,73,'牵云'],j4:[5,3,11,47,21,74,'展扇'],j5:[7,4,15,82,27,89,'霜潮'],shot:[9,1,20,30,10,0,'回雪轮']},
  {title:'灶火 · 近身重压',tip:'炉星三路散射，近身多枚重叠增伤',stride:[3,4,5,4,2],
- j1:[6,4,11,46,19,44,'架锤'],j2:[5,3,10,39,20,49,'顶肘'],j3:[7,4,12,54,21,53,'撞钟'],j4:[5,3,11,41,22,55,'托炉'],j5:[10,5,19,94,29,84,'撼地'],shot:[10,1,21,42,11,0,'炉星']},
+ j1:[6,4,11,46,19,44,'架锤'],j2:[5,3,10,39,20,49,'顶肘'],j3:[7,4,12,54,21,53,'撞钟'],j4:[5,3,11,41,22,55,'托炉'],j5:[10,5,19,94,29,84,'撼地'],shot:[10,1,21,28,11,0,'炉星']},
  {title:'鸣川 · 挑空追击',tip:'电梭挂标，延迟落雷。门派技可追标',stride:[4,4,5,5,3],
- j1:[3,3,9,30,16,53,'点足'],j2:[4,3,10,35,18,57,'弦踢'],j3:[4,4,10,43,18,62,'升雷'],j4:[3,4,11,45,19,65,'凌空'],j5:[6,5,15,79,26,75,'坠电'],shot:[11,1,24,29,9,0,'引雷梭']}
+ j1:[3,3,9,30,16,53,'点足'],j2:[4,3,10,35,18,57,'弦踢'],j3:[4,4,10,43,18,62,'升雷'],j4:[3,4,11,45,19,65,'凌空'],j5:[6,5,15,79,26,75,'坠电'],shot:[11,1,24,19,9,0,'引雷梭']}
 ];
 for(let k=1;k<4;k++){
  const name=['','双袖回澜','连环撞','双飞电'][k];
@@ -65,6 +65,24 @@ const scrolls=[
  ['疾行','突进穿身',6,4,6,14,56,21,58]
 ];
 scrolls.forEach(([title,tip,cd,...m],n)=>moves['scroll'+n]=[...m,title]);
+// 每次出招锁定当时的觉醒状态，防止中途退觉漏判或重复发射。
+const isTechnique=a=>specials.includes(a)||a==='second'||a==='extra'||a.startsWith('scroll');
+const boostedMoves=new Map();
+function combatMove(k,a,boost){
+ const base=moveOf(k,a);
+ if(!boost||!base)return base;
+ const key=k+':'+a;
+ if(boostedMoves.has(key))return boostedMoves.get(key);
+ const m=base.slice();
+ if(a==='shot')m[2]=Math.round((m[0]+m[1]+m[2])/1.15)-m[0]-m[1];
+ else if(/^j[1-5]$/.test(a)){
+   m[0]=Math.round((m[0]+7)/1.15)-7;
+   m[2]=Math.round(m[2]/1.15)
+ }else if(isTechnique(a)){
+   m[3]=Math.round(m[3]*1.15);m[5]=Math.round(m[5]*1.15)
+ }
+ boostedMoves.set(key,m);return m
+}
 const links=['j1','j2','j3','j4','heel','rush'];
 const follow={j1:'j2',rush:'j2',j2:'j3',j3:'j4',j4:'j5',heel:'j5'};
 const breakRange=52;
@@ -140,7 +158,7 @@ class Arena{
  return this.ai
  }
  start(p,a){
- Object.assign(p,{reply:0,prevMove:p.a,prevF:p.f,a,f:0,hit:false,cancel:0,inv:0,hold:false,parry:0,walk:0,dash:0,slip:0});
+ Object.assign(p,{reply:0,prevBoost:p.boost,boost:!!p.awake,prevMove:p.a,prevF:p.f,a,f:0,hit:false,cancel:0,inv:0,hold:false,parry:0,walk:0,dash:0,slip:0});
  if(specials.includes(a)){p.cd=240;p.phase2=p.phase3=0;p.earned=false}
  if(a.startsWith('scroll')){
    p.extraCD=scrolls[p.scroll][2]*60;p.extraEarned=false;
@@ -200,7 +218,7 @@ class Arena{
  if(k==='uShot'&&b.s&&p.ground&&!inDash&&!a){p.d=Math.sign(dx)||p.d;this.start(p,'grab');return true}
  const basic=links.includes(a)||a==='riposte'&&p.kind<2;
  // 空挥仅开放普攻派生，不允许无代价冲刺取消。
- const whiff=links.includes(a)&&!p.hit&&p.f>=moveOf(p.kind,a)[0]+moveOf(p.kind,a)[1]+1;
+ const whiff=links.includes(a)&&!p.hit&&p.f>=combatMove(p.kind,a,p.boost)[0]+combatMove(p.kind,a,p.boost)[1]+1;
  if(a&&!(whiff&&k==='j')&&!(p.cancel&&(
     (basic&&['j','i','extra','uShot'].includes(k))||
     (a==='breach'&&k==='j'&&p.f>=moves.breach[0]+5)||
@@ -273,7 +291,7 @@ class Arena{
  if(p.landing)p.landing--;
  for(const f of ['pursue','phase2','phase3','kickOff','reply','stun','broken','block','slip','dodgeCD','dc','lock','inv','regen','show','flash','tech','down','wasHit'])if(p[f])p[f]--;
  // 点按与长按都必须完成整段收招，不能借下一发提前取消。
- const finished=p.a&&p.f>=moveOf(p.kind,p.a).slice(0,3).reduce((a,b)=>a+b);
+ const finished=p.a&&p.f>=combatMove(p.kind,p.a,p.boost).slice(0,3).reduce((a,b)=>a+b);
  const fired=finished&&p.a==='shot';
  if(finished){
    
@@ -299,7 +317,7 @@ class Arena{
     Math.abs(o.x-p.x)<=moveOf(p.kind,'j1')[5]+12&&Math.abs(o.y-p.y)<49&&!o.down&&!o.inv)
    this.action(p,{key:'j',x:0,u:k.u,s:false});
  // 按住一次只打一套，手动输入优先。
- const m0=moveOf(p.kind,p.a);
+ const m0=combatMove(p.kind,p.a,p.boost);
  if(k.j&&!p.buf.length&&((links.includes(p.a)&&!p.hit&&p.f===m0[0]+m0[1]+1)||
    ((p.a==='lift'||['riposte','second','grab'].includes(p.a)&&p.kind===3||airborne.includes(p.a))&&p.cancel===6)))
    this.action(p,{key:'j',x,u:k.u,s:k.s});
@@ -323,7 +341,7 @@ class Arena{
    if(!--p.dash)p.slip=4
  }
  if(p.a){
- let a=p.a,m=moveOf(p.kind,a);p.f++;
+ let a=p.a,m=combatMove(p.kind,a,p.boost);p.f++;
  let f=p.f-m[0];
  if(a==='scroll3'&&f<=3)speed=p.d*14;
  if(a==='extra'&&f<=1){
@@ -386,7 +404,7 @@ class Arena{
  }
  box(p){
  if(!p.a)return null;
- let m=moveOf(p.kind,p.a),a=p.a;if(p.f<=m[0]||p.f>m[0]+m[1]||!m[5])return null;
+ let m=combatMove(p.kind,p.a,p.boost),a=p.a;if(p.f<=m[0]||p.f>m[0]+m[1]||!m[5])return null;
  if(a==='grab'){
    const o=this.p[1-p.i];
    if(!p.ground||!o.ground||o.stun||o.dash||Math.abs(o.y-p.y)>12)return null
@@ -403,7 +421,7 @@ class Arena{
  hurt(p){return [p.x-12,p.y-51,24,51]}
  contact(p,b){let [x,y,w,h]=this.hurt(p);return b&&b[0]<=x+w&&b[0]+b[2]>=x&&b[1]<=y+h&&b[1]+b[3]>=y}
  hit(p,o,a,dir,def,source=p.kind){
- const m=moveOf(source,a),heavy=m[3]>=55,fx=()=>{this.freeze=Math.max(this.freeze,m[3]>=100?6:heavy?4:2)};
+ const m=combatMove(source,a,p.boost&&p.a===a),base=moveOf(source,a),heavy=base[3]>=55,fx=()=>{this.freeze=Math.max(this.freeze,base[3]>=100?6:heavy?4:2)};
  if(def==='counter'){this.start(o,'snow');o.f=10;this.fx('parry',o.x,o.y-30,o.d,o.kind,'藏锋');fx();return}
  // 正面防御或精准格挡均可被裂门靠击破。门派反击和无敌仍然有效。
  if(a==='breach'&&(def==='parry'||def==='guard')){
@@ -426,12 +444,12 @@ class Arena{
  p.combo=o.chain;p.sum=o.damage;p.show=80;
  if(a!=='shot'&&p.a===a)p.cancel=10;
  // 两个技能独立记账。二段沿用门派技的标志，满豆命中也消耗本次回豆资格。
- if(specials.includes(a)||a==='second'||a==='extra'||a.startsWith('scroll')){
+ if(isTechnique(a)){
    const flag=a.startsWith('scroll')?'extraEarned':'earned';
    if(!p[flag]){p[flag]=true;p.beans=Math.min(4,p.beans+1)}
  }
  // 实际命中与受击积攒觉醒。格挡、空挥、演出不加进度。
- if(!p.awake)p.power=Math.min(100,p.power+Math.ceil(dam*.16));
+ if(!p.awake)p.power=Math.min(100,p.power+Math.ceil(dam*.12));
  if(!o.awake)o.power=Math.min(100,o.power+Math.ceil(dam*.10));
  Object.assign(o,{phase3:0,pursue:0,pin:0,rebound:0,toss:0,phase2:0,reply:0,a:'',dash:0,slip:0,hold:false,block:0,stun:Math.max(o.broken,m[4]),life:Math.max(0,o.life-dam),flash:4,wasHit:10,cancel:0});
  o.vx=dir*(a==='j5'?9:m[3]>90?7:a==='lift'||a==='heel'?1.45:.85);
@@ -492,7 +510,7 @@ class Arena{
    for(const key of ['escapeCD','extraCD','cd','duoCD'])if(p[key])p[key]--;
    if(p.bench)for(const key of ['cd','extraCD'])if(p.bench[key])p.bench[key]--;
    if(p.empty)p.empty--;
-   else if(p.qi<100&&!p.dash&&++p.gasTick>=6){p.gasTick=0;p.qi++}
+   else if(p.qi<100&&!p.dash&&++p.gasTick>=(p.awake?4:6)){p.gasTick=0;p.qi++}
  }
  if(this.freeze){this.freeze--;return}
  if(this.events)this.partyTick();

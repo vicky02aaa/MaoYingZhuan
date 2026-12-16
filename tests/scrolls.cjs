@@ -20,7 +20,7 @@ for(let i=0;i<2;i++)for(let k=0;k<4;k++){
  ok(p.combo===3&&p.beans===2&&p.cd>0&&!p.extraCD,'triple '+k)
  reset();run(900);ok(!p.power&&!o.power,'idle')
  run(1,'wake');ok(!p.awake,'early')
- for(let j=0;j<10;j++)g.hit(p,o,'pierce',p.d,'')
+ for(let j=0;j<20&&p.power<100;j++)g.hit(p,o,'pierce',p.d,'')
  ok(p.power===100,'full')
  run(10,'wake');ok(p.awake>0&&!p.power&&p.qi===100,'solo awakening')
  run(490);ok(!p.awake,'end')

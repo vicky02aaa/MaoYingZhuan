@@ -18,7 +18,7 @@ function runChecks(){
  check('behind',()=>{let g=pair(2);g.p[1].hold=true;g.p[1].d=1;return sim(g,9,{0:'j'},[{}, {s:true}]).p[1].life===964});
  check('protection',()=>[0,1].every(v=>{let g=pair();g.p[1].chain=v?0:11;g.p[1].lifts=v?2:0;g.hit(...g.p,v?'lift':'j1',1,'');return g.p[1].inv>0}));
  check('platform',()=>{let g=new Arena(),p=g.p[0];p.x=103;sim(g,37,{0:'k'});if(p.y!==254)return false;g.input(0,'k',{s:true});sim(g,27);g.input(0,'k',{s:true});sim(g,2,{},[{s:true},{}]);return p.y===310});
- check('projectile',()=>sim(new Arena(),58,{0:'uShot'}).p[1].life===955);
+ check('projectile',()=>sim(new Arena(),58,{0:'uShot'}).p[1].life===970);
  check('cooldown',()=>sim(pair(),40,{0:'i',36:'i'}).p[0].cd===201&&sim(new Arena(),40,{0:'i',36:'i'}).p[0].cd===201);
  check('ultimate',()=>{let g=pair();g.p[0].beans=4;sim(g,25,{0:'o'});return g.p[1].life===780&&!g.p[0].beans});
  check('round and restart',()=>{let g=pair(2);g.p[1].life=1;g.wins=[1,0];sim(g,10,{0:'j'});if(!g.end?.match||g.end.win!==0)return false;g.next();return !g.end&&!g.wins[0]&&g.p.every(p=>p.life===1000&&p.qi===100&&p.beans===1&&!p.buf.length)&&g.left===5400});
@@ -49,12 +49,12 @@ function runChecks(){
    check(title+' all flat shot distances',()=>{
      for(let d=25;d<=612;d++){
        let g=sim(at(d),83,{0:'uShot'},keys({}),i);
-       if(g.p[1-i].life!==955||g.shots.length)return false
+       if(g.p[1-i].life!==970||g.shots.length)return false
      }
      return true
    });
    check(title+' shot clears when dodged',()=>{let g=at(612),o=g.p[1-i];o.inv=200;sim(g,175,{0:'uShot'},keys({}),i);return !g.shots.length&&o.life===1000});
-   check(title+' shot from platform',()=>{let g=at(500);g.p[i].y=254;sim(g,80,{0:'uShot'},keys({}),i);return g.p[1-i].life===955});
+   check(title+' shot from platform',()=>{let g=at(500);g.p[i].y=254;sim(g,80,{0:'uShot'},keys({}),i);return g.p[1-i].life===970});
    check(title+' shot holds course',()=>{let g=sim(at(612),18,{0:'uShot'},keys({}),i);g.p[1-i].y=160;g.tick();return g.shots[0].vy===0});
    for(let side of ['l','r']){
      for(let swap of [false,true]){
@@ -97,8 +97,8 @@ function runChecks(){
    });
    check(title+' held J ends at five',()=>{let p=sim(at(),120,{0:'j'},keys({j:true}),i).p[i];return p.combo===5&&p.sum===190&&!p.a});
    check(title+' forward finisher',()=>{let g=sim(at(),18,{0:'j',9:'j'},keys({}),i);g.input(i,'j',forward);sim(g,24);return g.p[i].a==='heel'&&g.p[i].combo===4&&g.p[i].sum===134});
-   check(title+' ranged at 480',()=>sim(at(480),85,{0:'uShot'},keys({}),i).p[1-i].life===955);
-   check(title+' projectile reaches 560',()=>{let g=sim(at(560),85,{0:'uShot'},keys({}),i);return !g.shots.length&&g.p[1-i].life===955});
+   check(title+' ranged at 480',()=>sim(at(480),85,{0:'uShot'},keys({}),i).p[1-i].life===970);
+   check(title+' projectile reaches 560',()=>{let g=sim(at(560),85,{0:'uShot'},keys({}),i);return !g.shots.length&&g.p[1-i].life===970});
    check(title+' buffered dash J',()=>[0,1,4,9,12,14].every(delay=>{
      let g=at(192);g.input(i,'lDash');sim(g,delay);g.input(i,'j');sim(g,110,{},keys({j:true}));
      return g.p[i].combo===5&&g.p[i].sum===195

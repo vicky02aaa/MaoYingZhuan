@@ -14,7 +14,7 @@ Object.assign(moves,{
  palm:[7,5,17,114,25,72,'开炉'],steam:[7,6,17,91,31,58,'升烟'],quake:[9,5,19,97,26,90,'落灶'],
  zip:[5,5,16,98,24,60,'逐电'],cloud:[6,8,16,88,27,55,'叠云'],bolt:[5,12,14,91,23,60,'坠霆'],
  blaze:[13,7,27,220,33,116,'炉火照江'],thunder:[13,6,26,220,34,98,'惊蛰'],
- spark:[0,1,0,24,5,0,'落雷'],aidHit:[0,1,0,46,18,50,'援'],echo:[0,1,0,28,14,48,'影击'],duo:[11,6,30,260,36,120,'合击']
+ spark:[0,1,0,16,5,0,'落雷'],aidHit:[0,1,0,46,18,50,'援'],echo:[0,1,0,28,14,48,'影击'],duo:[11,6,30,260,36,120,'合击']
 });
 specials.push('palm','steam','quake','zip','cloud','bolt');
 const fields=['kind','power','life','guard','extraCD','cd','awake','snow','armor','count','snowCD','bonus'];
@@ -111,17 +111,17 @@ class Squad extends Arena{
    return ['02','13','23'].includes(p.bond)?[p.x-w,p.y-h,2*w,h+(p.bond==='23'?100:0)]:[p.x+(p.d<0?-w:0),p.y-h,w,h]
   }
   if(a==='thunder'&&o.mark)return this.hurt(o);
-  if(['blaze','quake'].includes(a)){let w=moves[a][5];return [p.x-w,p.y-60,w*2,72]}
+  if(['blaze','quake'].includes(a)){let w=combatMove(p.kind,a,p.boost)[5];return [p.x-w,p.y-60,w*2,72]}
   if(a==='steam'||a==='cloud')return [b[0],p.y-93,b[2],110];
   return b
  }
  hit(p,o,a,d,def,source=p.kind){
   if(a==='shot'&&o.wallTime){o.wallTime=0;this.note(o,'雪幕');return}
   if(a==='shot'&&source===2&&o.lastEmber&&this.t-o.lastEmber<12){
-   if(o.emberHit&&!def&&o.life){let extra=Math.min(11,o.life);o.life-=extra;o.damage+=extra;p.sum+=extra;this.fx('hit',o.x,o.y-23,d,2,'−'+extra,13)}
+   if(o.emberHit&&!def&&o.life){let extra=Math.min(o.emberCount++===0?7:8,o.life);o.life-=extra;o.damage+=extra;p.sum+=extra;this.fx('hit',o.x,o.y-23,d,2,'−'+extra,13)}
    return
   }
-  if(a==='shot'&&source===2){o.lastEmber=this.t;o.emberHit=!def}
+  if(a==='shot'&&source===2){o.lastEmber=this.t;o.emberCount=0;o.emberHit=!def}
   const armor=a!=='grab'&&(o.armor||o.palmGuard&&o.a==='palm')&&!def&&moves[a][3]<90&&!o.stun;
   const pose={a:o.a,f:o.f,stun:o.stun,vx:o.vx,vy:o.vy,fall:o.fall};
   super.hit(p,o,a,d,def,source);

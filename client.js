@@ -415,6 +415,7 @@ function draw(){
  if(a.phase2)s='再按 '+keyName(bind[0][8])+'　'+arts[a.kind][0][6]+'　·　'+arts[a.kind][2];
  if(a.phase3)s='再按 '+keyName(bind[0][8])+'　第三段 · '+extraSkills[a.kind][6];
  if(a.pursue&&b.stun)s='撞墙追击　·　再按 '+keyName(bind[0][4])+'　'+arts[a.kind][4];
+ if(a.awake&&!debug&&!a.phase2&&!a.phase3&&!a.pursue)s+='　│　觉醒 · 回气 +50%　攻速 / 技能距离 / 技能伤害 +15%';
  if(a.reply)s='精准格挡　·　按 '+keyName(bind[0][4])+' 施展 '+moveOf(a.kind,'riposte')[6];
  write('stats',(record?'● 录制 '+(tape.length/60).toFixed(1)+'s　':loop?'循环回放　':'')+(panel==='step'?'逐帧　. 前进　Esc 继续　│　':'')+s);
  let p=a.show>=b.show?a:b;

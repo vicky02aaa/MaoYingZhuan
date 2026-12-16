@@ -295,8 +295,8 @@ function styleFx(k,a,f,size){
 }
 
 for(let k=1;k<4;k++){signature[k].wheel=signature[k].j3;signature[k].heel=signature[k].j4}
-function readPose(a,f,from=idlePose,k=0){
- const [prep,force,finish]=signature[k][a]||forms[a], [start,active,recover]=moveOf(k,a);
+function readPose(a,f,from=idlePose,k=0,boost=false){
+ const [prep,force,finish]=signature[k][a]||forms[a], [start,active,recover]=combatMove(k,a,boost);
  const ease=(l,r,w)=>{w=cap(w,0,1);w=w*w*(3-2*w);return l.map((n,i)=>n+(r[i]-n)*w)};
  const peak=Math.round(start*.6);
  if(f<=peak)return ease(from,prep,f/peak);
@@ -369,7 +369,7 @@ function cat(p,t,ghost=false,alt=false){
    p={...p,a,f:p.f<=start?Math.round(p.f*m[0]/start):p.f-start+m[0]};
    if(!ghost&&display.effects&&p.f<=m[0]+4)burstRing(p.x,p.y-27,14+p.f*2,.6,false)
  }
- let k=p.kind,a=p.a,m=moveOf(k,a),phase=m?p.f-m[0]:-99,hit=m&&phase>0&&phase<=m[1]+3,wind=m&&phase<=0,
+ let k=p.kind,a=p.a,m=combatMove(k,a,p.boost),phase=m?p.f-m[0]:-99,hit=m&&phase>0&&phase<=m[1]+3,wind=m&&phase<=0,
  run=p.walk&&p.ground,step=run?Math.sin(t*.46)*10:0,
  col=k?'#d6e1e1':'#46526e',shadow=k?'#7f94aa':'#181b30',bright=k?'#fff5da':'#667795',
  red=alt?'#df86ef':scar[k],trim=alt?'#ffd2ff':k?'#8dfaff':'#ffad45',fur=k?'#fff5e2':'#313650',
@@ -381,7 +381,7 @@ function cat(p,t,ghost=false,alt=false){
  const kick=(!k&&(a==='wheel'||a==='heel'))||a==='dive',drive=a==='rush';
  if(drive){v=hit?9:5;dx=hit?14:8}
  if(kick){dx=wind?3:hit?-7:0;v=wind?5:0}
- let pose=forms[a]?readPose(a,p.f,forms[p.prevMove]?readPose(p.prevMove,p.prevF,idlePose,k):idlePose,k):motionPose(p,t);
+ let pose=forms[a]?readPose(a,p.f,forms[p.prevMove]?readPose(p.prevMove,p.prevF,idlePose,k,p.prevBoost):idlePose,k,p.boost):motionPose(p,t);
  // 放大蓄势、跨步和挥击，收招时平滑回到原站姿。
  if(pose&&(/^(j[1-5]|lift|air|wheel|heel)$/.test(a))){
   pose=pose.map((n,i)=>n+(n-idlePose[i])*([0,1,12].includes(i)?.48:[2,4,8,10].includes(i)?.31:.24))
@@ -465,8 +465,9 @@ function cat(p,t,ghost=false,alt=false){
  }
  if(display.effects&&a==='shot'&&wind)glow(ax+8,ay,10+p.f,scar[k]+'c0');
  if(display.effects&&hit&&a!=='counter'&&a!=='shot'){
- let size=m[5],up=['lift','rise','fan'].includes(a),Y=low?-21:-32;
+ let size=moveOf(k,a)[5],up=['lift','rise','fan'].includes(a),Y=low?-21:-32;
  c.save();
+ if(p.boost&&isTechnique(a))c.scale(1.15,1);
  if(a==='scroll0'){
    for(let n=0;n<3;n++)burstRing(0,-30,27+phase*7+n*9,.78,false)
  }else if(a==='scroll1'){
