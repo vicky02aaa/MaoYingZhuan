@@ -53,7 +53,7 @@ function runChecks(){
      }
      return true
    });
-   check(title+' shot clears when dodged',()=>{let g=at(612),o=g.p[1-i];o.inv=100;sim(g,90,{0:'uShot'},keys({}),i);return !g.shots.length&&o.life===1000});
+   check(title+' shot clears when dodged',()=>{let g=at(612),o=g.p[1-i];o.inv=200;sim(g,175,{0:'uShot'},keys({}),i);return !g.shots.length&&o.life===1000});
    check(title+' shot from platform',()=>{let g=at(500);g.p[i].y=254;sim(g,80,{0:'uShot'},keys({}),i);return g.p[1-i].life===955});
    check(title+' shot holds course',()=>{let g=sim(at(612),18,{0:'uShot'},keys({}),i);g.p[1-i].y=160;g.tick();return g.shots[0].vy===0});
    for(let side of ['l','r']){

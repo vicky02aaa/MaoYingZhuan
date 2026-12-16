@@ -156,7 +156,7 @@ function guide(){
 }
 function newGame(mode){
  tape=[];record=loop=false;cursor=0;events=[];
- G=squads?new Squad(mode,squads,!mode&&flat):new Arena(mode,kinds.slice(),!mode&&flat);G.sound=sound;debug=false;heads();closePanel()
+ G=squads?new Squad(mode,squads,!mode&&flat):new Duel(mode,kinds.slice(),!mode&&flat);G.sound=sound;debug=false;heads();closePanel()
 }
 function reset(){
  if(!G.mode){
@@ -166,24 +166,24 @@ function reset(){
 function select(mode){
  let picks=G.kinds.slice();
  function draw(){
- dialog('select',modeNames[mode]+' · 选择猫侠',[0,1].map(i=>row(i?mode===1?'人机':mode===0?'陪练':'2P':'1P',...[0,1].map(k=>button('<img alt="" src="'+avatars[i][k]+'">'+names[k],'pick'+i+k,picks[i]===k?'selected':'')))).join('')+
- '<p>夜无痕擅长穿身突进，白藏锋擅长格挡反击。<br>'+(mode===2?'2P 移动与方向　'+bind[1].slice(0,4).map(keyName).join(' / ')+'<br>普攻、跳跃、冲刺、远招、门派技、奥义　'+bind[1].slice(4,10).map(keyName).join(' / '):mode?'三局两胜，每局 90 秒。':'可切换站立、格挡和双人陪练。')+'</p>'+row(button('返回','close'),button('开始'+(mode?'对决':'训练'),'go','primary')));
+ dialog('select',modeNames[mode]+' · 选择猫侠',[0,1].map(i=>row(i?mode===1?'人机':mode===0?'陪练':'2P':'1P',...[0,1,2,3].map(k=>button('<img alt="" src="'+avatars[i][k]+'">'+names[k],'pick'+i+k,picks[i]===k?'selected':'')))).join('')+
+ '<p>'+picks.map((k,i)=>(i+1)+'P　'+styles[k].title+'　·　'+styles[k].tip).join('<br>')+'<br>'+(mode===2?'2P 移动与方向　'+bind[1].slice(0,4).map(keyName).join(' / ')+'<br>普攻、跳跃、冲刺、远招、门派技、奥义　'+bind[1].slice(4,10).map(keyName).join(' / '):mode?'三局两胜，每局 90 秒。':'可切换站立、格挡和双人陪练。')+'</p>'+row(button('返回','close'),button('开始'+(mode?'对决':'训练'),'go','primary')));
  }
  actions.pick=s=>{picks[+s[4]]=+s[5];draw()};actions.go=()=>{squads=null;kinds=picks;newGame(mode)};draw()
 }
 function routes(){
  const key=i=>'<kbd>'+keyName(bind[0][i])+'</kbd>',j=key(4),l=key(6),f='前';
  const list=[
- ['五连击','按住 '+j+' 或连按 5 次','第五击打退对手'],
+ ['五连击','按住 '+j+' 或连按 5 次',styles[G.p[0].kind].title],
  ['裂门靠',key(0)+' 或 '+key(1)+' ＋ '+j,'贴身起手可破防'],
- ['回环踢',j+' → '+j+' → '+f+' ＋ '+j+' → '+j,'踢两次后接破风'],
+ [moveOf(G.p[0].kind,'wheel')[6],j+' → '+j+' → '+f+' ＋ '+j+' → '+j,'二段变招后接终结技'],
  ['逐影',l+' → 按住 '+j,'冲刺途中出招'],
  ['挑空追击',j+' → '+j+' → '+key(2)+' ＋ '+j+' → '+key(5)+' → '+j+' → '+key(8),'空中接门派技'],
  ['坠星',key(2)+' ＋ '+j+' → '+key(5)+' → '+j+' → '+j,'空中再按普攻下砸'],
  ['扫堂',key(3)+' ＋ '+j,'低扫击倒'],
- ['全场远招',key(7),'出手后沿直线飞行']
+ [moveOf(G.p[0].kind,'shot')[6],key(7),styles[G.p[0].kind].tip]
  ];
- dialog('routes','连招表','<div class="routes">'+list.map(([name,keys,note])=>'<b>'+name+'</b><span>'+keys+'</span><small>'+note+'</small>').join('')+'</div><p>探爪 → 翻掌 → 扫月 → 腾膝 → 破风<br>破防后松开方向，按住普攻可接完整五连。</p>'+
+ dialog('routes','连招表','<div class="routes">'+list.map(([name,keys,note])=>'<b>'+name+'</b><span>'+keys+'</span><small>'+note+'</small>').join('')+'</div><p>'+chainText(G.p[0].kind)+'<br>破防后松开方向，按住普攻可接完整五连。</p>'+
  row(button('贴身练习','near'),button('破防练习','shield'),button('拉远练习','far'),button('继续训练','close','primary')))
 }
 function training(){
@@ -225,7 +225,7 @@ function rebind(code){
  bind[i][j]=code;bindings(note);guide();save()
 }
 
-function fill(){G.p.forEach(p=>{p.life=1000;p.qi=p.guard=100;p.cd=0;if(p.bench){p.bench.life=1000;p.bench.qi=100;p.bench.cd=p.swap=p.assist=0}})}
+function fill(){G.p.forEach(p=>{p.life=1000;p.qi=p.guard=100;p.cd=0;if(G.rows){p.bench.life=1000;p.bench.qi=100;p.bench.cd=p.swap=p.assist=0}})}
 function showEnd(){
  let e=G.end;dialog('end',e.win<0?'平局':label(e.win)+' · '+names[G.p[e.win].kind]+(e.match?' 获胜':' 胜出'),'<h2>'+G.wins.join('　比　')+'</h2><p>'+(e.match?'对决结束':'第 '+G.round+' 回合结束')+'</p>'+row(button(e.match?'再战一场':'下一回合','next','primary'),button('选择角色','select'),button('回训练场','home')))
 }
@@ -233,7 +233,7 @@ function drill(kind){
  // 离开破防练习时还原陪练方式，保留玩家手动选择的格挡和录制配置。
  reset();G.drill=kind;
  if(kind==='shield'){G.lastDummy=G.dummy;G.lastLoop=loop;G.dummy=1;loop=false}
- if(kind==='far'){G.p[0].x=14;G.p[1].x=626}
+ if(kind==='far'){G.p[0].x=G.p[0].kind===2?240:14;G.p[1].x=G.p[0].kind===2?400:626}
  else {G.p[0].x=300;G.p[1].x=338}
  heads()
 }
@@ -339,10 +339,10 @@ function draw(){
  write('win'+i,G.mode?'◆'.repeat(G.wins[i])+'◇'.repeat(2-G.wins[i]):'')
  }
  write('time',G.mode?String(Math.ceil(G.left/60)):'∞');write('round',G.mode?'第 '+G.round+' 回合':'自由训练');
- let a=G.p[0],b=G.p[1],s=G.mode?(G.mode===1?'人机对决　·　三局两胜':'2P　'+bind[1].slice(0,4).map(keyName).join(' ')+'　'+bind[1].slice(4,10).map((c,i)=>keyName(c)+' '+labels[i+4]).join('　')):'陪练 · '+['站立','格挡','双人'][G.dummy]+'　│　'+(debug?[a,b].map(p=>label(p.i)+' '+(p.a?moves[p.a][6]+' '+p.f+'F':p.dash?'冲刺 '+(stride.length-p.dash)+'F':'硬直 '+p.stun+'F')+' 防 '+p.guard).join('　'):G.feed.length&&G.t-G.feed.at(-1).t<155?'输入　'+G.feed.map(k=>k.dir+keyName(bind[0][ids.indexOf(k.key)])).join('  '):G.drill==='shield'?'贴身按 '+keyName(bind[0][0])+' 或 '+keyName(bind[0][1])+' ＋ '+keyName(bind[0][4])+'　·　破防后松开方向，按住普攻追击':G.drill==='far'?'按 '+keyName(bind[0][7])+' 试全场远招':'按住 '+keyName(bind[0][4])+' 五连　·　贴身左或右 ＋ 普攻 破防　·　拉远练习全场远招');
+ let a=G.p[0],b=G.p[1],s=G.mode?(G.mode===1?'人机对决　·　三局两胜':'2P　'+bind[1].slice(0,4).map(keyName).join(' ')+'　'+bind[1].slice(4,10).map((c,i)=>keyName(c)+' '+labels[i+4]).join('　')):'陪练 · '+['站立','格挡','双人'][G.dummy]+'　│　'+(debug?[a,b].map(p=>label(p.i)+' '+(p.a?moveOf(p.kind,p.a)[6]+' '+p.f+'F':p.dash?'冲刺 '+(stride.length-p.dash)+'F':'硬直 '+p.stun+'F')+' 防 '+p.guard).join('　'):G.feed.length&&G.t-G.feed.at(-1).t<155?'输入　'+G.feed.map(k=>k.dir+keyName(bind[0][ids.indexOf(k.key)])).join('  '):G.drill==='shield'?'贴身按 '+keyName(bind[0][0])+' 或 '+keyName(bind[0][1])+' ＋ '+keyName(bind[0][4])+'　·　破防后松开方向，按住普攻追击':G.drill==='far'?'按 '+keyName(bind[0][7])+'　'+styles[a.kind].tip+'':'按住 '+keyName(bind[0][4])+' 五连　·　贴身左或右 ＋ 普攻 破防　·　点击头像换猫侠');
  if(G.rows&&!debug)s=G.mode===2?'2P　'+teamKeys.map((_,i)=>keyName(bind[1][10+i])+' '+labels[10+i]).join('　'):bonds[a.bond][0]+' · '+bonds[a.bond][1]+(!G.mode?'　│　F 补满两人气血　·　点击头像调整阵容':'　│　三局两胜');
  if(!G.mode&&!debug&&a.retry)s+='　│　等候出招';
- if(!G.mode&&!debug&&a.a)s+='　│　'+moves[a.a][6];
+ if(!G.mode&&!debug&&a.a)s+='　│　'+moveOf(a.kind,a.a)[6];
  if(!G.mode&&G.drill==='far')s+='　│　间距 '+Math.round(Math.abs(a.x-b.x))+' / 612';
  if(!G.mode&&b.broken)s+='　│　破防 '+b.broken+'F';
  write('stats',(record?'● 录制 '+(tape.length/60).toFixed(1)+'s　':loop?'循环回放　':'')+(panel==='step'?'逐帧　. 前进　Esc 继续　│　':'')+s);

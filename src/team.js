@@ -14,7 +14,7 @@ Object.assign(moves,{
  palm:[7,5,17,114,25,72,'开炉'],steam:[7,6,17,91,31,58,'升烟'],quake:[9,5,19,97,26,90,'落灶'],
  zip:[5,5,16,98,24,60,'逐电'],cloud:[6,8,16,88,27,55,'叠云'],bolt:[5,12,14,91,23,60,'坠霆'],
  blaze:[13,7,27,220,33,116,'炉火照江'],thunder:[13,6,26,220,34,98,'惊蛰'],
- aidHit:[0,1,0,46,18,50,'援'],echo:[0,1,0,28,14,48,'影击'],duo:[11,6,30,260,36,120,'合击']
+ spark:[0,1,0,24,13,0,'落雷'],aidHit:[0,1,0,46,18,50,'援'],echo:[0,1,0,28,14,48,'影击'],duo:[11,6,30,260,36,120,'合击']
 });
 specials.push('palm','steam','quake','zip','cloud','bolt');
 const fields=['kind','life','guard','qi','cd','awake','snow','armor','count','snowCD','bonus'];
@@ -24,7 +24,10 @@ class Squad extends Arena{
   super(mode,rows.map(r=>r[0]),flat);this.rows=rows.map(r=>r.slice());this.reset()
  }
  reset(){
-  super.reset();if(!this.rows)return;
+  super.reset();if(!this.rows){
+   if(this.solo){this.events=[];this.p.forEach(p=>Object.assign(p,fighter(p.kind),{bench:fighter(p.kind),helper:-1,bond:'',mark:0}))}
+   return
+  }
   this.events=[];
   this.p.forEach((p,i)=>{
    const r=this.rows[i];Object.assign(p,fighter(r[0]),{bench:fighter(r[1]),helper:r[2],bond:bondKey(r),swap:0,assist:0,tagging:0,wallTime:0,mark:0,usedQ:false,usedE:false})
@@ -46,6 +49,7 @@ class Squad extends Arena{
  action(p,b){
   const k=b.key,o=this.p[1-p.i];
   if(p.tagging)return false;
+  if(this.solo&&teamKeys.includes(k))return true;
   if(!teamKeys.includes(k))return super.action(p,b);
   if(p.stun||p.down||p.block||p.dash||p.a&&!(k==='tag'&&p.a==='lift'&&p.cancel))return false;
   if(k==='tag'){
@@ -92,8 +96,8 @@ class Squad extends Arena{
    p.vx=k.r?5:-5;p.turned=true;p.canTurn=false;if(p.awake){p.extra=true}
   }
   super.step(p,o,k);
-  if(p.kind===2&&p.a==='shot'&&p.f===10){
-   const s=this.shots.at(-1);if(s?.owner===p){s.short=true;for(let dy of [-2,2])this.shots.push({...s,vy:s.vy+dy})}
+  if(p.kind===2&&p.a==='shot'&&p.f===moveOf(2,'shot')[0]+1){
+   const s=this.shots.at(-1);if(s?.owner===p){s.short=true;for(let dy of [-2.65,2.65])this.shots.push({...s,vy:s.vy+dy})}
   }
  }
  box(p){
@@ -112,12 +116,15 @@ class Squad extends Arena{
  }
  hit(p,o,a,d,def,source=p.kind){
   if(a==='shot'&&o.wallTime){o.wallTime=0;this.note(o,'雪幕');return}
-  if(a==='shot'&&source===2&&o.lastEmber&&this.t-o.lastEmber<12)return;
-  if(a==='shot'&&source===2)o.lastEmber=this.t;
+  if(a==='shot'&&source===2&&o.lastEmber&&this.t-o.lastEmber<12){
+   if(o.emberHit&&!def&&o.life){let extra=Math.min(11,o.life);o.life-=extra;o.damage+=extra;p.sum+=extra;this.fx('hit',o.x,o.y-23,d,2,'−'+extra,13)}
+   return
+  }
+  if(a==='shot'&&source===2){o.lastEmber=this.t;o.emberHit=!def}
   const q=p.qi,r=o.qi,armor=(o.armor||o.palmGuard&&o.a==='palm')&&!def&&moves[a][3]<90&&!o.stun;
   const pose={a:o.a,f:o.f,stun:o.stun,vx:o.vx,vy:o.vy,fall:o.fall};
-  super.hit(p,o,a,d,def);
-  if(p.awake||['echo','aidHit','duo','blaze','thunder'].includes(a))p.qi=q;
+  super.hit(p,o,a,d,def,source);
+  if(p.awake||['spark','echo','aidHit','duo','blaze','thunder'].includes(a))p.qi=q;
   if(o.awake)o.qi=r;
   if(a==='shot'&&source!==p.kind){
    p.qi=q;
@@ -132,6 +139,9 @@ class Squad extends Arena{
   if(armor&&!o.inv){Object.assign(o,pose);o.armor=0;o.palmGuard=false;this.note(o,'护身')}
   if(p.kind===0&&p.bonus&&source===0&&!p.awake&&!['echo','duo','aidHit','moon'].includes(a)){p.bonus=0;p.qi=Math.min(100,p.qi+5)}
   if(source===p.kind&&p.kind===2&&!['echo','aidHit'].includes(a)&&Math.abs(p.x-o.x)<70&&++p.count%3===0)p.armor=1;
+  if(source===3&&a==='shot'){
+   this.events.push({p,kind:3,arc:true,x:o.x,y:o.y,wait:22,radius:36,dir:d})
+  }
   if(source===3&&a==='shot'||a==='echo'&&p.bond==='03')o.mark=300;
   if(p.kind===3&&!p.ground&&!p.turned&&source===p.kind)p.canTurn=true;
   if(a==='j2'&&p.kind===0&&p.awake)this.schedule(p,0,p.x,p.y,14,90,d,true);
@@ -148,12 +158,19 @@ class Squad extends Arena{
    for(let k of ['swap','assist','wallTime','mark','awake','snowCD'])if(p[k])p[k]--;
    for(let k of ['cd','awake','snowCD'])if(p.bench[k])p.bench[k]--;
    if(!this.p[1-p.i].stun&&!p.tagging&&!this.events.some(e=>e.p===p)){p.usedQ=p.usedE=false}
-   if(p.i&&this.mode===1&&this.t%45===0&&!p.a&&!p.stun){
+   if(this.rows&&p.i&&this.mode===1&&this.t%45===0&&!p.a&&!p.stun){
     if(p.bench.life&&p.qi>=50&&p.bench.qi>=50)this.input(1,'duo');
     else if(p.bench.life&&!p.swap&&p.life<p.bench.life-160)this.input(1,'tag');
     else if(!p.assist)this.input(1,'aid');else if(p.qi===100)this.input(1,'wake')
    }
   }
   this.shots=this.shots.filter(s=>!s.short||s.age<18)
+ }
+}
+
+// 单人模式复用猫侠判定，关闭替补、队伍指令和队伍计分。
+class Duel extends Squad{
+ constructor(mode,kinds,flat){
+   super(mode,kinds.map(k=>[k,k,k]),flat);this.rows=null;this.solo=true;this.reset()
  }
 }

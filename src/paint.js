@@ -218,8 +218,69 @@ const forms={
          [15,8,-23,-3,19,-3,21,-10,31,-39,25,-23,.2],
          [9,4,-19,-3,18,-3,19,-10,33,-41,27,-16,.08]]
 };
-function readPose(a,f,from=idlePose){
- const [prep,force,finish]=forms[a], [start,active,recover]=moves[a];
+// 每个招式保存蓄势和触击两帧的重心、步幅、膝和双手，随势帧沿击打方向延展。
+const signature=[{},{
+ j1:[[-5,1,-12,-3,14,-3,13,-10,10,-39,-10,-28,-.12],[4,0,-15,-3,18,-3,16,-12,-15,-22,37,-34,.04]],
+ j2:[[1,6,-16,-3,17,-3,16,-9,17,-20,4,-24,.12],[2,-3,-14,-3,10,-11,15,-20,28,-49,-17,-32,-.12]],
+ j3:[[9,1,-19,-3,17,-3,14,-12,42,-22,29,-36,.09],[-9,4,-14,-3,21,-3,18,-10,12,-39,-24,-23,-.18]],
+ j4:[[-6,6,-14,-3,13,-3,17,-9,7,-31,13,-29,-.1],[0,0,-16,-3,14,-3,18,-11,30,-45,-34,-39,.04]],
+ j5:[[-8,-2,-17,-3,10,-3,13,-13,-18,-41,6,-51,-.15],[11,5,-20,-3,21,-3,20,-11,33,-23,41,-37,.14]],
+ shot:[[-6,2,-13,-3,12,-3,11,-11,4,-52,-11,-44,-.2],[7,-2,-12,-3,14,-8,12,-14,-14,-20,37,-30,.08]]
+},{
+ j1:[[-4,6,-17,-3,13,-3,15,-9,-11,-24,10,-39,-.1],[10,5,-22,-3,19,-3,21,-9,37,-32,12,-34,.15]],
+ j2:[[3,7,-16,-3,16,-3,18,-10,10,-41,1,-25,0],[14,7,-22,-3,21,-3,20,-10,18,-34,27,-25,.22]],
+ j3:[[-7,10,-12,-3,16,-3,16,-8,-14,-27,3,-36,-.08],[19,11,-24,-3,22,-3,23,-8,15,-24,3,-37,.3]],
+ j4:[[6,11,-20,-3,18,-3,19,-8,16,-15,5,-14,.12],[4,-4,-16,-3,16,-4,17,-12,25,-47,23,-37,-.18]],
+ j5:[[-3,-5,-16,-3,12,-3,15,-14,10,-61,-10,-60,-.16],[14,13,-21,-3,22,-3,23,-7,32,-17,26,-16,.34]],
+ shot:[[-6,9,-19,-3,18,-3,17,-10,7,-22,0,-25,-.1],[11,6,-22,-3,20,-3,22,-9,36,-37,35,-20,.14]]
+},{
+ j1:[[-2,3,-12,-3,10,-13,14,-18,12,-39,2,-29,0],[-7,0,-9,-3,37,-15,19,-15,9,-32,-21,-22,-.15]],
+ j2:[[-5,1,-11,-3,10,-16,16,-23,4,-32,-16,-23,-.06],[-12,2,-6,-3,32,-44,18,-33,-3,-26,-27,-15,-.24]],
+ j3:[[4,8,-19,-3,13,-4,18,-13,9,-24,-14,-22,.13],[-8,-5,-9,-3,21,-55,17,-37,12,-22,-22,-32,-.31]],
+ j4:[[2,-8,-12,-7,10,-19,16,-27,15,-26,-6,-30,.1],[-11,-17,-23,-16,39,-40,20,-37,-20,-21,-30,-29,-.35]],
+ j5:[[-7,-14,-6,-11,17,-58,13,-40,11,-26,-16,-29,-.19],[9,7,-19,-3,33,-4,18,-13,4,-44,-22,-28,.23]],
+ shot:[[0,0,-13,-3,10,-14,16,-22,8,-60,-12,-30,-.16],[10,4,-19,-3,19,-3,20,-12,37,-34,-17,-26,.16]]
+}];
+for(const kit of signature)for(const frames of Object.values(kit)){
+ const [a,b]=frames;
+ frames.push(b.map((v,i)=>i===0||i===1||i>=8?v+(v-a[i])*.095:v))
+}
+function strokeArc(x,y,m,n,u,v,color,width){
+ for(let i=0;i<36;i++){
+   const t=i/35,r=1-t,px=r*r*x+2*r*t*m+t*t*u,py=r*r*y+2*r*t*n+t*t*v,w=1+Math.sin(t*3.14)*width;
+   rect(px-w*.5,py-w*.5,w,w,color);rect(px,py,2,2,'#fff5d7')
+ }
+}
+function styleFx(k,a,f,size){
+ let j=+a[1],n=Math.min(f,4),color=scar[k];
+ if(k===1){
+   let sweep=[[9,-22,60,-46,65,-32],[23,-5,91,-39,17,-60],[72,-21,20,-9,-16,-39],[-27,-34,24,-71,74,-28],[17,-66,131,-32,28,-6]][j-1];
+   for(let i=0;i<2;i++){c.save();c.translate(j===3?-n*2:n,i*7);strokeArc(...sweep,i?'#abefff8a':'#63e6f4cd',i?3:7);c.restore()}
+ }else if(k===2){
+   if(j===5){
+     for(let d of [-1,1])for(let i=0;i<7;i++){
+       let x=d*(9+i*11),h=5+Math.abs(Math.sin(i*5+n*.7))*20;
+       poly(i%2?'#e94821':'#ffb633',x,-14,x+d*11,-14-h,x+d*9,-14)
+     }
+     rect(-80,-14,164,2,'#fff4a1')
+   }else{
+     let y=[-32,-25,-33,-43][j-1];
+     burstRing(size-13,y,9+n*2,.87,false);
+     for(let i=-1;i<=1;i++)poly('#ff7425bd',6,y+i*9, size+2,y+i*7,24,y+7+i*8)
+   }
+ }else{
+   let arc=[[12,-28,36,-7,54,-17],[11,-9,76,-26,25,-58],[13,-4,66,-32,14,-65],[-12,-58,39,-31,63,-37],[5,-77,71,-44,34,-9]][j-1];
+   strokeArc(...arc,'#aa89f4bc',8);
+   for(let i=0;i<8;i++){
+    const y=t=>arc[1]+(arc[5]-arc[1])*t/8+Math.sin(t*13.5+f)*6;
+    line(i*8,y(i),i*8+8,y(i+1),'#cdc8ff',2)
+   }
+ }
+}
+
+for(let k=1;k<4;k++){signature[k].wheel=signature[k].j3;signature[k].heel=signature[k].j4}
+function readPose(a,f,from=idlePose,k=0){
+ const [prep,force,finish]=signature[k][a]||forms[a], [start,active,recover]=moveOf(k,a);
  const ease=(l,r,w)=>{w=cap(w,0,1);w=w*w*(3-2*w);return l.map((n,i)=>n+(r[i]-n)*w)};
  const peak=Math.round(start*.6);
  if(f<=peak)return ease(from,prep,f/peak);
@@ -287,7 +348,7 @@ function motionPose(p,t){
  return [x,y,b,by,f,fy,f*.66+7,Math.min(-10+y*.4,fy-5),a,ay,u,uy,tilt]
 }
 function cat(p,t,ghost=false,alt=false){
- let k=p.kind,a=p.a,m=moves[a],phase=m?p.f-m[0]:-99,hit=m&&phase>0&&phase<=m[1]+3,wind=m&&phase<=0,
+ let k=p.kind,a=p.a,m=moveOf(k,a),phase=m?p.f-m[0]:-99,hit=m&&phase>0&&phase<=m[1]+3,wind=m&&phase<=0,
  run=p.walk&&p.ground,step=run?Math.sin(t*.46)*10:0,
  col=k?'#d6e1e1':'#46526e',shadow=k?'#7f94aa':'#181b30',bright=k?'#fff5da':'#667795',
  red=alt?'#df86ef':scar[k],trim=alt?'#ffd2ff':k?'#8dfaff':'#ffad45',fur=k?'#fff5e2':'#313650',
@@ -296,10 +357,10 @@ function cat(p,t,ghost=false,alt=false){
  dx=ouch?-7:guard?-2:dash?11:hit?7:wind?-4:run?4:0;
  if(k===2){col='#af3d24';shadow='#662c27';bright='#ffbc5c';fur='#ffad50'}
  if(k===3){col='#493d82';shadow='#231f47';bright='#acbfff';fur='#cad7ef'}
- const kick=a==='wheel'||a==='heel'||a==='dive',drive=a==='rush';
+ const kick=(!k&&(a==='wheel'||a==='heel'))||a==='dive',drive=a==='rush';
  if(drive){v=hit?9:5;dx=hit?14:8}
  if(kick){dx=wind?3:hit?-7:0;v=wind?5:0}
- let pose=forms[a]?readPose(a,p.f,forms[p.prevMove]?readPose(p.prevMove,p.prevF):idlePose):motionPose(p,t);
+ let pose=forms[a]?readPose(a,p.f,forms[p.prevMove]?readPose(p.prevMove,p.prevF,idlePose,k):idlePose,k):motionPose(p,t);
  if(!a&&p.broken)pose=[-9,5,-16,-3,13,-3,17,-11,5,-43,-22,-25,-.24];
  if(pose)[dx,v]=pose;
  if(hit&&a==='air')dx=9;
@@ -380,7 +441,9 @@ function cat(p,t,ghost=false,alt=false){
  if(display.effects&&hit&&a!=='counter'&&a!=='shot'){
  let size=m[5],up=['lift','rise','fan'].includes(a),Y=low?-21:-32;
  c.save();
- if(a==='zip'||a==='bolt'||a==='cloud'){
+ if(k>0&&(a==='wheel'||a==='heel'))styleFx(k,a==='wheel'?'j3':'j4',phase,size);
+ else if(k>0&&/^j[1-5]$/.test(a)){styleFx(k,a,phase,size)}
+ else if(a==='zip'||a==='bolt'||a==='cloud'){
    for(let j=0;j<3;j++)for(let i=0;i<6;i++){
      const z=n=>Math.sin(n*7+phase+j)*6+j*5;
      line(i*10,-26+z(i),(i+1)*10,-26+z(i+1),j===0?'#fffde8':'#ad9bff',2)
@@ -482,9 +545,15 @@ function render(g,debug,shake){
  for(let i=0;i<30;i++)rect(296+Math.sin(t*.021+i*67)*28,251+i%23,5+Math.sin(i+t*.01)*4,1,'#ffe49677');
  }
  if(!g.flat)c.drawImage(platform,0,0);
- if(g.rows){
+ if(g.events){
   for(let e of g.events){
     if(e.kind===3&&!e.echo){rect(e.x-24,e.y-2,48,2,'#c6b9ff');if(e.wait<7)line(e.x,82,e.x,e.y,'#ddcbff',3)}
+    if(e.arc){
+      const y=e.y-4;
+      c.strokeStyle='#d1acff';c.beginPath();c.ellipse(e.x,y,e.radius,5,0,0,rad);c.stroke();
+      if(e.wait<=6)for(let j=0;j<12;j++)line(e.x+(j%2)*8,y-j*14,e.x+(1-j%2)*8,y-j*14-14,'#d6ccff',3);
+      continue
+    }
     cat({...actor(e.p.i,e.kind,e.x),d:e.dir,y:e.y,a:'j1',f:Math.max(1,10-e.wait)},t,true)
   }
   for(let p of g.p){
@@ -513,6 +582,21 @@ function render(g,debug,shake){
  let d=Math.sign(s.v),col=scar[s.source];
  c.save();c.translate(s.x,s.y);c.scale(d,1);c.rotate(Math.atan2(s.vy,Math.abs(s.v)));
  glow(-5,0,27,col+'cc');
+ if(s.source===1){
+   c.rotate(t*.28);
+   for(let i=0;i<4;i++){
+     c.rotate(Math.PI/2);
+     poly('#77dfea',0,-3,9,-15,7,-6,16,1,6,0,0,5);
+     line(2,-2,9,-13,'#e6ffff',2)
+   }
+   dot(0,0,4,'#fffbe0')
+ }else if(s.source===2){
+   for(let i=4;i>=0;i--)dot(-i*6,Math.sin(t+i*2)*2,8-i,i>1?'#ff5026ad':'#ffae21');
+   dot(0,0,5,'#ffffcf')
+ }else if(s.source===3){
+   for(let i=0;i<7;i++)line(-i*7,Math.sin(i*4+t)*5,-i*7-7,Math.sin((i+1)*4+t)*5,'#cab0ff',2);
+   poly('#ac7afc',-12,0,-3,-8,10,0,-3,8);poly('#fffbd3',-6,0,-2,-4,6,0,-2,4)
+ }else{
  const tail=Math.min(64,s.age*9);
  for(let j=-2;j<=2;j++){
    let y=j*3.2;
@@ -521,6 +605,7 @@ function render(g,debug,shake){
  }
  poly(col,-27,-12,-1,-7,9,0,-1,7,-27,12,-13,2,-tail,0,-13,-2);
  poly('#fffadd',-19,-8,1,-4,8,0,1,4,-19,8,-8,1,-tail*.8,0,-8,-1);
+ }
  c.restore();
  if(debug)rect(s.x-8,s.y-5,16,10,'#ffa55c77');
  }

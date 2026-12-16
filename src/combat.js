@@ -12,6 +12,27 @@ const moves={
  rise:[7,9,21,92,29,55,'掠月'],fan:[9,7,19,94,27,69,'挑帘'],back:[3,5,12,52,16,43,'归影'],
  counter:[0,15,22,0,0,0,'藏锋'],moon:[14,6,32,220,35,134,'月缺'],storm:[14,6,32,220,35,175,'雪满庭']
 };
+// 四套独立节奏。每段依次为准备帧、有效帧、收势帧、伤害、硬直、触及距离、名称。
+const styles=[
+ {title:'影渡 · 贴身快攻',tip:'墨羽疾射，直线贯穿全场',stride:[3,4,3,5,6],shot:[7,1,14,45,14,0,'墨羽']},
+ {title:'听雪 · 长袖控距',tip:'雪轮落空后折返，二次封路',stride:[1,1,1.5,1,2],
+ j1:[4,3,10,36,17,62,'拂雪'],j2:[5,3,11,42,19,69,'卷帘'],j3:[5,3,11,38,20,73,'牵云'],j4:[5,3,11,47,21,74,'展扇'],j5:[7,4,15,82,27,89,'霜潮'],shot:[9,1,22,45,17,0,'回雪轮']},
+ {title:'灶火 · 近身重压',tip:'炉星三路散射，近身多枚重叠增伤',stride:[3,4,5,4,2],
+ j1:[6,4,11,46,19,44,'架锤'],j2:[5,3,10,39,20,49,'顶肘'],j3:[7,4,12,54,21,53,'撞钟'],j4:[5,3,11,41,22,55,'托炉'],j5:[10,5,19,94,29,84,'撼地'],shot:[10,1,19,42,16,0,'炉星']},
+ {title:'鸣川 · 挑空追击',tip:'电梭挂标，延迟落雷。门派技可追标',stride:[4,4,5,5,3],
+ j1:[3,3,9,30,16,53,'点足'],j2:[4,3,10,35,18,57,'弦踢'],j3:[4,4,10,43,18,62,'升雷'],j4:[3,4,11,45,19,65,'凌空'],j5:[6,5,15,79,26,75,'坠电'],shot:[11,1,21,29,14,0,'引雷梭']}
+];
+for(let k=1;k<4;k++){
+ const name=['','双袖回澜','连环撞','双飞电'][k];
+ for(const a of ['wheel','heel']){
+  styles[k][a]=moves[a].slice();
+  styles[k][a][6]=name+(a==='heel'?'·落':'');
+  styles[k][a][5]=styles[k][a==='wheel'?'j3':'j4'][5]
+ }
+}
+const moveOf=(k,a)=>styles[k]?.[a]||moves[a];
+const chainText=k=>[1,2,3,4,5].map(i=>moveOf(k,'j'+i)[6]).join(' → ');
+
 const pads=[[53,168,254],[264,376,198],[472,587,254]], specials=['pierce','snow','rise','fan','back','counter'];
 // 末速接近奔跑速度。连续冲刺共用闪避保护的冷却。
 const stride=[11,11,11,11,11,10.5,10,9.5,9,8,6,5];
@@ -138,7 +159,7 @@ class Arena{
  else if(p.stun||p.down||p.block)p.retry=true;
  if(p.landing)p.landing--;
  for(const f of ['stun','broken','block','slip','dodgeCD','dc','cd','lock','inv','regen','show','flash','tech','down','wasHit'])if(p[f])p[f]--;
- if(p.a&&p.f>=moves[p.a].slice(0,3).reduce((a,b)=>a+b)){
+ if(p.a&&p.f>=moveOf(p.kind,p.a).slice(0,3).reduce((a,b)=>a+b)){
    if(k.j&&p.a==='j1'&&!p.hit)p.retry=true;
    if(p.a==='wheel')this.start(p,'heel');
    else {p.a='';p.cancel=0}
@@ -156,7 +177,7 @@ class Arena{
  }
  for(let m=0;m<p.buf.length;m++)if(this.action(p,p.buf[m])){p.buf.splice(m,1);break}
  if(p.retry&&k.j&&!k.s&&!p.a&&!p.dash&&!p.buf.length&&p.ground&&!p.stun&&!p.down&&!p.block&&
-    Math.abs(o.x-p.x)<=58&&Math.abs(o.y-p.y)<49&&!o.down&&!o.inv)
+    Math.abs(o.x-p.x)<=moveOf(p.kind,'j1')[5]+12&&Math.abs(o.y-p.y)<49&&!o.down&&!o.inv)
    this.action(p,{key:'j',x:0,u:k.u,s:false});
  // 长按只在可衔接的招式命中时续段，手动输入和方向派生优先。
  if(k.j&&!p.buf.length&&(links.includes(p.a)||p.a==='breach')&&p.cancel===6)
@@ -179,7 +200,7 @@ class Arena{
    if(!--p.dash)p.slip=4
  }
  if(p.a){
- let a=p.a,m=moves[a];p.f++;
+ let a=p.a,m=moveOf(p.kind,a);p.f++;
  let f=p.f-m[0];
  if(a==='rush'&&f<=m[1]){
    speed=p.d*Math.min(f<=1?8:4,Math.max(0,(o.x-p.x)*p.d-27))
@@ -189,7 +210,7 @@ class Arena{
  if(a==='dive'&&f>=0&&f<=m[1]&&!p.ground){p.vy=6.5;speed=p.d*2.4}
  if(f===1){if(a==='shot'){
    // 出手时锁定直线，之后可跳开。投射物只在碰撞或飞出擂台时消失。
-   const v=p.kind?9.1:9.6,x0=p.x+20*p.d,y0=p.y-30;
+   const v=[12.8,8.9,9.1,10.2][p.kind],x0=p.x+20*p.d,y0=p.y-30;
    const vy=cap((o.y-p.y)*v/Math.max(40,Math.abs(o.x-x0)),-4.8,4.8);
    this.shots.push({owner:p,source:p.kind,x:x0,y:y0,v:p.d*v,vy,age:0})
  }
@@ -199,7 +220,7 @@ class Arena{
  if(a==='pierce'||a==='moon')speed=17*p.d;
  if(a==='back')speed=-10*p.d;
  if(['j1','j2','lift','j3','j4','j5'].includes(a))
-    speed=({j2:2.9,j3:2.5,j4:3.5,j5:4}[a]||2.2)*p.d;
+    speed=(styles[p.kind].stride[+a[1]-1]||2.2)*p.d;
  if(a==='rise')speed=p.d*2.2
  }
  }
@@ -222,14 +243,16 @@ class Arena{
  }
  box(p){
  if(!p.a)return null;
- let m=moves[p.a],a=p.a;if(p.f<=m[0]||p.f>m[0]+m[1]||!m[5])return null;
+ let m=moveOf(p.kind,p.a),a=p.a;if(p.f<=m[0]||p.f>m[0]+m[1]||!m[5])return null;
+ if(p.kind===2&&a==='j5')return [p.x-84,p.y-33,168,34];
+ if(p.kind===3&&['j4','j5'].includes(a))return [p.x+(p.d>0?-10:-m[5]),p.y-97,m[5]+10,102];
  let h=['lift','rise','fan'].includes(a)?82:a==='low'?21:a==='storm'?89:55;
  return [p.x+(p.d>0?-8:-m[5]),p.y-h,m[5]+8,h+(a==='dive'?32:a==='air'?17:0)]
  }
  hurt(p){return [p.x-12,p.y-51,24,51]}
  contact(p,b){let [x,y,w,h]=this.hurt(p);return b&&b[0]<=x+w&&b[0]+b[2]>=x&&b[1]<=y+h&&b[1]+b[3]>=y}
- hit(p,o,a,dir,def){
- const m=moves[a],heavy=m[3]>=55,fx=()=>{this.freeze=Math.max(this.freeze,m[3]>=100?6:heavy?4:2)};
+ hit(p,o,a,dir,def,source=p.kind){
+ const m=moveOf(source,a),heavy=m[3]>=55,fx=()=>{this.freeze=Math.max(this.freeze,m[3]>=100?6:heavy?4:2)};
  if(def==='counter'){this.start(o,'snow');o.f=10;this.fx('parry',o.x,o.y-30,o.d,o.kind,'藏锋');fx();return}
  // 正面防御或精准格挡均可被裂门靠击破。门派反击和无敌仍然有效。
  if(a==='breach'&&(def==='parry'||def==='guard')){
@@ -254,8 +277,14 @@ class Arena{
  if(!['moon','storm'].includes(a))p.qi=Math.min(100,p.qi+(specials.includes(a)?12:8));
  Object.assign(o,{a:'',dash:0,slip:0,hold:false,block:0,stun:Math.max(o.broken,m[4]),life:Math.max(0,o.life-dam),flash:4,wasHit:10,cancel:0});
  o.vx=dir*(a==='j5'?9:m[3]>90?7:a==='lift'||a==='heel'?1.45:.85);
- if(a==='j4'){o.vy=-3.25;o.ground=false;o.vx=dir*1.55}
- if(a==='j5'&&!o.ground)o.vy=2.4;
+ if(p.kind===0&&a==='j4'){o.vy=-3.25;o.ground=false;o.vx=dir*1.55}
+ if(p.kind===1&&a==='j3')o.vx=-dir*2.8;
+ if(p.kind===1&&a==='j5'){o.vx=dir*11;o.vy=-4;o.ground=false}
+ if(p.kind===2&&a==='j4'){o.vy=-2.5;o.ground=false}
+ if(p.kind===2&&a==='j5'){o.vy=-3;o.ground=false;o.vx=dir*4;o.fall=true}
+ if(p.kind===3&&(a==='j3'||a==='j4')){o.vy=a==='j3'?-5:-2;o.ground=false}
+ if(p.kind===3&&a==='j5'){o.vy=9;o.vx=dir*4;o.fall=true}
+ if(p.kind===0&&a==='j5'&&!o.ground)o.vy=2.4;
  if(['lift','rise','fan'].includes(a)){o.lifts++;o.vy=-8.4;o.ground=false}
  if(a==='air'){o.vy=-2;o.stun=Math.max(o.broken,24)}
  if(a==='dive'){o.vy=o.ground?-2:7;o.ground=false;o.fall=true;o.vx=dir*3}
@@ -268,7 +297,7 @@ class Arena{
  this.t++;this.effects=this.effects.filter(e=>--e.n>0);this.shake*=.78;
  if(this.intro){this.intro--;return}
  if(this.freeze){this.freeze--;return}
- if(this.rows)this.partyTick();
+ if(this.events)this.partyTick();
  let [l,r]=this.p,other=p=>p===l?r:l;
  // 双方按同一帧开始的位置判断贴身，避免后更新的一方提前看到对手跳起。
  // 后退起手允许短暂容错，超过实际攻击范围则失效。
@@ -288,20 +317,28 @@ class Arena{
  for(let p of this.p)if(!p.hit&&this.contact(other(p),this.box(p)))p.hit=add(p,p.a,p.d);
  this.shots=this.shots.filter(s=>{
  s.x+=s.v;s.y+=s.vy;s.age++;
+ if(s.source===1){
+   if(!s.back&&(s.x<=5||s.x>=635||s.age>=70)){s.x=cap(s.x,5,635);s.back=true;s.v*=-1}
+   if(s.back){
+     const dx=s.owner.x-s.x,dy=s.owner.y-30-s.y;
+     if(Math.hypot(dx,dy)<16||s.age>152)return false;
+     s.v=cap(dx,-10,10);s.vy=cap(dy,-5,5)
+   }
+ }
  return s.y>=0&&s.y<311&&s.x>=0&&s.x<=640&&!(this.contact(other(s.owner),[s.x-8,s.y-5,16,10])&&add(s.owner,'shot',Math.sign(s.v),s.source))
  });
- if(this.rows)this.events=this.events.filter(e=>{
+ if(this.events)this.events=this.events.filter(e=>{
    if(--e.wait>0)return true;
    const o=other(e.p);
    if((e.echo||e.kind!==1)&&Math.abs(o.x-e.x)<=e.radius&&Math.abs(o.y-e.y)<(e.kind===3?140:64))
-     add(e.p,e.echo?'echo':'aidHit',e.dir);
+     add(e.p,e.arc?'spark':e.echo?'echo':'aidHit',e.dir,e.kind);
    return false
  });
  for(let h of hits)this.hit(...h);
  if(this.rows)for(let p of this.p)if(!p.life&&p.bench.life)this.switchIn(p,true);
  if(this.mode){
  if(--this.left<=0||!l.life||!r.life){
- const diff=l.life+(l.bench?.life||0)-r.life-(r.bench?.life||0),win=!diff?-1:diff>0?0:1;if(win>=0)this.wins[win]++;
+ const diff=l.life+(this.rows?l.bench.life:0)-r.life-(this.rows?r.bench.life:0),win=!diff?-1:diff>0?0:1;if(win>=0)this.wins[win]++;
  this.end={win,match:this.wins.includes(2)}
  }
  }else for(let p of this.p)if(!p.life&&!p.stun&&!p.down){p.life=1000;p.inv=18}

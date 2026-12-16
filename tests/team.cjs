@@ -12,7 +12,7 @@ for(const key of Object.keys(bonds)){
  g=make(r);p=g.p[0];p.life=501;p.qi=62;p.cd=114;run(g,6,'tag');ok(p.kind===r[0],'delay');run(g,1);ok(p.kind===r[1]&&p.bench.life===501&&p.bench.qi===62&&p.swap===360,'swap');
  run(g,15,'tag');ok(p.kind===r[1]&&p.bench.cd===(key==='01'?95:93),'cooldown');
  g=make(r);p=g.p[0];p.life=0;run(g,1);ok(!g.end&&p.kind===r[1]&&!p.bench.life,'substitute');p.life=0;run(g,1);ok(g.end.win===1,'knockout');
- g=make(r);p=g.p[0];g.input(1,'j');run(g,12,'tag');ok(p.kind===r[0]&&!p.tagging&&!p.swap,'interrupt');
+ g=make(r);p=g.p[0];g.input(1,'j');run(g,2);run(g,12,'tag');ok(p.kind===r[0]&&!p.tagging&&!p.swap,'interrupt');
 }
 for(let i=0;i<4;i++){
  let g=make([i,(i+1)%4,(i+2)%4]),[p,o]=g.p;
