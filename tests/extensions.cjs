@@ -30,10 +30,10 @@ for(let k=0;k<4;k++)for(let i of [0,1])for(let team of [false,true]){
  ok(o.life===1000,'jump')
  setup();g.input(i,'uShot',{s:true})
  for(let t=0;t<18&&!o.toss;t++)tick()
- g.input(1-i,'lDash');for(let t=0;t<9;t++)tick()
+ g.input(1-i,'escape');for(let t=0;t<9;t++)tick()
  ok(!o.toss&&o.escapeCD&&!o.stun,'escape')
  setup(548);g.input(i,'j')
- for(let t=0;t<90&&!p.pursue;t++)tick({j:true})
+ for(let t=0;t<130&&!p.pursue;t++)tick({j:true})
  ok(p.pursue&&o.bounced,'wall')
  g.input(i,'j');let max=0,n=0
  for(let t=0;t<80;t++){tick({j:true});max=Math.max(max,p.combo);if(p.pursue)n++}

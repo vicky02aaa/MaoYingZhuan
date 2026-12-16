@@ -115,3 +115,25 @@ h2{margin:0 0 1.25cqw;font-size:2.45cqw;letter-spacing:.25cqw}
 #reserve img{width:3cqw;image-rendering:pixelated}
 #reserve:not(:empty)~#chain{top:14cqw}
 nav button{padding:0 1.15cqw}
+.bars{position:relative}
+.skills{position:absolute;display:flex;align-items:center;gap:.55cqw;top:6.25cqw;left:0}
+.right .skills{left:auto;right:0;flex-direction:row-reverse}
+.ability,.points{background:#081929ee;box-shadow:0 .15cqw .45cqw #02091688;border:1px solid #658291;border-radius:.52cqw;height:4.55cqw;display:flex;align-items:center;justify-content:center;flex-direction:column}
+.ability{width:7.15cqw;position:relative;color:#9effed;border-bottom:.18cqw solid currentColor}
+.ability:nth-child(2){color:#a8caff}.ability:nth-child(3){color:#e1bcff}.ability:nth-child(4){color:#ffcd71}
+.ability svg{width:2.48cqw;height:2.48cqw;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ability span{font:bold .95cqw/1.4 sans-serif;color:white;white-space:nowrap}
+.ability strong{position:absolute;top:.3cqw;line-height:2.5cqw;font-size:1.8cqw;color:white;font-variant-numeric:tabular-nums}
+.ability:is([data-state=cool],[data-state=locked],[data-state=again]) svg{opacity:.14}
+.ability[data-state=cool],.ability[data-state=locked]{border-color:#566978}
+.ability[data-state=again]{background:#733a15;border-color:#ffd770}
+.ability[data-state=again] strong{color:#ffe28d;font-size:1.35cqw}
+.points{width:9.6cqw;color:#ffdf94;gap:.55cqw}
+.points div{display:flex;gap:.62cqw}.points i{width:1.2cqw;height:1.2cqw;transform:rotate(45deg);background:#26394b;border:1px solid #778594}
+.points .lit{background:linear-gradient(135deg,#fffbd1,#ff991b);border-color:#ffdf83;box-shadow:0 0 .5cqw #ffa13caa}
+.points small{font:bold 1cqw sans-serif}
+#chain{top:13cqw}#reserve{top:12.8cqw}#reserve:not(:empty)~#chain{top:17cqw}
+.binds{grid-template-columns:repeat(4,1fr)}.binds button{padding:.45cqw .6cqw}
+#card:has(.routes){padding-block:1.3cqw}.routes{row-gap:.46cqw}
+.ability[data-state=again] strong{font-size:1.18cqw}
+.ability span{max-width:100%;overflow:hidden;text-overflow:ellipsis}

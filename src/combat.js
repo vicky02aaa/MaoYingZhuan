@@ -5,7 +5,7 @@ const moves={
  j1:[4,3,9,36,15,46,'探爪'],j2:[4,3,10,42,18,53,'翻掌'],j3:[4,3,10,38,17,58,'扫月'],
  j4:[5,4,11,47,20,57,'腾膝'],j5:[7,4,16,82,27,68,'破风'],
  breach:[9,4,15,48,19,46,'裂门靠'],
- rush:[4,4,11,41,16,68,'逐影'],wheel:[4,3,2,30,16,56,'回环踢'],heel:[2,4,15,52,23,64,'回环踢·落'],
+ rush:[4,4,11,41,24,68,'逐影'],wheel:[4,3,2,30,16,56,'回环踢'],heel:[2,4,15,52,23,64,'回环踢·落'],
  dive:[4,6,10,56,22,52,'坠星'],
  lift:[6,4,13,55,32,54,'挑空'],air:[3,4,9,40,21,53,'空击'],low:[6,4,13,52,24,50,'扫堂'],
  shot:[9,1,17,45,14,0,'远招'],pierce:[9,5,22,108,24,68,'穿灯'],snow:[12,5,20,115,26,91,'听雪'],
@@ -50,11 +50,17 @@ const pads=[[53,168,254],[264,376,198],[472,587,254]], specials=['pierce','snow'
 const stride=[11,11,11,11,11,10.5,10,9.5,9,8,6,5];
 const airborne=['air','air2','air3'];
 Object.assign(moves,{air2:[4,4,10,34,21,60,'穿云膝'],air3:[4,4,11,38,22,66,'回身踢']});
+// 起手保持灵敏，第二至第五段增加蓄势，命中硬直同步放宽。
+for(let k=0;k<4;k++)for(let i=1;i<=5;i++){
+ const m=moveOf(k,'j'+i);if(i>1)m[0]+=7;if(i<5)m[4]+=8
+}
+const extraSkills=[[5,6,15,83,25,65,'掠影步'],[8,6,18,78,26,125,'霜缚'],[10,6,20,111,32,100,'熔震'],[6,5,16,85,32,72,'雷旋']];
+extraSkills.forEach((m,k)=>styles[k].extra=m);moves.extra=extraSkills[0];
 const links=['j1','j2','j3','j4','heel','rush'];
 const follow={j1:'j2',rush:'j2',j2:'j3',j3:'j4',j4:'j5',heel:'j5'};
 const breakRange=52;
 function actor(i,kind,x){
- return {i,kind,x,y:310,d:i?-1:1,life:1000,qi:0,guard:100,vx:0,vy:0,ground:true,jumps:0,airDash:false,walk:0,
+ return {i,kind,x,y:310,d:i?-1:1,life:1000,qi:100,empty:0,gasTick:0,beans:1,beanTick:0,extraCD:0,duoCD:0,wakeCD:0,kickOff:0,guard:100,vx:0,vy:0,ground:true,jumps:0,airDash:false,walk:0,
  a:'',f:0,hit:false,cancel:0,stun:0,block:0,hold:false,parry:0,lock:0,regen:0,inv:0,cd:0,dash:0,dc:0,dd:1,slip:0,dodgeCD:0,dodge:false,
  pursue:0,pin:0,phase2:0,toss:0,rebound:0,bounced:false,escapeCD:0,reply:0,retry:false,landing:0,guardAge:0,runFrame:0,prevMove:'',prevF:0,closeFrames:0,broken:0,chain:0,damage:0,lifts:0,combo:0,sum:0,show:0,skip:-1,down:0,tech:0,buf:[],keys:{},trail:[],flash:0,wasHit:0,evaded:false,wall:0}
 }
@@ -73,15 +79,16 @@ class Arena{
  if(!i)this.feed=[...this.feed.slice(-6),{key,dir:held.u?'↑':held.s?'↓':held.l?'←':held.r?'→':'',t:this.t}];
  // 同帧冲刺与普攻按组合技处理，避免按键到达顺序改变结果。
  const cmd={key,side:!!(held.r||held.l),u:!!held.u,s:!!held.s,x:+!!held.r- +!!held.l,ttl:10,frame:this.t};
- // 只认受击后新按下的冲刺，避免提前缓存误用。
- if(key==='lDash'&&p.stun){
-   if(!p.escapeCD&&!p.broken&&!p.down&&p.chain&&p.life)p.buf.unshift({...cmd,key:'escape'});
+ // 只认受击后新按下的替身，避免提前缓存误用。
+ if(key==='escape'){
+   if(p.beans&&p.stun&&!p.escapeCD&&!p.broken&&!p.down&&p.chain&&p.life)p.buf.unshift({...cmd,key:'escape'});
    return
  }
  const prev=p.buf.at(-1);
  if(key==='lDash'&&prev?.key==='j'&&prev.frame===this.t)p.buf.splice(-1,0,cmd);
  else p.buf.push(cmd);
  // 匹配快速连按的节奏，已排队的纯普攻在前一击确认后再计时。
+ if(key==='j'&&!p.stun)cmd.ttl+=p.buf.filter(v=>v.key==='j').length*12+6;
  if(key==='j'&&!cmd.u&&!cmd.s&&!cmd.side)cmd.ttl+=Math.min(6,Math.max(0,p.buf.filter(b=>b.key==='j').length-1)*3);
  if(p.buf.length>5)p.buf.shift()
  }
@@ -93,7 +100,7 @@ class Arena{
    if(n===46)this.fx('notice',b.x,b.y-58,b.d,b.kind,'出招',16);
    if(n===60)this.input(1,'j');
    if(n>=192&&!a.a&&!b.a&&!a.stun&&!b.stun&&!a.down&&!b.down&&a.ground&&b.ground){
-     this.practice=0;a.x=300;b.x=338;a.life=b.life=1000;a.escapeCD=0
+     this.practice=0;a.x=300;b.x=338;a.life=b.life=1000;a.escapeCD=0;a.beans=1;a.beanTick=0
    }
    return {j:n>=60&&n<138}
  }
@@ -105,7 +112,7 @@ class Arena{
  if(b.phase2)press('i');
  else if(a.hold&&d<42&&r>.64){k.s=true;press('uShot')}
  else if(b.reply&&d<95)press('j')
- else if(b.stun&&b.chain>=3&&!b.escapeCD&&r<.58)press('lDash')
+ else if(b.stun&&b.chain>=3&&b.beans&&!b.escapeCD&&r<.58)press('escape')
  else if(a.hold&&b.ground&&!b.a&&d<breakRange&&r<.55){k[dx>0?'r':'l']=true;press('j')}
  else if(b.stun){if(r<.4)press('k')}
  else if(b.a&&b.hit&&b.cancel){if(b.a==='lift')press('k');else if(b.a==='air')press('i');else press('j')}
@@ -115,16 +122,17 @@ class Arena{
  if(dy < -40&&b.ground)press('k');
  else if(r<.26&&Math.abs(dy)<65)press('uShot');else if(r>.86&&d>95)press('lDash')
  }else if(dy>46&&b.ground&&b.y<310){k.s=true;press('k')}
- else if(b.qi===100)press('o');
+ else if(b.beans===4)press('o');
  else if(r<.2){k.s=true}
- else if(r<.43&&!b.cd)press('i')
+ else if(r<.22&&!b.extraCD)press('extra');else if(r<.43&&!b.cd)press('i')
  else {if(r>.78)k.u=true;press('j')}
  }
  return this.ai
  }
  start(p,a){
  Object.assign(p,{reply:0,prevMove:p.a,prevF:p.f,a,f:0,hit:false,cancel:0,inv:0,hold:false,parry:0,walk:0,dash:0,slip:0});
- if(specials.includes(a)){p.cd=240;p.phase2=0}
+ if(specials.includes(a)){p.cd=240;p.phase2=0;p.earned=false}
+ if(a==='extra'){p.extraCD=360;p.extraEarned=false}
  if(a==='second'){
    const o=this.p[1-p.i];p.phase2=0;
    if(!p.kind&&Math.abs(o.x-p.x)<148){
@@ -135,18 +143,18 @@ class Arena{
    p.d=Math.sign(o.x-p.x)||p.d;
    this.fx('notice',p.x,p.y-63,p.d,p.kind,arts[p.kind][0][6],22)
  }
- p.retry=false;if(a==='moon'||a==='storm')p.qi=0
+ p.retry=false;if(a==='moon'||a==='storm')p.beans=0
  }
  action(p,b){
  const k=b.key,a=p.a;
  if(k==='escape'){
-   if(!p.stun||!p.chain||p.escapeCD||p.broken||p.down||!p.life)return true;
+   if(!p.beans||!p.stun||!p.chain||p.escapeCD||p.broken||p.down||!p.life)return true;
    const foe=this.p[1-p.i],side=foe.d||1;
    let x=foe.x-48*side;
    if(x<14||x>626)x=foe.x+60*side;
    this.fx('decoy',p.x,p.y,p.d,p.kind,'',26);
    Object.assign(p,{x,y:foe.y,d:Math.sign(foe.x-x),vx:0,vy:0,ground:foe.ground,jumps:foe.ground?0:1,
-    a:'',fall:false,stun:0,chain:0,lifts:0,damage:0,wasHit:0,flash:0,inv:16,escapeCD:720,
+    a:'',fall:false,stun:0,chain:0,lifts:0,damage:0,wasHit:0,flash:0,inv:16,escapeCD:900,beans:p.beans-1,
     buf:[],pin:0,toss:0,rebound:0,bounced:false,retry:false,mark:0,hold:false,reply:0,airDash:false,skip:-1,trail:[]});
    foe.pursue=0;foe.combo=foe.sum=foe.show=0;
    this.fx('notice',x,p.y-62,p.d,p.kind,'替身',26);this.shake=3;return true
@@ -174,12 +182,12 @@ class Arena{
  // 空挥仅开放普攻派生，不允许无代价冲刺取消。
  const whiff=links.includes(a)&&!p.hit&&p.f>=moveOf(p.kind,a)[0]+moveOf(p.kind,a)[1]+1;
  if(a&&!(whiff&&k==='j')&&!(p.cancel&&(
-    (basic&&['j','i','uShot'].includes(k))||
+    (basic&&['j','i','extra','uShot'].includes(k))||
     (a==='breach'&&k==='j'&&p.f>=moves.breach[0]+5)||
     (['j','k'].includes(k)&&(a==='lift'||(a==='riposte'||a==='second'||a==='grab')&&p.kind===3)&&o.stun&&!o.ground&&!o.toss)||
     (airborne.includes(a)&&['j','i'].includes(k))||
     (k==='lDash'&&(basic||a==='air')&&!p.evaded))))return false;
- if((k==='i'&&p.cd)||(k==='o'&&p.qi<100))return true;
+ if((k==='i'&&p.cd)||(k==='extra'&&p.extraCD)||(k==='o'&&p.beans<4))return true;
  if(inDash){
    const elapsed=stride.length-p.dash;
    // 提早按攻会先滑到有效距离，再出手。冲过对手后按攻则回身。
@@ -192,15 +200,18 @@ class Arena{
  if(p.y<310){p.skip=pads.findIndex(q=>q[2]===p.y&&q[0]<=p.x&&p.x<=q[1]);p.ground=false;p.y+=2;p.vy=1}
  return true
  }
- let wall=!p.ground&&(p.x<=16||p.x>=624)?p.x<320?1:-1:0;
- if(wall&&p.wall!==wall){p.vx=wall*5;p.wall=wall;p.vy=-9.5}
+ let wall=!p.ground&&(p.x<=30||p.x>=610)?p.x<320?1:-1:0;
+ if(wall&&p.jumps<2){p.vx=wall*12;p.wall=wall;p.vy=-10;p.jumps=2;p.kickOff=9;
+  this.fx('dash',p.x,p.y-12,wall,p.kind,'',14);this.fx('notice',p.x,p.y-52,wall,p.kind,'蹬墙',18)}
  else {if(p.jumps>=2)return false;p.vy=p.jumps?-8.52:-9.55;p.jumps++}
- if(inDash){p.vx=p.dd*3.8;p.dash=0;p.inv=0}
+ if(inDash){if(!p.kickOff)p.vx=p.dd*3.8;p.dash=0;p.inv=0}
  p.ground=false;p.a='';p.cancel=0;p.hold=false;p.slip=0;this.fx('dust',p.x,p.y,p.d,p.kind,'',12);return true
  }
  if(k==='lDash'){
  if(p.dc||(!p.ground&&p.airDash))return false;
- if(!p.ground)p.airDash=true;
+ 
+ if(p.qi<25)return true;if(!p.ground)p.airDash=true;
+ p.qi-=25;p.gasTick=0;if(!p.qi)p.empty=180;
  if(a)p.evaded=true;
  p.a='';p.cancel=0;p.dash=stride.length;p.dd=b.x||p.d;p.dc=stride.length;
  p.dodge=!p.dodgeCD;if(p.dodge)p.dodgeCD=30;
@@ -224,18 +235,19 @@ class Arena{
    else next=follow[a]||'j1';
    this.start(p,next);return true
  }
+ if(k==='extra'){this.start(p,'extra');return true}
  if(k==='uShot'){this.start(p,'shot');return true}
  if(k==='i'){this.start(p,b.u?p.kind?'fan':'rise':b.s?p.kind?'counter':'back':p.kind?'snow':'pierce');return true}
  if(k==='o'){this.start(p,p.kind?'storm':'moon');return true}
  return false
  }
  step(p,o,k){
- const x=+!!k.r- +!!k.l,wasGround=p.ground;
+ const x=p.kickOff?p.wall:+!!k.r- +!!k.l,wasGround=p.ground;
  // 长按仅补发一次。松手、主动切换招式或已完成一串普攻就取消等待。
  if(!k.j)p.retry=false;
  else if(p.stun||p.down||p.block)p.retry=true;
  if(p.landing)p.landing--;
- for(const f of ['pursue','phase2','escapeCD','reply','stun','broken','block','slip','dodgeCD','dc','cd','lock','inv','regen','show','flash','tech','down','wasHit'])if(p[f])p[f]--;
+ for(const f of ['pursue','phase2','kickOff','reply','stun','broken','block','slip','dodgeCD','dc','lock','inv','regen','show','flash','tech','down','wasHit'])if(p[f])p[f]--;
  if(p.a&&p.f>=moveOf(p.kind,p.a).slice(0,3).reduce((a,b)=>a+b)){
    
    if(p.a==='wheel')this.start(p,'heel');
@@ -283,6 +295,8 @@ class Arena{
  if(p.a){
  let a=p.a,m=moveOf(p.kind,a);p.f++;
  let f=p.f-m[0];
+ if(a==='extra'&&p.kind===0&&f<=4){speed=p.d*13;if(f<1)p.inv=2}
+ if(a==='extra'&&p.kind===3&&f===1){p.vy=-6;p.ground=false;p.jumps=1}
  if(a==='riposte'&&f<=1)speed=p.d*Math.min([12,4,6,9][p.kind],Math.max(0,(o.x-p.x)*p.d-34));
  if(a==='rush'&&f<=m[1]){
    speed=p.d*Math.min(f<=1?8:4,Math.max(0,(o.x-p.x)*p.d-27))
@@ -324,7 +338,7 @@ class Arena{
    this.shake=6;this.fx('wallBurst',p.x,p.y-28,d,type,arts[type][4],30)
  }else p.vx*=p.rebound ? .91 : .76;
  p.vy+=.56;p.y+=p.vy;p.ground=false;
- const land=y=>{p.y=y;p.ground=true;p.vy=0;p.jumps=0;p.airDash=false;p.wall=0;p.skip=-1};
+ const land=y=>{p.y=y;p.ground=true;p.vy=0;p.jumps=0;p.airDash=false;p.wall=p.kickOff=0;p.skip=-1};
  if(!this.flat)pads.forEach(([l,r,h],i)=>{if(p.skip!==i&&p.x>=l&&p.x<=r&&old<=h&&p.y>=h)land(h)});
  if(p.y>=310)land(310);if(p.y<59){p.y=59;p.vy=0}
  if(p.y<150&&p.vy<0&&p.y<110)p.vy=Math.max(p.vy,-3);
@@ -341,6 +355,7 @@ class Arena{
    const o=this.p[1-p.i];
    if(!p.ground||!o.ground||o.stun||o.dash||Math.abs(o.y-p.y)>12)return null
  }
+ if(a==='extra'&&p.kind!==1)return [p.x-m[5],p.y-80,m[5]*2,104];
  if(a==='second'&&p.kind===3)return [p.x+(p.d<0?-m[5]:-8),p.y-100,m[5]+8,110];
  if(p.kind===2&&a==='j5')return [p.x-84,p.y-33,168,34];
  if(p.kind===3&&['j4','j5'].includes(a))return [p.x+(p.d>0?-10:-m[5]),p.y-97,m[5]+10,102];
@@ -356,12 +371,12 @@ class Arena{
  if(a==='breach'&&(def==='parry'||def==='guard')){
    Object.assign(o,{hold:false,block:0,parry:0,guard:0,regen:48,broken:34,stun:34,
      buf:[],lock:34,wasHit:12,vx:dir*1.15,flash:3});
-   p.cancel=10;p.qi=Math.min(100,p.qi+8);
+   p.cancel=10;
    this.shake=5;this.freeze=5;
    this.fx('break',o.x-dir*10,o.y-29,dir,p.kind,'破防',31);
    return
  }
- if(def==='parry'){o.reply=21;o.qi=Math.min(100,o.qi+15);o.parry=0;p.a='';p.stun=12;p.dash=p.slip=p.cancel=0;p.buf=[];this.fx('parry',o.x,o.y-30,o.d,o.kind,'精准格挡');fx();return}
+ if(def==='parry'){o.reply=21;o.parry=0;p.a='';p.stun=12;p.dash=p.slip=p.cancel=0;p.buf=[];this.fx('parry',o.x,o.y-30,o.d,o.kind,'精准格挡');fx();return}
  if(def==='guard'){
  o.guard-=heavy?25:10;o.block=8;o.parry=0;o.vx=dir*1.8;
  if(o.guard<=0){o.guard=50;o.block=0;o.hold=false;o.stun=36;this.fx('parry',o.x,o.y-28,o.d,o.kind,'破防')}
@@ -372,7 +387,11 @@ class Arena{
  let dam=Math.floor(m[3]*Math.max(.35,.9**o.chain));o.chain++;o.damage+=dam;
  p.combo=o.chain;p.sum=o.damage;p.show=80;
  if(a!=='shot'&&p.a===a)p.cancel=10;
- if(!['moon','storm'].includes(a))p.qi=Math.min(100,p.qi+(specials.includes(a)?12:8));
+ // 两个技能独立记账。二段沿用门派技的标志，满豆命中也消耗本次回豆资格。
+ if(specials.includes(a)||a==='second'||a==='extra'){
+   const flag=a==='extra'?'extraEarned':'earned';
+   if(!p[flag]){p[flag]=true;p.beans=Math.min(4,p.beans+1)}
+ }
  Object.assign(o,{pursue:0,pin:0,rebound:0,toss:0,phase2:0,reply:0,a:'',dash:0,slip:0,hold:false,block:0,stun:Math.max(o.broken,m[4]),life:Math.max(0,o.life-dam),flash:4,wasHit:10,cancel:0});
  o.vx=dir*(a==='j5'?9:m[3]>90?7:a==='lift'||a==='heel'?1.45:.85);
  if(a==='riposte'){
@@ -396,6 +415,12 @@ class Arena{
  }
  if(a==='dive'){o.vy=o.ground?-2:14;o.ground=false;o.fall=true;o.vx=dir*3}
  if(a==='low'){o.vy=-2.7;o.ground=false;o.fall=true}
+ if(a==='extra'){
+   if(p.kind===0)o.vx=Math.sign(o.x-p.x)*5;
+   if(p.kind===1)o.vx=-dir*6;
+   if(p.kind===2){o.vx=Math.sign(o.x-p.x)*13;o.vy=-5;o.ground=false;o.fall=true;if(!o.bounced)o.rebound=3}
+   if(p.kind===3){o.vy=-8;o.ground=false;o.lifts++}
+ }
  if(a===openers[p.kind]&&p.a===a)p.phase2=48;
  if(a==='grab'){
    p.cancel=0;o.toss=9;o.vx=o.vy=0;o.fall=false;o.block=0;o.parry=0;
@@ -414,6 +439,14 @@ class Arena{
  if(this.end)return;
  this.t++;this.effects=this.effects.filter(e=>--e.n>0);this.shake*=.78;
  if(this.intro){this.intro--;return}
+ // 独立资源时钟按 60Hz 对战时间计，暂停和开场均不计时。
+ for(const p of this.p){
+   if(++p.beanTick>=900){p.beanTick=0;p.beans=Math.min(4,p.beans+1)}
+   for(const key of ['escapeCD','extraCD','cd','duoCD','wakeCD'])if(p[key])p[key]--;
+   if(p.bench)for(const key of ['cd','extraCD'])if(p.bench[key])p.bench[key]--;
+   if(p.empty)p.empty--;
+   else if(p.qi<100&&!p.dash&&++p.gasTick>=6){p.gasTick=0;p.qi++}
+ }
  if(this.freeze){this.freeze--;return}
  if(this.events)this.partyTick();
  let [l,r]=this.p,other=p=>p===l?r:l;

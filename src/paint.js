@@ -248,13 +248,14 @@ const signature=[{},{
  shot:[[0,0,-13,-3,10,-14,16,-22,8,-60,-12,-30,-.16],[10,4,-19,-3,19,-3,20,-12,37,-34,-17,-26,.16]]
 }];
 // 二段与抓投分别使用独立蓄势和发力姿势。
-forms.second=forms.grab=forms.j1;
+forms.extra=forms.second=forms.grab=forms.j1;
 for(let k=0;k<4;k++){
  signature[k].second=[[-9,7,-20,-3,13,-3,16,-11,-9,-21,13,-44,-.26],
  [[15,6,-22,-3,25,-3,20,-11,48,-21,-21,-39,.29],[-8,-2,-15,-3,21,-3,13,-12,36,-43,25,-22,-.17],[17,10,-22,-3,22,-3,14,-10,53,-24,43,-38,.31],[-10,-9,-13,-6,29,-61,14,-18,14,-24,-16,-41,-.32]][k]];
  signature[k].grab=[[1,9,-21,-3,14,-3,16,-9,22,-25,14,-21,.09],[11,5,-17,-3,21,-3,14,-12,41,-34,38,-19,.23],
  [[-10,-3,-24,-3,12,-3,10,-12,-25,-52,-13,-45,-.31],[4,11,-21,-3,27,-4,15,-10,20,-15,13,-12,.18],[2,-6,-19,-3,15,-3,13,-10,29,-63,-7,-59,-.05],[-7,-8,-15,-3,20,-41,14,-12,28,-57,5,-46,-.21]][k]]
 }
+for(let k=0;k<4;k++)signature[k].extra=[forms.lift[0],[[14,6,-26,-3,23,-3,20,-13,45,-24,-22,-39,.24],[5,-2,-15,-3,20,-3,14,-14,41,-46,36,-23,-.12],[9,12,-25,-4,23,-4,13,-10,28,-7,12,-10,.29],[-8,-9,-24,-8,38,-54,15,-20,10,-27,-18,-32,-.29]][k]];
 for(const kit of signature)for(const frames of Object.values(kit)){
  const [a,b]=frames;
  if(frames.length===3)continue;frames.push(b.map((v,i)=>i===0||i===1||i>=8?v+(v-a[i])*.095:v))
@@ -465,7 +466,12 @@ function cat(p,t,ghost=false,alt=false){
  if(display.effects&&hit&&a!=='counter'&&a!=='shot'){
  let size=m[5],up=['lift','rise','fan'].includes(a),Y=low?-21:-32;
  c.save();
- if(a==='grab')burstRing(33,-31,12+phase*2,.9,false);
+ if(a==='extra'){
+  if(!k)for(let i=0;i<3;i++)strokeArc(-67,-18+i*7,-12,-64+i*6,64,-41+i*8,'#fc8342',4);
+  if(k===1)for(let n=1;n<=7;n++)poly('#bbfafa',n*17-10,-4,n*17,-35-23*Math.sin(n),n*17+5,-4);
+  if(k===2)styleFx(2,'j5',phase,size);
+  if(k===3)for(let n=0;n<3;n++)burstRing(0,-27,33+6*n+phase*3,.8,true)
+ }else if(a==='grab')burstRing(33,-31,12+phase*2,.9,false);
  else if(a==='second'){
    if(k===1)for(let i=0;i<3;i++)strokeArc(12,-22,65,-75+i*33,129,-31,'#9ffafa',3);
    else if(k===0){for(let i=0;i<3;i++)strokeArc(-12,-51+i*8,99,-60,60,-8+i*5,'#ff8d53',4)}

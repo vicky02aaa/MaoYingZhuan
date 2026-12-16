@@ -50,7 +50,7 @@ function viewSettings(){
  $('volume').oninput=e=>{display.volume=+e.target.value;$('level').value=display.volume+'%';keepView()}
 }
 ids.push(...teamKeys);labels.push('换人','援助','合击','觉醒');
-def[0].push('KeyQ','KeyE','KeyR','KeyH');def[1].push('Digit8','Digit9','Digit0','Digit7');bind=def.map(x=>x.slice());
+def[0].push('KeyQ','KeyE','KeyR','KeyH');def[1].push('Digit8','Digit9','Digit0','Digit7');ids.push('extra','escape');labels.push('技能二','替身');def[0].push('KeyK','KeyG');def[1].push('KeyP','ShiftRight');bind=def.map(x=>x.slice());
 const prefs=globalThis.OpenDesignGameSDK?.storage;
 restoreView();
 const validCode=code=>typeof code==='string'&&/^(Key[A-Z]|Digit[0-9]|Arrow(Up|Down|Left|Right)|Numpad[0-9]|Space|Shift(Left|Right)|Mouse[0-4])$/.test(code);
@@ -59,10 +59,10 @@ async function loadKeys(){
   const read=async k=>prefs?.getJson?await prefs.getJson(k):JSON.parse(localStorage.getItem(k));
   let stored=await read('maoBindings2'),old=stored==null;
   let b=old?await read('maoBindings1'):stored;
-  if(keysChanged||!Array.isArray(b)||b.length!==2||!b.every(l=>Array.isArray(l)&&[10,14].includes(l.length)&&l.every(validCode))||new Set(b.flat()).size!==b.flat().length)return;
+  if(keysChanged||!Array.isArray(b)||b.length!==2||!b.every(l=>Array.isArray(l)&&[10,14,16].includes(l.length)&&l.every(validCode))||new Set(b.flat()).size!==b.flat().length)return;
   if(old&&b[0][5]==='KeyK'&&!b.flat().includes('Space'))b[0][5]='Space';
-  for(let i=0;i<2;i++)while(b[i].length<14){
-   const pool=[def[i][b[i].length],...Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ',v=>'Key'+v)];
+  for(let i=0;i<2;i++)while(b[i].length<16){
+   const pool=[def[i][b[i].length],...Array.from('ACDEGHIJKLMNOPQRSUVWXYZ',v=>'Key'+v)];
    b[i].push(pool.find(x=>!b.flat().includes(x)))
   }
   bind=b;guide();if(old)save()
@@ -120,7 +120,7 @@ function party(){
  '<p>首发 · '+['夜无痕　穿身突进，觉醒后二段普攻追加影击','白藏锋　精准防御积雪意，听雪追加回斩','赤九　近身护甲，推掌震地，远招为短程扇形','雷千绝　远招挂雷标，逐电追标，奥义引爆'][team[0]]+'</p>'+
  ['首发','后备','援助'].map((role,j)=>row(role,...names.map((n,k)=>button('<img src="'+avatars[side][k]+'">'+n,'pc'+j+k,team[j]===k?'selected':'')))).join('')+
  '<div class="bond">'+bond[0]+'　·　'+bond[2]+'　│　合击「'+bond[1]+'」</div>'+
- '<p>援助 · '+['背后突袭','雪幕抵挡一次远招','近身震退','延迟落雷'][team[2]]+'　│　换人 6 秒　援助 12 秒　合击各 50 气　觉醒 100 气<br>'+
+ '<p>援助 · '+['背后突袭','雪幕抵挡一次远招','近身震退','延迟落雷'][team[2]]+'　│　换人 6 秒　援助 12 秒　合击 25 秒　觉醒 30 秒<br>'+
  [0,1].map(i=>(i+1)+'P　'+teamKeys.map((_,j)=>keyName(bind[i][10+j])+' '+labels[10+j]).join('　')).join('<br>')+'</p>'+
  row(button('返回','close'),button('进入'+['练习','人机对决','双人对战'][mode],'pg','primary')))
  };
@@ -137,14 +137,47 @@ function showTeam(){
  const cd=v=>v?Math.ceil(v/60)+'s':'就绪';
  let html=G.p.map((p,i)=>{
  const b=p.bench,k=j=>keyName(bind[i][j]);
- return '<div><img src="'+avatars[i][b.kind]+'"><span>'+names[b.kind]+'　'+(b.life?'血 '+b.life+'　气 '+b.qi:'已退场')+'　'+(p.awake?'觉醒 '+cd(p.awake):p.snow?'雪意 × '+p.snow:p.armor?'护身':bonds[p.bond][0])+
- '<br>'+k(10)+' '+(b.life?cd(p.swap):'—')+'　'+k(11)+' '+names[p.helper]+' '+cd(p.assist)+'　'+(p.qi>=50&&b.qi>=50&&b.life?'合击就绪':'')+'</span></div>'
+ return '<div><img src="'+avatars[i][b.kind]+'"><span>'+names[b.kind]+'　'+(b.life?'血 '+b.life:'已退场')+'　'+(p.awake?'觉醒 '+cd(p.awake):p.snow?'雪意 × '+p.snow:p.armor?'护身':bonds[p.bond][0])+
+ '<br>'+k(10)+' '+(b.life?cd(p.swap):'—')+'　'+k(11)+' '+names[p.helper]+' '+cd(p.assist)+'　'+'合 '+cd(p.duoCD)+' 醒 '+cd(p.wakeCD)+'</span></div>'
  }).join('');
  if(el.dataset.last!==html){el.dataset.last=html;el.innerHTML=html}
 }
 
+const sigils=[
+ 'M3 18L21 3 12 15 21 11 7 22 10 14Z',
+ 'M12 2V22M3 7L21 17M3 17L21 7M8 4L12 8 16 4M8 20L12 16 16 20',
+ 'M12 2Q15 7 13 12L19 7Q25 20 12 22Q1 21 5 10L8 13Z',
+ 'M15 2L4 14H11L9 22 21 9H14Z',
+ 'M2 7H12M3 12H9M5 17H12M12 4L21 12 12 20M10 8L14 12 10 16',
+ 'M2 18L7 6 12 18 17 3 22 18ZM3 21H21',
+ 'M2 19L7 10 11 17 15 5 21 19M4 4L7 7M21 3L19 6M2 22H22',
+ 'M3 13A9 9 0 1 0 13 3L17 6M10 5L6 11H13L10 18 19 9H11Z',
+ 'M7 3H17V21H7ZM5 7H19M5 16H19M10 9L14 14M14 9L10 14',
+ 'M12 2L15 9 22 12 15 15 12 22 9 15 2 12 9 9Z'
+];
+function skillBar(p,i){
+ const k=p.kind;
+ return '<div class="skills">'+[k,k+4,8,9].map((n,j)=>'<div class="ability" id="ab'+i+j+'"><svg viewBox="0 0 24 24"><path d="'+sigils[n]+'"/></svg><strong></strong><span></span></div>').join('')+
+ '<div class="points"><div>'+('<i></i>'.repeat(4))+'</div><small id="charge'+i+'"></small></div></div>'
+}
+function resources(p,i){
+ const k=p.kind,keys=[8,14,15,9],nameset=[p.phase2?arts[k][0][6]:moves[openers[k]][6],extraSkills[k][6],'替身',['月缺','雪满庭','炉火照江','惊蛰'][k]];
+ const seconds=v=>(Math.ceil(v/6)/10).toFixed(1);
+ [p.phase2?0:p.cd,p.extraCD,p.escapeCD,0].forEach((v,j)=>{
+  const el=$('ab'+i+j),lock=j===2&&!p.beans||j===3&&p.beans<4;
+  const state=v?'cool':lock?'locked':j===0&&p.phase2?'again':'ready';
+  if(el.dataset.state!==state)el.dataset.state=state;
+  const tag=keyName(bind[i][keys[j]])+' '+nameset[j],txt=v?seconds(v):lock?(j===2?'缺豆':p.beans+'/4'):state==='again'?'二段 '+seconds(p.cd):'';
+  if(el.lastChild.textContent!==tag)el.lastChild.textContent=tag;
+  if(el.children[1].textContent!==txt)el.children[1].textContent=txt
+ });
+ const charge=$('charge'+i);
+ Array.from(charge.previousSibling.children).forEach((e,n)=>e.classList.toggle('lit',n<p.beans));
+ write('charge'+i,p.beans===4?'奥义就绪':'回豆 '+Math.ceil((900-p.beanTick)/60)+'s');
+ write('mana'+i,p.empty?'回气 '+seconds(p.empty):'气 '+p.qi)
+}
 function heads(){
- $('hud').innerHTML=G.p.map((p,i)=>'<div class="bars '+(i?'right':'')+'" style="--accent:'+(i?'#60e9ee':'#ff8868')+'"><button class="face" title="选择角色" data-action="select"><img alt="'+names[p.kind]+'" src="'+avatars[i][p.kind]+'"></button><div class="details"><div class="info"><b>'+label(i)+'</b><span class="identity">'+names[p.kind]+'</span><b id="win'+i+'"></b><span class="hpval" id="val'+i+'"></span></div><div class="hp"><i id="life'+i+'"></i></div><div class="meters"><div class="mini qi"><i id="qi'+i+'"></i></div><div class="mini"><i id="block'+i+'"></i></div><span id="mana'+i+'"></span></div></div></div>').join('');
+ $('hud').innerHTML=G.p.map((p,i)=>'<div class="bars '+(i?'right':'')+'" style="--accent:'+(i?'#60e9ee':'#ff8868')+'"><button class="face" title="选择角色" data-action="select"><img alt="'+names[p.kind]+'" src="'+avatars[i][p.kind]+'"></button><div class="details"><div class="info"><b>'+label(i)+'</b><span class="identity">'+names[p.kind]+'</span><b id="win'+i+'"></b><span class="hpval" id="val'+i+'"></span></div><div class="hp"><i id="life'+i+'"></i></div><div class="meters"><div class="mini qi"><i id="qi'+i+'"></i></div><div class="mini"><i id="block'+i+'"></i></div><span id="mana'+i+'"></span></div></div>'+skillBar(p,i)+'</div>').join('');
  document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('on',i===(G.rows?3:G.mode)));
  guide()
 }
@@ -177,6 +210,7 @@ function routes(){
  const list=[
  [kit[0][6],key(8)+' 命中再按 '+key(8),kit[2]],
  [kit[1][6],key(3)+' ＋ '+key(7),'抓防御 · '+kit[3]],
+ [extraSkills[G.p[0].kind][6],key(14),['穿身突袭','冰霜牵引','双侧震飞','旋身挑空'][G.p[0].kind]],
  ['五连击','按住 '+j+' 或连按，空挥也能接',styles[G.p[0].kind].title],
  ['裂门靠',key(0)+' 或 '+key(1)+' ＋ '+j,'贴身起手可破防'],
  [moveOf(G.p[0].kind,'wheel')[6],j+' → '+j+' → '+f+' ＋ '+j+' → '+j,'二段变招后接终结技'],
@@ -186,7 +220,7 @@ function routes(){
  ['扫堂',key(3)+' ＋ '+j,'低扫击倒'],
  [moveOf(G.p[0].kind,'shot')[6],key(7),styles[G.p[0].kind].tip]
  ];
- dialog('routes','连招表','<div class="routes">'+list.map(([name,keys,note])=>'<b>'+name+'</b><span>'+keys+'</span><small>'+note+'</small>').join('')+'</div><p>'+chainText(G.p[0].kind)+'<br>受击按 '+l+' 替身　·　精准格挡后按 '+j+' 使出'+moveOf(G.p[0].kind,'riposte')[6]+'。</p>'+
+ dialog('routes','连招表','<div class="routes">'+list.map(([name,keys,note])=>'<b>'+name+'</b><span>'+keys+'</span><small>'+note+'</small>').join('')+'</div><p>'+chainText(G.p[0].kind)+'<br>受击按 '+key(15)+' 替身　·　精准格挡后按 '+j+' 使出'+moveOf(G.p[0].kind,'riposte')[6]+'。</p>'+
  row(button('贴身练习','near'),button('破防练习','shield'),button('拉远练习','far'),button('继续训练','close','primary')))
 }
 function training(){
@@ -204,7 +238,7 @@ function pauseMenu(){
 }
 function bindings(message='选择动作，再按键盘或鼠标键。重复绑定会交换键位。'){
  const deck=i=>'<p>'+(i?'2P':'1P')+'</p><div class="binds">'+bind[i].map((s,j)=>button(labels[j]+' <strong>'+keyName(s)+'</strong>','key'+i+j)).join('')+'</div>';
- dialog('bind','招式与按键',deck(0)+deck(1)+'<p id="msg" role="status">'+message+'</p><div id="mouseChoices">'+[0,2,1,3,4].map(n=>'<button disabled data-action="mouse'+n+'">'+mouseNames[n]+'</button>').join('')+'</div><p>按住普攻 五连　·　贴身左或右＋普攻 破防　·　冲刺接普攻 逐影<br>上＋普攻 挑空　·　下＋普攻 扫堂　·　下＋跳跃 穿台　·　空中两击 坠星<br>上／下＋门派技 派生　·　满 100 气可用奥义</p>'+row(button('恢复默认','defaults'),button('返回游戏','close','primary')))
+ dialog('bind','招式与按键',deck(0)+deck(1)+'<p id="msg" role="status">'+message+'</p><div id="mouseChoices">'+[0,2,1,3,4].map(n=>'<button disabled data-action="mouse'+n+'">'+mouseNames[n]+'</button>').join('')+'</div><p>按住普攻 五连　·　贴身左或右＋普攻 破防　·　冲刺接普攻 逐影<br>上＋普攻 挑空　·　下＋普攻 扫堂　·　下＋跳跃 穿台　·　空中下＋攻 坠星<br>上／下＋门派技 派生　·　四豆奥义　替身一豆　冲刺 25 气　贴墙再跳蹬墙</p>'+row(button('恢复默认','defaults'),button('返回游戏','close','primary')))
 }
 async function save(){
  keysChanged=true;
@@ -228,7 +262,7 @@ function rebind(code){
  bind[i][j]=code;bindings(note);guide();save()
 }
 
-function fill(){G.p.forEach(p=>{p.life=1000;p.qi=p.guard=100;p.escapeCD=p.cd=0;if(G.rows){p.bench.life=1000;p.bench.qi=100;p.bench.cd=p.swap=p.assist=0}})}
+function fill(){G.p.forEach(p=>{p.life=1000;p.qi=p.guard=100;p.beans=4;p.empty=p.escapeCD=p.extraCD=p.phase2=p.cd=p.duoCD=p.wakeCD=0;if(G.rows){p.bench.life=1000;p.bench.extraCD=0;p.bench.cd=p.swap=p.assist=0}})}
 function showEnd(){
  let e=G.end;dialog('end',e.win<0?'平局':label(e.win)+' · '+names[G.p[e.win].kind]+(e.match?' 获胜':' 胜出'),'<h2>'+G.wins.join('　比　')+'</h2><p>'+(e.match?'对决结束':'第 '+G.round+' 回合结束')+'</p>'+row(button(e.match?'再战一场':'下一回合','next','primary'),button('选择角色','select'),button('回训练场','home')))
 }
@@ -290,8 +324,8 @@ function key(e){
  }
  for(let i=0;i<2;i++){
  if(i&&G.mode!==2&&(G.mode||G.dummy!==2))continue;
- let j=bind[i].indexOf(code);if(j>=10&&!G.rows)continue;
- if(j<0||j>=10&&!G.rows)continue;
+ let j=bind[i].indexOf(code);if(j>=10&&j<14&&!G.rows)continue;
+ if(j<0||j>=10&&j<14&&!G.rows)continue;
  e.preventDefault();if(!e.repeat)input(i,j,on)
  }
 }
@@ -314,8 +348,8 @@ function mouseInput(e){
  if(paused||ui||!$('stage').contains(e.target))return;
  for(let i=0;i<2;i++){
   if(i&&G.mode!==2&&(G.mode||G.dummy!==2))continue;
-  let j=bind[i].indexOf(code);if(j>=10&&!G.rows)continue;
-  if(j<0||j>=10&&!G.rows)continue;
+  let j=bind[i].indexOf(code);if(j>=10&&j<14&&!G.rows)continue;
+  if(j<0||j>=10&&j<14&&!G.rows)continue;
   e.preventDefault();unlock();mouseHeld.set(n,[i,j]);input(i,j,true);return
  }
 }
@@ -327,7 +361,7 @@ for(const type of ['contextmenu','auxclick'])addEventListener(type,e=>{
 addEventListener('keydown',key);addEventListener('keyup',key);
 addEventListener('blur',()=>{if(!paused)pauseMenu();clearInput()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!paused)pauseMenu()});
-$('touch').innerHTML=[['◀','▶','↑','防'],['攻','跳','闪','远','技','奥']].map((a,i)=>'<div>'+a.map((s,j)=>'<button data-j="'+(i*4+j)+'">'+s+'</button>').join('')+'</div>').join('');
+$('touch').innerHTML=[['◀','▶','↑','防'],['攻','跳','闪','远','技一','奥','技二','替']].map((a,i)=>'<div>'+a.map((s,j)=>'<button data-j="'+(i&&j>=6?j+8:i*4+j)+'">'+s+'</button>').join('')+'</div>').join('');
 for(let b of $('touch').querySelectorAll('button')){
  b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);unlock();input(0,+b.dataset.j,true)};
  b.onlostpointercapture=b.onpointerup=b.onpointercancel=()=>input(0,+b.dataset.j,false)
@@ -339,17 +373,17 @@ function draw(){
  showTeam();
  for(let p of G.p){let i=p.i;
  $('life'+i).style.width=p.life/10+'%';$('qi'+i).style.width=p.qi+'%';$('block'+i).style.width=p.guard+'%';
- write('val'+i,(p.reply?'防反 '+keyName(bind[i][4]):p.escapeCD?'替身 '+Math.ceil(p.escapeCD/60)+'s':'替身 '+keyName(bind[i][6]))+'　'+p.life+' / 1000');write('mana'+i,p.phase2?keyName(bind[i][8])+' '+arts[p.kind][0][6]:p.cd?'冷却 '+(p.cd/60).toFixed(1)+'s':'气 '+p.qi);
+ write('val'+i,(p.reply?'防反 '+keyName(bind[i][4])+'　':'')+p.life+' / 1000');resources(p,i);
  write('win'+i,G.mode?'◆'.repeat(G.wins[i])+'◇'.repeat(2-G.wins[i]):'')
  }
  write('time',G.mode?String(Math.ceil(G.left/60)):'∞');write('round',G.mode?'第 '+G.round+' 回合':'自由训练');
- let a=G.p[0],b=G.p[1],s=G.mode?(G.mode===1?'人机对决　·　三局两胜':'2P　'+bind[1].slice(0,4).map(keyName).join(' ')+'　'+bind[1].slice(4,10).map((c,i)=>keyName(c)+' '+labels[i+4]).join('　')):'陪练 · '+['站立','格挡','双人'][G.dummy]+'　│　'+(debug?[a,b].map(p=>label(p.i)+' '+(p.a?moveOf(p.kind,p.a)[6]+' '+p.f+'F':p.dash?'冲刺 '+(stride.length-p.dash)+'F':'硬直 '+p.stun+'F')+' 防 '+p.guard).join('　'):G.feed.length&&G.t-G.feed.at(-1).t<155?'输入　'+G.feed.map(k=>k.dir+keyName(bind[0][ids.indexOf(k.key)])).join('  '):G.drill==='shield'?'贴身按 '+keyName(bind[0][0])+' 或 '+keyName(bind[0][1])+' ＋ '+keyName(bind[0][4])+'　·　破防后松开方向，按住普攻追击':G.drill==='far'?'按 '+keyName(bind[0][7])+'　'+styles[a.kind].tip+'':'按住 '+keyName(bind[0][4])+' 五连　·　贴身左或右 ＋ 普攻 破防　·　点击头像换猫侠');
+ let a=G.p[0],b=G.p[1],s=G.mode?(G.mode===1?'人机对决　·　三局两胜':'2P　'+bind[1].slice(0,4).map(keyName).join(' ')+'　'+bind[1].slice(4,10).map((c,i)=>keyName(c)+' '+labels[i+4]).join('　')):'陪练 · '+['站立','格挡','双人'][G.dummy]+'　│　'+(debug?[a,b].map(p=>label(p.i)+' '+(p.a?moveOf(p.kind,p.a)[6]+' '+p.f+'F':p.dash?'冲刺 '+(stride.length-p.dash)+'F':'硬直 '+p.stun+'F')+' 防 '+p.guard).join('　'):G.feed.length&&G.t-G.feed.at(-1).t<155?'输入　'+G.feed.map(k=>k.dir+keyName(bind[0][ids.indexOf(k.key)])).join('  '):G.drill==='shield'?'贴身按 '+keyName(bind[0][0])+' 或 '+keyName(bind[0][1])+' ＋ '+keyName(bind[0][4])+'　·　破防后松开方向，按住普攻追击':G.drill==='far'?'按 '+keyName(bind[0][7])+'　'+styles[a.kind].tip+'':'按住 '+keyName(bind[0][4])+' 五连　·　冲刺 25 气　·　替身 1 豆　·　奥义 4 豆　·　贴墙再跳');
  if(G.rows&&!debug)s=G.mode===2?'2P　'+teamKeys.map((_,i)=>keyName(bind[1][10+i])+' '+labels[10+i]).join('　'):bonds[a.bond][0]+' · '+bonds[a.bond][1]+(!G.mode?'　│　F 补满两人气血　·　点击头像调整阵容':'　│　三局两胜');
  if(!G.mode&&!debug&&a.retry)s+='　│　等候出招';
  if(!G.mode&&!debug&&a.a)s+='　│　'+moveOf(a.kind,a.a)[6];
  if(!G.mode&&G.drill==='far')s+='　│　间距 '+Math.round(Math.abs(a.x-b.x))+' / 612';
  if(!G.mode&&b.broken)s+='　│　破防 '+b.broken+'F';
- if(!G.mode&&G.drill==='defend')s='每轮自动复位　·　挨打按 '+keyName(bind[0][6])+' 替身　·　来招前按 '+keyName(bind[0][3])+' 精准格挡，再按 '+keyName(bind[0][4])+' 防反';
+ if(!G.mode&&G.drill==='defend')s='每轮自动复位　·　挨打按 '+keyName(bind[0][15])+' 替身　·　来招前按 '+keyName(bind[0][3])+' 精准格挡，再按 '+keyName(bind[0][4])+' 防反';
  if(G.drill==='corner')s='墙边　·　'+arts[a.kind][4]+'　│　'+keyName(bind[0][8])+' 命中再按一次　·　'+keyName(bind[0][3])+' ＋ '+keyName(bind[0][7])+' 抓投';
  if(a.phase2)s='再按 '+keyName(bind[0][8])+'　'+arts[a.kind][0][6]+'　·　'+arts[a.kind][2];
  if(a.pursue&&b.stun)s='撞墙追击　·　再按 '+keyName(bind[0][4])+'　'+arts[a.kind][4];

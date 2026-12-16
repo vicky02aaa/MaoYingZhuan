@@ -534,6 +534,18 @@
    "pass": true
   },
   {
+   "name": "extra skill",
+   "pass": true
+  },
+  {
+   "name": "visible clocks",
+   "pass": true
+  },
+  {
+   "name": "wall jump",
+   "pass": true
+  },
+  {
    "name": "second keyboard",
    "pass": true
   },
