@@ -1,0 +1,300 @@
+'use strict';
+const cap=(v,l,h)=>Math.max(l,Math.min(h,v)), names=['夜无痕','白藏锋'];
+// 前摇、有效、收招、伤害、受击硬直、距离、招式名。以 60 Hz 为准。
+const moves={
+ j1:[4,3,9,36,15,46,'探爪'],j2:[4,3,10,42,18,53,'翻掌'],j3:[4,3,10,38,17,58,'扫月'],
+ j4:[5,4,11,47,20,57,'腾膝'],j5:[7,4,16,82,27,68,'破风'],
+ breach:[9,4,15,48,19,46,'裂门靠'],
+ rush:[4,4,11,41,16,68,'逐影'],wheel:[4,3,2,30,16,56,'回环踢'],heel:[2,4,15,52,23,64,'回环踢·落'],
+ dive:[4,6,10,56,22,52,'坠星'],
+ lift:[6,4,13,55,32,54,'挑空'],air:[3,4,9,40,21,53,'空击'],low:[6,4,13,52,24,50,'扫堂'],
+ shot:[9,1,17,45,14,0,'远招'],pierce:[9,5,22,108,24,68,'穿灯'],snow:[12,5,20,115,26,91,'听雪'],
+ rise:[7,9,21,92,29,55,'掠月'],fan:[9,7,19,94,27,69,'挑帘'],back:[3,5,12,52,16,43,'归影'],
+ counter:[0,15,22,0,0,0,'藏锋'],moon:[14,6,32,220,35,134,'月缺'],storm:[14,6,32,220,35,175,'雪满庭']
+};
+const pads=[[53,168,254],[264,376,198],[472,587,254]], specials=['pierce','snow','rise','fan','back','counter'];
+// 末速接近奔跑速度。连续冲刺共用闪避保护的冷却。
+const stride=[11,11,11,11,11,10.5,10,9.5,9,8,6,5];
+const links=['j1','j2','j3','j4','heel','rush'];
+const follow={j1:'j2',rush:'j2',j2:'j3',j3:'j4',j4:'j5',heel:'j5'};
+const breakRange=52;
+function actor(i,kind,x){
+ return {i,kind,x,y:310,d:i?-1:1,life:1000,qi:0,guard:100,vx:0,vy:0,ground:true,jumps:0,airDash:false,walk:0,
+ a:'',f:0,hit:false,cancel:0,stun:0,block:0,hold:false,parry:0,lock:0,regen:0,inv:0,cd:0,dash:0,dc:0,dd:1,slip:0,dodgeCD:0,dodge:false,
+ retry:false,landing:0,guardAge:0,runFrame:0,prevMove:'',prevF:0,closeFrames:0,broken:0,chain:0,damage:0,lifts:0,combo:0,sum:0,show:0,skip:-1,down:0,tech:0,buf:[],keys:{},trail:[],flash:0,wasHit:0,evaded:false,wall:0}
+}
+class Arena{
+ constructor(mode=0,kinds=[0,1],flat=false){
+ this.mode=mode;this.kinds=kinds;this.flat=flat;this.wins=[0,0];this.round=1;this.dummy=0;this.seed=19;this.reset();
+ }
+ reset(){
+ this.p=this.kinds.map((k,i)=>actor(i,k,i?416:224));this.t=0;this.left=5400;this.freeze=0;this.seed=19;this.shots=[];this.effects=[];this.shake=0;this.end=null;this.intro=this.mode?55:0;this.ai={};this.plan=0;this.feed=[];this.aiHold=0;
+ }
+ next(){if(this.end.match){this.round=1;this.wins=[0,0]}else this.round++;this.reset()}
+ rand(){this.seed=(this.seed*1664525+1013904223)>>>0;return this.seed/4294967296}
+ fx(type,x,y,d,color,txt='',n=20){this.effects.push({type,x,y,d,color,txt,n,max:n});if(this.sound)this.sound(type)}
+ input(i,key,held={}){
+ let p=this.p[i];if(this.end||this.intro)return;
+ if(!i)this.feed=[...this.feed.slice(-6),{key,dir:held.u?'↑':held.s?'↓':held.l?'←':held.r?'→':'',t:this.t}];
+ // 同帧冲刺与普攻按组合技处理，避免按键到达顺序改变结果。
+ const cmd={key,side:!!(held.r||held.l),u:!!held.u,s:!!held.s,x:+!!held.r- +!!held.l,ttl:10,frame:this.t};
+ const prev=p.buf.at(-1);
+ if(key==='lDash'&&prev?.key==='j'&&prev.frame===this.t)p.buf.splice(-1,0,cmd);
+ else p.buf.push(cmd);
+ // 匹配快速连按的节奏，已排队的纯普攻在前一击确认后再计时。
+ if(key==='j'&&!cmd.u&&!cmd.s&&!cmd.side)cmd.ttl+=Math.min(6,Math.max(0,p.buf.filter(b=>b.key==='j').length-1)*3);
+ if(p.buf.length>5)p.buf.shift()
+ }
+ think(){
+ const [a,b]=this.p,dx=a.x-b.x,d=Math.abs(dx),dy=a.y-b.y;
+ if(!this.mode)return {s:this.dummy===1};
+ if(this.mode===2)return {};
+ if(--this.plan<=0){
+ this.plan=7+Math.floor(this.rand()*9);this.ai={};let k=this.ai,r=this.rand();
+ const press=key=>this.input(1,key,k);
+ if(a.hold&&b.ground&&!b.a&&d<breakRange&&r<.55){k[dx>0?'r':'l']=true;press('j')}
+ else if(b.stun){if(r<.4)press('k')}
+ else if(b.a&&b.hit&&b.cancel){if(b.a==='lift')press('k');else if(b.a==='air')press('i');else press('j')}
+ else if(a.a&&d<80&&r<.42){k.s=true}
+ else if(d>48){
+ k[dx>0?'r':'l']=true;
+ if(dy < -40&&b.ground)press('k');
+ else if(r<.26&&Math.abs(dy)<65)press('uShot');else if(r>.86&&d>95)press('lDash')
+ }else if(dy>46&&b.ground&&b.y<310){k.s=true;press('k')}
+ else if(b.qi===100)press('o');
+ else if(r<.2){k.s=true}
+ else if(r<.43&&!b.cd)press('i')
+ else {if(r>.78)k.u=true;press('j')}
+ }
+ return this.ai
+ }
+ start(p,a){
+ Object.assign(p,{prevMove:p.a,prevF:p.f,a,f:0,hit:false,cancel:0,inv:0,hold:false,parry:0,walk:0,dash:0,slip:0});
+ if(specials.includes(a))p.cd=240;
+ p.retry=false;if(a==='moon'||a==='storm')p.qi=0
+ }
+ action(p,b){
+ const k=b.key,a=p.a;
+ if(p.block||p.stun||p.down)return false;
+ const o=this.p[1-p.i],dx=o.x-p.x,dist=Math.abs(dx),inDash=p.dash>0;
+ const basic=links.includes(a);
+ if(a&&!(p.cancel&&(
+    (basic&&['j','i','uShot'].includes(k))||
+    (a==='breach'&&k==='j'&&p.f>=moves.breach[0]+5)||
+    (k==='k'&&a==='lift')||
+    (a==='air'&&['j','i'].includes(k))||
+    (k==='lDash'&&(basic||a==='air')&&!p.evaded))))return false;
+ if((k==='i'&&p.cd)||(k==='o'&&p.qi<100))return true;
+ if(inDash){
+   const elapsed=stride.length-p.dash;
+   // 提早按攻会先滑到有效距离，再出手。冲过对手后按攻则回身。
+   if(k==='lDash'||elapsed<2)return false;
+   if(k==='j'&&dx*p.dd>0&&elapsed<9&&dist>(p.ground&&!b.u&&!b.s?93:64))return false;
+   if(k!=='k'&&dist>1)p.d=Math.sign(dx)
+ }
+ if(k==='k'){
+ if(b.s&&p.ground){
+ if(p.y<310){p.skip=pads.findIndex(q=>q[2]===p.y&&q[0]<=p.x&&p.x<=q[1]);p.ground=false;p.y+=2;p.vy=1}
+ return true
+ }
+ let wall=!p.ground&&(p.x<=16||p.x>=624)?p.x<320?1:-1:0;
+ if(wall&&p.wall!==wall){p.vx=wall*5;p.wall=wall;p.vy=-9.5}
+ else {if(p.jumps>=2)return false;p.vy=p.jumps?-8.52:-9.55;p.jumps++}
+ if(inDash){p.vx=p.dd*3.8;p.dash=0;p.inv=0}
+ p.ground=false;p.a='';p.cancel=0;p.hold=false;p.slip=0;this.fx('dust',p.x,p.y,p.d,p.kind,'',12);return true
+ }
+ if(k==='lDash'){
+ if(p.dc||(!p.ground&&p.airDash))return false;
+ if(!p.ground)p.airDash=true;
+ if(a)p.evaded=true;
+ p.a='';p.cancel=0;p.dash=stride.length;p.dd=b.x||p.d;p.dc=stride.length;
+ p.dodge=!p.dodgeCD;if(p.dodge)p.dodgeCD=30;
+ p.inv=0;p.hold=false;p.slip=0;p.vx=0;
+ this.fx('dash',p.x,p.y,p.dd,p.kind,'',13);return true
+ }
+ if(k==='j'){
+   let next;
+   if(a==='air')next='dive';
+   else if(!p.ground)next='air';
+   else if(b.u||b.s)next=b.u?'lift':'low';
+   else if(inDash||p.slip)next='rush';
+   // 只有起手可出裂门靠。朝向取自对手方位，左右输入均可。
+   else if(!a&&b.side&&p.closeFrames&&dist<=64){
+     p.d=Math.sign(dx)||p.d;next='breach'
+   }
+   else if(a==='j2'&&b.x===p.d)next='wheel';
+   else next=follow[a]||'j1';
+   this.start(p,next);return true
+ }
+ if(k==='uShot'){this.start(p,'shot');return true}
+ if(k==='i'){this.start(p,b.u?p.kind?'fan':'rise':b.s?p.kind?'counter':'back':p.kind?'snow':'pierce');return true}
+ if(k==='o'){this.start(p,p.kind?'storm':'moon');return true}
+ return false
+ }
+ step(p,o,k){
+ const x=+!!k.r- +!!k.l,wasGround=p.ground;
+ // 长按仅补发一次。松手、主动切换招式或已完成一串普攻就取消等待。
+ if(!k.j)p.retry=false;
+ else if(p.stun||p.down||p.block)p.retry=true;
+ if(p.landing)p.landing--;
+ for(const f of ['stun','broken','block','slip','dodgeCD','dc','cd','lock','inv','regen','show','flash','tech','down','wasHit'])if(p[f])p[f]--;
+ if(p.a&&p.f>=moves[p.a].slice(0,3).reduce((a,b)=>a+b)){
+   if(k.j&&p.a==='j1'&&!p.hit)p.retry=true;
+   if(p.a==='wheel')this.start(p,'heel');
+   else {p.a='';p.cancel=0}
+ }
+ if(!p.stun&&!p.down&&!p.a&&!p.dash&&!p.block&&!p.hold&&Math.abs(o.x-p.x)>1)p.d=Math.sign(o.x-p.x);
+ if(!p.broken&&p.guard===0&&!p.block)p.guard=50;
+ if(!p.stun&&!p.down){p.chain=p.damage=p.lifts=0;o.evaded=false}
+ if(p.hold&&!k.s){p.lock=12;p.hold=false;p.parry=0}
+ if(p.down&&p.down>=14&&p.buf.some(b=>b.key==='k')){
+ p.down=0;p.stun=0;p.inv=18;p.buf=[];this.fx('notice',p.x,p.y-62,p.d,p.kind,'受身')
+ }else if(p.down===1){p.inv=19}
+ // 同帧先按普攻再按方向也识别，保留更早输入的方向快照。
+ for(const cmd of p.buf)if(cmd.key==='j'&&cmd.frame===this.t-1&&!cmd.side&&(k.l||k.r)){
+   cmd.side=true;cmd.x=x
+ }
+ for(let m=0;m<p.buf.length;m++)if(this.action(p,p.buf[m])){p.buf.splice(m,1);break}
+ if(p.retry&&k.j&&!k.s&&!p.a&&!p.dash&&!p.buf.length&&p.ground&&!p.stun&&!p.down&&!p.block&&
+    Math.abs(o.x-p.x)<=58&&Math.abs(o.y-p.y)<49&&!o.down&&!o.inv)
+   this.action(p,{key:'j',x:0,u:k.u,s:false});
+ // 长按只在可衔接的招式命中时续段，手动输入和方向派生优先。
+ if(k.j&&!p.buf.length&&(links.includes(p.a)||p.a==='breach')&&p.cancel===6)
+   this.action(p,{key:'j',x,u:k.u,s:k.s});
+ p.buf=p.buf.filter(b=>--b.ttl>0);
+ const free=!p.stun&&!p.down&&!p.dash&&!p.a&&!p.block;
+ if(free&&k.s&&p.ground){if(!p.hold&&!p.lock)p.parry=4;else if(p.parry)p.parry--;p.hold=true}
+ else if(!p.block){p.hold=false;p.parry=0}
+ if(p.hold)p.regen=45;else if(!p.regen)p.guard=Math.min(100,p.guard+1);
+ p.guardAge=p.hold||p.block?p.guardAge+1:0;
+ p.walk=free&&!p.hold?x:0;
+ p.runFrame=p.walk?(p.runFrame+1)%16:0;
+ let speed=p.walk*(p.ground?4.55:3.95);
+ if(p.cancel)p.cancel--;
+ if(p.dash){
+   const n=stride.length-p.dash;
+   speed=p.dd*stride[n];
+   if(!p.ground)p.vy=-.56;
+   if(p.dodge&&n>=2&&n<=5)p.inv=1;
+   if(!--p.dash)p.slip=4
+ }
+ if(p.a){
+ let a=p.a,m=moves[a];p.f++;
+ let f=p.f-m[0];
+ if(a==='rush'&&f<=m[1]){
+   speed=p.d*Math.min(f<=1?8:4,Math.max(0,(o.x-p.x)*p.d-27))
+ }
+ if(a==='breach'&&f>=-2&&f<=2)speed=p.d*Math.min(4.8,Math.max(0,(o.x-p.x)*p.d-35));
+ if(a==='wheel'||a==='heel')speed=p.d*(f<=m[1]?1.85:0);
+ if(a==='dive'&&f>=0&&f<=m[1]&&!p.ground){p.vy=6.5;speed=p.d*2.4}
+ if(f===1){if(a==='shot'){
+   // 出手时锁定直线，之后可跳开。投射物只在碰撞或飞出擂台时消失。
+   const v=p.kind?9.1:9.6,x0=p.x+20*p.d,y0=p.y-30;
+   const vy=cap((o.y-p.y)*v/Math.max(40,Math.abs(o.x-x0)),-4.8,4.8);
+   this.shots.push({owner:p,x:x0,y:y0,v:p.d*v,vy,age:0})
+ }
+ if(a==='rise'||a==='fan'){p.vy=-6;p.ground=false;p.jumps=1}
+ if(this.sound)this.sound(({j1:'claw',j2:'turn',j3:'sweep',j4:'knee',j5:'finish',breach:'crush',wheel:'turn',heel:'finish',dive:'finish',rush:'finish',shot:'wave'})[a]||'swish')}
+ if(f>0&&f<=m[1]){
+ if(a==='pierce'||a==='moon')speed=17*p.d;
+ if(a==='back')speed=-10*p.d;
+ if(['j1','j2','lift','j3','j4','j5'].includes(a))
+    speed=({j2:2.9,j3:2.5,j4:3.5,j5:4}[a]||2.2)*p.d;
+ if(a==='rise')speed=p.d*2.2
+ }
+ }
+ // 普攻随目标跟进，给前伸的手脚留出空间，避免两人重叠。
+ if(['j1','j2','j3','j4','j5','wheel','heel','rush'].includes(p.a)&&speed*p.d>0)
+   speed=p.d*Math.min(Math.abs(speed),Math.max(0,(o.x-p.x)*p.d-40));
+ if(p.dash||p.a==='moon'||p.a==='pierce'||p.a==='rush'&&p.f<8){p.trail.unshift({x:p.x,y:p.y,t:6,d:p.d,dash:p.dash,a:p.a,f:p.f})}
+ p.trail=p.trail.filter(t=>--t.t>0);
+ const old=p.y;
+ p.x=cap(p.x+speed+p.vx,14,626);p.vx*=.76;
+ p.vy+=.56;p.y+=p.vy;p.ground=false;
+ const land=y=>{p.y=y;p.ground=true;p.vy=0;p.jumps=0;p.airDash=false;p.wall=0;p.skip=-1};
+ if(!this.flat)pads.forEach(([l,r,h],i)=>{if(p.skip!==i&&p.x>=l&&p.x<=r&&old<=h&&p.y>=h)land(h)});
+ if(p.y>=310)land(310);if(p.y<59){p.y=59;p.vy=0}
+ if(p.y<150&&p.vy<0&&p.y<110)p.vy=Math.max(p.vy,-3);
+ if(!p.ground&&p.jumps===0)p.jumps=1;
+ if(!wasGround&&p.ground){p.landing=5;if(!p.fall)this.fx('dust',p.x,p.y,p.d,p.kind,'',9)}
+ if(p.ground&&p.fall){p.fall=false;p.inv=0;p.down=18;p.stun=0;
+ if(p.buf.some(b=>b.key==='k'&&b.ttl>=6)){p.buf=[];p.down=0;p.inv=18;this.fx('notice',p.x,p.y-62,p.d,p.kind,'受身')}}
+ }
+ box(p){
+ if(!p.a)return null;
+ let m=moves[p.a],a=p.a;if(p.f<=m[0]||p.f>m[0]+m[1]||!m[5])return null;
+ let h=['lift','rise','fan'].includes(a)?82:a==='low'?21:a==='storm'?89:55;
+ return [p.x+(p.d>0?-8:-m[5]),p.y-h,m[5]+8,h+(a==='dive'?32:a==='air'?17:0)]
+ }
+ hurt(p){return [p.x-12,p.y-51,24,51]}
+ contact(p,b){let [x,y,w,h]=this.hurt(p);return b&&b[0]<=x+w&&b[0]+b[2]>=x&&b[1]<=y+h&&b[1]+b[3]>=y}
+ hit(p,o,a,dir,def){
+ const m=moves[a],heavy=m[3]>=55,fx=()=>{this.freeze=Math.max(this.freeze,m[3]>=100?6:heavy?4:2)};
+ if(def==='counter'){this.start(o,'snow');o.f=10;this.fx('parry',o.x,o.y-30,o.d,o.kind,'藏锋');fx();return}
+ // 正面防御或精准格挡均可被裂门靠击破。门派反击和无敌仍然有效。
+ if(a==='breach'&&(def==='parry'||def==='guard')){
+   Object.assign(o,{hold:false,block:0,parry:0,guard:0,regen:48,broken:34,stun:34,
+     buf:[],lock:34,wasHit:12,vx:dir*1.15,flash:3});
+   p.cancel=10;p.qi=Math.min(100,p.qi+8);
+   this.shake=5;this.freeze=5;
+   this.fx('break',o.x-dir*10,o.y-29,dir,p.kind,'破防',31);
+   return
+ }
+ if(def==='parry'){o.qi=Math.min(100,o.qi+15);o.parry=0;p.a='';p.stun=12;p.dash=p.slip=p.cancel=0;p.buf=[];this.fx('parry',o.x,o.y-30,o.d,o.kind,'精准格挡');fx();return}
+ if(def==='guard'){
+ o.guard-=heavy?25:10;o.block=8;o.parry=0;o.vx=dir*1.8;
+ if(o.guard<=0){o.guard=50;o.block=0;o.hold=false;o.stun=36;this.fx('parry',o.x,o.y-28,o.d,o.kind,'破防')}
+ else this.fx('guard',o.x,o.y-28,o.d,o.kind,'格挡');
+ fx();return
+ }
+ if(a==='moon'||a==='storm')this.fx('ultimate',o.x,o.y-42,dir,p.kind,m[6],27)
+ let dam=Math.floor(m[3]*Math.max(.35,.9**o.chain));o.chain++;o.damage+=dam;
+ p.combo=o.chain;p.sum=o.damage;p.show=80;
+ if(a!=='shot'&&p.a===a)p.cancel=10;
+ if(!['moon','storm'].includes(a))p.qi=Math.min(100,p.qi+(specials.includes(a)?12:8));
+ Object.assign(o,{a:'',dash:0,slip:0,hold:false,block:0,stun:Math.max(o.broken,m[4]),life:Math.max(0,o.life-dam),flash:4,wasHit:10,cancel:0});
+ o.vx=dir*(a==='j5'?9:m[3]>90?7:a==='lift'||a==='heel'?1.45:.85);
+ if(a==='j4'){o.vy=-3.25;o.ground=false;o.vx=dir*1.55}
+ if(a==='j5'&&!o.ground)o.vy=2.4;
+ if(['lift','rise','fan'].includes(a)){o.lifts++;o.vy=-8.4;o.ground=false}
+ if(a==='air'){o.vy=-2;o.stun=Math.max(o.broken,24)}
+ if(a==='dive'){o.vy=o.ground?-2:7;o.ground=false;o.fall=true;o.vx=dir*3}
+ if(a==='low'){o.vy=-2.7;o.ground=false;o.fall=true}
+ if(o.lifts>=3||o.chain>=12){o.inv=60;o.vy=4;o.fall=true;o.stun=50}
+ this.shake=heavy?4:1.6;fx();this.fx(heavy?'heavy':'hit',o.x-dir*8,o.y-31,dir,p.kind,'−'+dam,23)
+ }
+ tick(keys=[{},{}]){
+ if(this.end)return;
+ this.t++;this.effects=this.effects.filter(e=>--e.n>0);this.shake*=.78;
+ if(this.intro){this.intro--;return}
+ if(this.freeze){this.freeze--;return}
+ let [l,r]=this.p,other=p=>p===l?r:l;
+ // 双方按同一帧开始的位置判断贴身，避免后更新的一方提前看到对手跳起。
+ // 后退起手允许短暂容错，超过实际攻击范围则失效。
+ const level=l.ground&&r.ground&&Math.abs(l.y-r.y)<=18;
+ for(const p of this.p)p.closeFrames=!level?0:Math.abs(l.x-r.x)<=breakRange?5:Math.max(0,p.closeFrames-1);
+ const ai=this.think();this.step(l,r,keys[0]);this.step(r,l,this.mode===2||(!this.mode&&this.dummy===2)?keys[1]:ai);
+ if(Math.abs(l.x-r.x)<25&&Math.abs(l.y-r.y)<44&&!this.p.some(p=>p.dash||p.a==='pierce'||p.a==='moon')){
+ const d=Math.sign(r.x-l.x)||1,mid=(r.x+l.x)/2;
+ l.x=cap(mid-d*12.5,14,626);r.x=cap(mid+d*12.5,14,626)
+ }
+ let hits=[];
+ const add=(p,a,d)=>{
+ let o=other(p);if(o.inv||o.down)return false;
+ let front=o.d===-d,def=front&&o.a==='counter'&&o.f<=15?'counter':front&&(o.hold||o.block)?o.parry?'parry':'guard':'';
+ hits.push([p,o,a,d,def]);return true
+ };
+ for(let p of this.p)if(!p.hit&&this.contact(other(p),this.box(p)))p.hit=add(p,p.a,p.d);
+ this.shots=this.shots.filter(s=>{
+ s.x+=s.v;s.y+=s.vy;s.age++;
+ return s.y>=0&&s.y<311&&s.x>=0&&s.x<=640&&!(this.contact(other(s.owner),[s.x-8,s.y-5,16,10])&&add(s.owner,'shot',Math.sign(s.v)))
+ });
+ for(let h of hits)this.hit(...h);
+ if(this.mode){
+ if(--this.left<=0||!l.life||!r.life){
+ const win=l.life===r.life?-1:l.life>r.life?0:1;if(win>=0)this.wins[win]++;
+ this.end={win,match:this.wins.includes(2)}
+ }
+ }else for(let p of this.p)if(!p.life&&!p.stun&&!p.down){p.life=1000;p.inv=18}
+ }
+}
