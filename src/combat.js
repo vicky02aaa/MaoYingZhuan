@@ -10,7 +10,7 @@ const moves={
  lift:[6,4,13,55,32,54,'挑空'],air:[3,4,9,40,21,53,'空击'],low:[6,4,13,52,24,50,'扫堂'],
  shot:[9,1,17,30,14,0,'远招'],pierce:[9,5,22,108,24,68,'穿灯'],snow:[12,5,20,115,26,91,'听雪'],
  rise:[7,9,21,92,29,55,'掠月'],fan:[9,7,19,94,27,69,'挑帘'],back:[3,5,12,52,16,43,'归影'],
- counter:[0,15,22,0,0,0,'藏锋'],moon:[14,6,32,220,35,134,'月缺'],storm:[14,6,32,220,35,175,'雪满庭']
+ counter:[0,15,22,0,0,0,'藏锋'],moon:[16,9,29,390,68,410,'月缺'],storm:[18,12,29,370,78,310,'雪满庭']
 };
 // 四套独立节奏。每段依次为准备帧、有效帧、收势帧、伤害、硬直、触及距离、名称。
 const styles=[
@@ -82,6 +82,14 @@ function combatMove(k,a,boost){
    m[3]=Math.round(m[3]*1.15);m[5]=Math.round(m[5]*1.15)
  }
  boostedMoves.set(key,m);return m
+}
+const finishers=['moon','storm','blaze','thunder'];
+// 预警、攻击判定和场景特效共用同一范围。
+function field(p,o){
+ const id=finishers.indexOf(p.a),r=moves[p.a][5],h=[120,166,148,260][id],below=[36,62,36,78][id];
+ if(id===3&&o.mark)return [o.x-52,0,104,320];
+ const rear=[24,r,r,36][id];
+ return [p.x-(p.d===1?rear:r),p.y-h,r+rear,h+below]
 }
 const links=['j1','j2','j3','j4','heel','rush'];
 const follow={j1:'j2',rush:'j2',j2:'j3',j3:'j4',j4:'j5',heel:'j5'};
@@ -158,7 +166,8 @@ class Arena{
  return this.ai
  }
  start(p,a){
- Object.assign(p,{reply:0,prevBoost:p.boost,boost:!!p.awake,prevMove:p.a,prevF:p.f,a,f:0,hit:false,cancel:0,inv:0,hold:false,parry:0,walk:0,dash:0,slip:0});
+ Object.assign(p,{skyAt:undefined,skyAim:undefined,skyBox:null,reply:0,prevBoost:p.boost,boost:!!p.awake,prevMove:p.a,prevF:p.f,a,f:0,hit:false,cancel:0,inv:0,hold:false,parry:0,walk:0,dash:0,slip:0});
+ if(finishers.includes(a)&&this.sound)this.sound('seal'+p.kind);
  if(specials.includes(a)){p.cd=240;p.phase2=p.phase3=0;p.earned=false}
  if(a.startsWith('scroll')){
    p.extraCD=scrolls[p.scroll][2]*60;p.extraEarned=false;
@@ -360,7 +369,9 @@ class Arena{
  if(airborne.includes(a)&&!p.ground) speed=p.d*Math.min(3,Math.max(0,(o.x-p.x)*p.d-34));
  if(a==='dive'&&f>=0&&!p.ground){p.vy=12;speed=p.d*2.4}
  if(a==='dive'&&!p.ground&&f===m[1]&&!p.hit)p.f--;
- if(f===1){if(a==='shot'){
+ if(f===1){
+ if(finishers.includes(a)){p.skyAt=this.t;p.skyBox=field(p,o);p.skyAim=cap(o.x,p.skyBox[0],p.skyBox[0]+p.skyBox[2])}
+ if(a==='shot'){
    // 出手时锁定直线，之后可跳开。投射物只在碰撞或飞出擂台时消失。
    const v=[12.8,8.9,9.1,10.2][p.kind],x0=p.x+20*p.d,y0=p.y-30;
    const vy=cap((o.y-p.y)*v/Math.max(40,Math.abs(o.x-x0)),-4.8,4.8);
@@ -369,7 +380,7 @@ class Arena{
  if(a==='rise'||a==='fan'){p.vy=-6;p.ground=false;p.jumps=1}
  if(this.sound)this.sound(({j1:'claw',j2:'turn',j3:'sweep',j4:'knee',j5:'finish',breach:'crush',wheel:'turn',heel:'finish',dive:'finish',rush:'finish',shot:'wave'})[a]||'swish')}
  if(f>0&&f<=m[1]){
- if(a==='pierce'||a==='moon')speed=17*p.d;
+ if(a==='pierce')speed=17*p.d;
  if(a==='back')speed=-10*p.d;
  if(['j1','j2','lift','j3','j4','j5'].includes(a))
     speed=(styles[p.kind].stride[+a[1]-1]||2.2)*p.d;
@@ -409,6 +420,7 @@ class Arena{
    const o=this.p[1-p.i];
    if(!p.ground||!o.ground||o.stun||o.dash||Math.abs(o.y-p.y)>12)return null
  }
+ if(finishers.includes(a))return p.skyBox||field(p,this.p[1-p.i]);
  if(a==='scroll0'||a==='scroll3')return [p.x-m[5],p.y-64,m[5]*2,75];
  if(a==='scroll2')return [p.x+(p.d<0?-m[5]:-6),p.y-91,m[5]+6,98];
  if(a==='extra'&&p.kind!==1)return [p.x-m[5],p.y-80,m[5]*2,104];
@@ -439,8 +451,12 @@ class Arena{
  else this.fx('guard',o.x,o.y-28,o.d,o.kind,'格挡');
  fx();return
  }
- if(a==='moon'||a==='storm')this.fx('ultimate',o.x,o.y-42,dir,p.kind,m[6],27)
- let dam=Math.floor(m[3]*Math.max(.35,.9**o.chain));o.chain++;o.damage+=dam;
+ const fin=finishers.indexOf(a);
+ if(fin>=0){
+   this.fx('ultimate',o.x,o.y-30,dir,fin,m[6],48);
+   this.freeze=Math.max(this.freeze,12)
+ }
+ let dam=Math.floor(m[3]*Math.max(fin>=0 ? .75 : .35,.9**o.chain));o.chain++;o.damage+=dam;
  p.combo=o.chain;p.sum=o.damage;p.show=80;
  if(a!=='shot'&&p.a===a)p.cancel=10;
  // 两个技能独立记账。二段沿用门派技的标志，满豆命中也消耗本次回豆资格。
@@ -453,6 +469,9 @@ class Arena{
  if(!o.awake)o.power=Math.min(100,o.power+Math.ceil(dam*.10));
  Object.assign(o,{phase3:0,pursue:0,pin:0,rebound:0,toss:0,phase2:0,reply:0,a:'',dash:0,slip:0,hold:false,block:0,stun:Math.max(o.broken,m[4]),life:Math.max(0,o.life-dam),flash:4,wasHit:10,cancel:0});
  o.vx=dir*(a==='j5'?9:m[3]>90?7:a==='lift'||a==='heel'?1.45:.85);
+ if(fin>=0){
+   o.fall=false;o.block=0;o.vx=dir*[9,.4,13,2][fin];o.vy=[-4,-1,-7,-3][fin];o.ground=false
+ }
  if(a==='riposte'){
    if(p.kind===1)o.vx=-dir*4;
    if(p.kind===2){o.vx=dir*10;o.vy=-4;o.ground=false;o.fall=true}
@@ -498,7 +517,7 @@ class Arena{
  }
  if(!o.bounced&&(a==='j5'||a==='second'&&p.kind<3&&p.kind!==1))o.rebound=p.kind+1;
  if(o.lifts>=3||o.chain>=12){o.inv=60;o.vy=4;o.fall=true;o.stun=50}
- this.shake=heavy?4:1.6;fx();this.fx(heavy?'heavy':'hit',o.x-dir*8,o.y-31,dir,p.kind,'−'+dam,23)
+ this.shake=fin>=0?8:heavy?4:1.6;fx();this.fx(heavy?'heavy':'hit',o.x-dir*8,o.y-31,dir,p.kind,'−'+dam,23)
  }
  tick(keys=[{},{}]){
  if(this.end)return;
@@ -543,6 +562,7 @@ class Arena{
  let hits=[];
  const add=(p,a,d,source=p.kind)=>{
  let o=other(p);if(o.inv||o.down)return false;
+ if(finishers.includes(a))d=Math.sign(o.x-p.x)||d;
  let front=o.d===-d,def=front&&o.a==='counter'&&o.f<=15?'counter':front&&(o.hold||o.block)?o.parry?'parry':'guard':'';
  if(a==='grab')def='';hits.push([p,o,a,d,def,source]);return true
  };

@@ -500,22 +500,12 @@ function cat(p,t,ghost=false,alt=false){
      let w=i*12,y=a==='quake'?-10:a==='steam'?-15-i*9:-29;
      poly(i%2?'#ffe187':'#fc702a',w,y,w+18,y-12,w+9,y,w+15,y+4,w,y+5)
    }
- }else if(a==='duo'||a==='thunder'||a==='blaze'){
+ }else if(finishers.includes(a)){burstRing(16,-30,18+phase*2,.8,false)
+ }else if(a==='duo'){
    const r=a==='duo'?bonds[p.bond][3]:size;
    for(let i=0;i<3;i++){
      c.strokeStyle=i===1?'#fff6cb':i&&a==='duo'?scar[p.bench.kind]:red;
      c.lineWidth=2;c.beginPath();c.ellipse(a==='duo'&&['01','03','12'].includes(p.bond)?r*.45:0,-29,r*(a==='duo'&&['01','03','12'].includes(p.bond)?.48:.88),14+i*10,.13*(i-1),0,rad);c.stroke()
-   }
- }else if(a==='moon'||a==='storm'){
-   const snow=a==='storm';
-   for(let j=0;j<(snow?3:2);j++){
-     const x=18+j*22+phase*3,y=-35+j*2;
-     c.strokeStyle=j===0?'#fff6cf':snow?'#86eaff':'#ff7247';c.lineWidth=j===0?4:2;
-     c.beginPath();c.ellipse(x,y,Math.max(25,size-x-4),24+j*8,-.13,-1.8,1.95);c.stroke()
-   }
-   for(let i=0;i<19;i++){
-     const x=30+(i*27+phase*7)%(size-31),y=-36+Math.sin(i*13+phase*.21)*32;
-     line(x-4,y,x+3,y,trim);if(snow)line(x,y-3,x,y+3,'#ffffff')
    }
  }else if(a==='breach'){
    burstRing(29,-32,12+phase*1.8,.95-phase*.08,false);
@@ -566,6 +556,134 @@ function cat(p,t,ghost=false,alt=false){
 function glyph(str,x,y,col,sz=10){
  c.font='bold '+sz+'px "Microsoft YaHei",sans-serif';c.textAlign='center';c.lineWidth=2;c.strokeStyle='#101621';c.strokeText(str,x,y);c.fillStyle=col;c.fillText(str,x,y)
 }
+// 奥义场景在角色层后绘制，镜头停顿期间粒子仍按战斗时钟推进。
+const skyColors=['#ff5341','#70ecff','#ff811f','#ac85ff'];
+function skyStroke(points,color,w=1){
+ c.beginPath();c.strokeStyle=color;c.lineWidth=w;c.moveTo(points[0],points[1]);
+ for(let i=2;i<points.length;i+=2)c.lineTo(points[i],points[i+1]);c.stroke()
+}
+function skyRing(x,y,r,h,col,w=1,angle=0){
+ c.beginPath();c.ellipse(x,y,r,h,angle,0,rad);c.strokeStyle=col;c.lineWidth=w;c.stroke()
+}
+function skySeal(x,y,r,rot,col,n){
+ c.save();c.translate(x,y);c.rotate(rot);
+ skyRing(0,0,r,r,col,1.5);skyRing(0,0,r*.84,r*.84,col+'92');
+ for(let j=0;j<n;j++){
+   c.rotate(rad/n);
+   poly(col+'9c',-3,-r*.64,0,-r*1.16,3,-r*.64,0,-r*.28);
+   skyStroke([-r*.26,-r*.48,0,-r*.78,r*.26,-r*.48],col,1);
+   rect(-1,-r*.93,3,3,'#fff7d5')
+ }
+ c.restore()
+}
+function skyBolt(x,y,t,seed,w){
+ const pts=[x+32*Math.sin(seed),45];
+ for(let j=1;j<14;j++){
+   let u=j/14,z=x+Math.sin(j*13.8+seed+Math.floor(t/3)*9)*24*(1-u*.7)+16*Math.cos(j*2+seed);
+   const v=45+(y-45)*u;
+   pts.push(z,v);
+   if(j%4===2)skyStroke([z,v,z+32,v-8,z+19,v+9,z+65,v+28],'#ccb1ff',1.6)
+ }
+ pts.push(x,y);
+ skyStroke(pts,'#7844ff50',w*6);skyStroke(pts,'#a573ffac',w*2.6);skyStroke(pts,'#faf5ff',w)
+}
+function drawHeavens(p,o,t){
+ const k=finishers.indexOf(p.a),m=moves[p.a],col=skyColors[k],f=p.f-m[0],u=Math.min(1,p.f/m[0]);
+ const [left,top,w,h]=p.skyBox||field(p,o),right=left+w,y=p.y,x=p.x;
+ const age=p.skyAt===undefined?0:t-p.skyAt;
+ const gain=f<=0?u:cap(1-(f-m[1]-6)/22,0,1);
+ const mid=(left+right)/2,aim=p.skyAim??cap(o.x,left,right);
+ c.save();c.globalAlpha=gain;
+ if(display.effects){
+   if(display.flash)rect(-10,0,660,370,['#1b030bd6','#021a34ce','#220709da','#0d0627de'][k]);
+   const cx=cap(mid,100,540),cy=178;
+   glow(cx,cy,142,col+'77');
+   if(k===0){
+     dot(cx,cy,69,'#ff6636');dot(cx-12,cy-7,66,'#290e23');
+     skyRing(cx,cy,76,76,'#ffbf79',1.3);
+     for(let j=0;j<12;j++)rect(cx-75,cy+18+j*4,150,2,'#220f24a5')
+   }else if(k===1){
+     skySeal(cx,cy,88+u*10,-t*.008,col,6);
+     skySeal(cx,cy,49,t*.017,'#e4ffff',6)
+   }else if(k===2){
+     // 火焰中升起的猫面图腾。
+     c.save();c.translate(cx,cy+18-12*u);c.scale(1.2,1.2);
+     for(let d of [-1,1]){
+       c.save();c.scale(d,1);
+       poly('#f65c25',0,-32,30,-25,71,-61,60,-7,78,16,54,14,59,30,0,60);
+       poly('#461326',0,-28,31,-20,64,-51,52,-6,69,9,50,10,51,25,0,56);
+       poly('#ffc348',8,14,20,-1,54,-8,34,12);
+       poly('#fffa99',10,12,28,0,43,-3,33,6);
+       skyStroke([7,31,17,38,44,22],'#ffbd51',3);c.restore()
+     }
+     poly('#ffce60',0,-22,6,-7,0,6,-6,-7);poly('#ff8638',-6,21,6,21,0,28);c.restore()
+   }else{
+     skySeal(aim,156,64,t*.016,col,8);
+     for(let j=0;j<3;j++)skyRing(aim,118+j*12,112-j*13,14,col+'ac',2,.08)
+   }
+   for(let j=0;j<46;j++){
+     let xx=left+(j*37.1%w),yy=y-((j*89+t*(k===1?-1:2)+90000)%215);
+     if(k===1){xx+=12*Math.sin(j+t*.03);rect(xx,yy,4,1,'#ecffff');rect(xx+1,yy-1,1,4,'#ecffff')}
+     else rect(xx,yy,2,3+j%6,col)
+   }
+ }
+ // 低特效模式保留攻击边界与蓄力信号。
+ rect(left,y-3,w,3,col);rect(left,y-2,w,1,'#fff9de');
+ for(let edge of [left,right])skyStroke([edge,y,edge,y-19,edge+5,y-24,edge,y-29,edge-5,y-24,edge,y-19],col,2)
+ if(f<=0){
+   skyRing(x,y-27,57-32*u,57-32*u,col,2);
+   for(let j=0;j<16;j++){
+     const a=rad*j/16+t*.07,r=84-53*u;
+     skyStroke([x+Math.cos(a)*r,y-27+Math.sin(a)*r,x+Math.cos(a)*(r-12),y-27+Math.sin(a)*(r-12)],col,2)
+   }
+ }else if(display.effects){
+   const v=Math.min(1,(age+3)/10);
+   glow(aim,y-28,99,col+'bf');
+   if(k===0){
+     c.save();c.translate(x,y);c.scale(p.d,1);
+     for(let j=0;j<5;j++){
+       let z=(age+j*4)%20,L=410,dy=(j-2)*17;
+       c.globalAlpha=gain*(1-z/26);
+       c.beginPath();c.moveTo(0,-18+dy*.3);c.quadraticCurveTo(233,-86+dy-z*2,L,-28+dy);
+       c.quadraticCurveTo(220,-44+dy-z*2,0,-18+dy*.3);c.fillStyle=j===2?'#fff3a1':'#ff4829b0';c.fill();
+       skyStroke([6,-28+dy*.2,L,-31+dy-z],'#ffefb6',1.6)
+     }
+     c.restore()
+   }else if(k===1){
+     for(let j=0;j<22;j++){
+       const xx=left+w*(j+.5)/22,h=(55+75*Math.abs(Math.sin(j*17)))*v,lean=15*Math.cos(j);
+       poly('#3fc8fc88',xx-16,y,xx+lean,y-h,xx+14,y);
+       poly('#dbffffd9',xx-13,y,xx+lean,y-h,xx-5,y-22);
+       skyStroke([xx-14,y,xx+lean,y-h,xx+12,y-7],'#95faff',1.2)
+     }
+     for(let j=0;j<4;j++)skyRing(x,y-28-j*15,w*.48,13+j*3,'#caffffbb',2,.07*Math.sin(t*.1+j))
+   }else if(k===2){
+     for(let j=0;j<24;j++){
+       const xx=left+(j+.5)*w/24,high=(58+74*Math.abs(Math.sin(j*11+age*.13)))*v;
+       for(let layer=0;layer<3;layer++){
+         let h=high*(1-layer*.32),r=23-layer*6,dir=Math.sign(xx-x);
+         poly(['#ec3027bb','#ff8c23dd','#fff7a8'][layer],xx-r,y,xx-6,y-h*.44,xx+dir*21,y-h,xx+dir*18,y-h*.32,xx+r,y)
+       }
+     }
+     skyRing(x,y-3,w*.5,18,'#ffdb7b',3)
+   }else{
+     if(w>110)for(let j=1;j<=4;j++)skyBolt(left+w*j/5,y,t,j*4,2);
+     skyBolt(aim,y,t,22,6);skyRing(aim,y-3,65,11,'#f3c6ff',3)
+   }
+ }
+ c.restore()
+}
+function skyBanner(p){
+ const k=finishers.indexOf(p.a),col=skyColors[k],m=moves[p.a],f=p.f-m[0];
+ if(f>m[1]+12)return;
+ const x=p.i?465:175;
+ c.save();c.translate(x,131);c.globalAlpha=Math.min(1,p.f/5,(m[1]+13-f)/8);
+ poly('#070e1bef',-108,-22,110,-22,89,-12,104,-9,84,18,-111,18,-94,6,-116,2);
+ skyStroke([-108,-22,110,-22,85,-18],col,1.5);skyStroke([-111,18,84,18,102,10],col,1);
+ skySeal(-76,-2,13,p.f*.06,col,6);
+ glyph('奥 义',-40,2,col,11);glyph(m[6],29,6,'#ffefd0',22);c.restore()
+}
+
 let cameraX=0,lastScene=null,lastTick=-1;
 function render(g,debug,shake){
  let t=g.t;c=C;c.imageSmoothingEnabled=false;c.save();
@@ -610,6 +728,7 @@ function render(g,debug,shake){
     if(p.awake)burstRing(p.x,p.y-27,37,.45,false)
   }
  }
+ for(const p of g.p)if(finishers.includes(p.a))drawHeavens(p,g.p[1-p.i],t);
  const order=g.p[0].a&&!g.p[1].a?[g.p[1],g.p[0]]:g.p;
  for(let p of order){
  let y=310;if(!g.flat)for(let [l,r,h] of pads)if(p.x>=l&&p.x<=r&&p.y<=h)y=h;
@@ -671,7 +790,18 @@ function render(g,debug,shake){
  }else if(e.type==='break'){
    if(display.effects&&f<.7)burstRing(x,y,16+f*45,1-f,true);
    glyph('破防',cap(x+e.d*17,25,615),y-34-f*18,'#ffdb78',16)
- }else if(e.type==='ultimate'){glyph(e.txt,320,144,'#ffeaa8',28)}
+ }else if(e.type==='ultimate'){
+   if(finishers.some(a=>moves[a][6]===e.txt)){
+     const col=skyColors[e.color],z=Math.sqrt(f);
+     for(let j=0;j<24;j++){
+       const a=j*2.4,r=18+z*(57+j%6*15),u=Math.cos(a),v=Math.sin(a);
+       skyStroke([x+u*r*.64,y+v*r*.64,x+u*r,y+v*r],j%3?col:'#fffbd2',2)
+     }
+     skyRing(x,y,12+z*84,12+z*84,col,2);
+     if(e.color===1)skySeal(x,y,23+z*36,f*1.4,'#fffaff',6);
+     if(e.color===0)for(let d of [-1,1])poly('#fff5cc',x-83,y-74*d,x+6,y-6,x+89,y+78*d,x-4,y+6)
+   }else glyph(e.txt,320,144,'#ffeaa8',28)
+ }
  else if(e.type==='dust'||e.type==='dash'){
  for(let j=0;j<7;j++)rect(x-e.d*j*6*f,y-j*2,6,2,'#fff4c6ac')
  }else{
@@ -690,5 +820,6 @@ function render(g,debug,shake){
  }
  c.restore()
  }
+ for(const p of g.p)if(finishers.includes(p.a))skyBanner(p);
  c.restore()
 }

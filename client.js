@@ -95,7 +95,10 @@ function sound(t){
  else if(t==='finish')tone(340,54,.16,.082,'sawtooth');
  else if(t==='hit'||t==='heavy'){if(t==='hit'){tone(245,70,.105,.21);tone(810,130,.05,.04,'square')}else{tone(158,29,.27,.38);tone(510,47,.1,.08,'square');tone(91,37,.2,.12)}}
  else if(t==='guard'||t==='parry'){if(t==='guard')tone(335,118,.14,.13);else{tone(1140,760,.31,.093);tone(1610,1500,.43,.07)}}
- else if(t==='ultimate')tone(320,55,.6,.24,'sawtooth');
+ else if(t.startsWith('seal')){
+  const f=[147,294,98,220][+t.at(-1)];tone(f*.5,f*3,.38,.13);tone(f*2,f*6,.32,.07,'sine')
+ }
+ else if(t==='ultimate'){tone(182,35,.68,.26,'triangle');tone(1080,95,.35,.055,'sawtooth');tone(72,29,.86,.18,'sine')}
  else tone(t==='dust'?175:560,63,.125,.048)
 }
 function clearInput(){mouseHeld.clear();held=[{},{}];for(let p of G.p){p.buf=[];p.retry=false}}
@@ -244,7 +247,7 @@ function routes(){
  ['逐影',l+' → 按住 '+j,'冲刺途中出招'],
  ['挑空追击',j+' → '+j+' → '+key(2)+' ＋ 按住 '+j,'挑飞后自动追打三击并下砸'],
  ['坠星','空中 '+key(3)+' ＋ '+j,'空中任一击命中后可提前下砸'],
- ['扫堂',key(3)+' ＋ '+j,'低扫击倒'],
+ [moves[finishers[G.p[0].kind]][6],key(9)+'　四豆',['前方月斩','双侧冰阵','双侧火浪','雷标全场追击'][G.p[0].kind]],
  [moveOf(G.p[0].kind,'shot')[6],key(7),styles[G.p[0].kind].tip]
  ];
  dialog('routes','连招表','<div class="routes">'+list.map(([name,keys,note])=>'<b>'+name+'</b><span>'+keys+'</span><small>'+note+'</small>').join('')+'</div><p>'+chainText(G.p[0].kind)+'<br>受击按 '+key(15)+' 替身　·　精准格挡后按 '+j+' 使出'+moveOf(G.p[0].kind,'riposte')[6]+'。</p>'+
