@@ -270,3 +270,4 @@ function heroImpact(g,p,o,a,d){
  }
 }
 registerHero({name:'绯月姬',title:'双刃幻影',resource:'绯印',tip:'花影穿身留分身，三段消耗绯印附流血',color:'#ff5486',hair:'#f8dfed',fur:'#fff4ed',cloth:'#9b183d',width:9,rest:.58,lean:8,tempo:.17,pace:1.12,angles:[-.45,.45,-.7,.2,-.08],book:15,pitch:740,velocity:13,wind:6,step:[4,5,4,5,6],damage:[52,48,65],reach:[78,81,112],range:306,rear:150,ult:374,chain:'裁樱 追霞 飞花 燕剪 绯刃',combo:[[3,31,52],[10,33,57],[11,37,64],[10,40,60],[7,79,80]],moves:'花影步 乱樱舞 血月追命 樱吹雪 逆绯 绯轮摔 樱刃 红月千樱杀'});
+registerHero({name:'无明斋',title:'纳刀浪客',resource:'剑意',tip:'长按 I 蓄力拔刀，S + I 纳刀截击',color:'#69e8ec',hair:'#253547',fur:'#384557',cloth:'#355579',width:10,rest:2.96,lean:14,tempo:.09,pace:1,angles:[.3,-.5,.08,-.8,-.1],book:9,pitch:930,velocity:16,wind:8,hold:true,step:[2,4,4,3,7],damage:[70,49,66],reach:[133,91,125],range:412,rear:40,ult:398,chain:'纳锋 平渡 逆袈裟 斩波 归鞘',combo:[[5,36,73],[12,41,79],[12,45,83],[11,41,79],[9,88,102]],moves:'居合一闪 燕返 无念 风切 静心 鞘返 月牙 一刀两断'});
