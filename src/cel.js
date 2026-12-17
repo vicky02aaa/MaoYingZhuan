@@ -126,7 +126,8 @@ function celActor(p,t,ghost,alt){
  const wind=m?Math.sin(Math.PI*cap(p.f/Math.max(m[0],1),0,1)):0;
  const shift=beat||cast,reach=shift?shift.x:0;
  const lean=hurt?-8:guard?-3:p.dash?15:run?9:tilt+reach*.58-4*wind;
- const y=-24+rest+(air?-3:run?Math.abs(pace)*3:Math.sin(phase)*1.1)+(shift?.y||0)*.55+(p.landing?3:0);
+ const sheathe=k===5&&(a==='art5'||a==='down5')&&f<=0;
+ const y=(sheathe?5:0)-24+rest+(air?-3:run?Math.abs(pace)*3:Math.sin(phase)*1.1)+(shift?.y||0)*.55+(p.landing?3:0);
  const gust=lean*.6+Math.sin(phase)*3+q*6;
  c.save();c.translate(p.x,p.y);c.scale(p.d,1);c.lineCap='round';c.lineJoin='round';
  if(ghost)c.globalAlpha*=display.wash?.38:.25;if(p.veil)c.globalAlpha*=.56;
@@ -138,7 +139,7 @@ function celActor(p,t,ghost,alt){
  if(p.awake&&display.effects){glow(0,-30,58,accent+'99');skySeal(0,-28,36,t*.048,accent,8)}
  if(!ghost&&m){
   strikeTrail(p,m,beat);branchArt(p,m);skillArt(p,m,cast);
-  if(display.effects&&p.charge&&a===openers[k])skyRing(0,-28,36-p.charge*.52,31,trim,2);
+  if(display.effects&&p.f===4&&p.charge&&a===openers[k])skyRing(0,-28,36-p.charge*.52,31,trim,2);
   if(display.effects&&f>0&&f<=m[1]+2&&!beat&&!finishers.includes(a)&&a!=='shot'&&a!=='low'&&a!=='lift'){
    const r=Math.min(m[5],160);
    if(a==='grab')skyRing(r*.68,-29,r*.6,17,accent,2);
@@ -208,6 +209,8 @@ function celActor(p,t,ghost,alt){
    }
    if(air&&!a){dx-=8;dy-=d*4}
    if(p.dash){dx-=14;dy-=3}
+   if(sheathe){dx=d>0?8:2;dy=-5}
+   if(k===5&&p.cut&&f>0){angle=[-.09,-.48,.67][p.cut.stage];dx=d>0?14+9*q:-13;dy=-10+q*angle*14}
    link60(d*6,-14,dx,dy,(k===7||k===1?8:5)*width,base,light,trim,-d*7);
    oval60(dx,dy,3.3,3.2,celInk);oval60(dx,dy,2.6,2.6,fur);
    if(lead){
@@ -215,7 +218,7 @@ function celActor(p,t,ghost,alt){
     const ready=[.63,-.78,0,0,d<0?2.8:.69,2.89,-1.06,-.21,.46,0][k];
     const follow=m?Math.sin(cap((f-m[1])/8,0,1)*Math.PI)*.27:0;
     c.rotate(ready+(angle-ready)*q-wind*.7+follow+(guard?-1.25:0)+.055*Math.sin(phase));
-    if(queen)c.scale(1.48,1.35);weapon60(k,trim,t,p,q,d);c.restore()
+    if(queen)c.scale(1.48,1.35);if(!sheathe)weapon60(k,trim,t,p,q,d);c.restore()
    }
  };
  arm(-1);if(display.wash)robe(k,gust,accent);
@@ -246,7 +249,7 @@ function celActor(p,t,ghost,alt){
  if(k===9)for(let j=-5;j<=5;j++){oval60(j*1.42,-9-j*j*.32,2,2,celInk);oval60(j*1.42,-9-j*j*.32,1.52,1.52,j%3?'#9b5039':gold60)}
  c.restore();
  c.save();c.translate(1,-25);c.rotate(-lean*.012+(hurt?-.4:wind*.14));face60(k,trim,hurt?'hurt':guard?'guard':q>.5?'attack':'idle',t,gust);c.restore();
- arm(1);
+ arm(1);if(k===5)swordKnot(p,t);
  if(k===4&&(p.fury||queen)&&display.effects){
    for(let j=0;j<8;j++)petal(Math.sin(t*.07+j*3)*31,16-((t+j*14)%57),j+t*.1,.76,'#ff4583')
  }

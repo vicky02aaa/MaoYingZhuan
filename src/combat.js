@@ -250,7 +250,7 @@ class Arena{
    p.d=Math.sign(o.x-p.x)||p.d;
    this.fx('notice',p.x,p.y-63,p.d,p.kind,arts[p.kind][0][6],22)
  }
- p.retry=false;if(finishers.includes(a)){p.beans=0;if(p.kind===4&&p.boost)p.awake=0}
+ p.retry=false;if(finishers.includes(a)){p.beans=0;if((p.kind===4||p.kind===5)&&p.boost)p.awake=0}
  }
  action(p,b){
  const k=b.key,a=p.a;
@@ -324,7 +324,7 @@ class Arena{
  p.qi-=20;p.gasTick=0;if(!p.qi)p.empty=180;
  if(a)p.evaded=true;
  p.a='';p.cancel=0;p.dash=stride.length;p.dd=b.x||p.d;p.dc=stride.length;
- p.dodge=!p.dodgeCD;if(p.dodge)p.dodgeCD=30;
+ p.nearMiss=false;p.dodge=!p.dodgeCD;if(p.dodge)p.dodgeCD=30;
  p.inv=0;p.hold=false;p.slip=0;p.vx=0;
  this.fx('dash',p.x,p.y,p.dd,p.kind,'',13);return true
  }
@@ -547,7 +547,7 @@ class Arena{
  const w=m[5]/3,i=Math.floor((t-1)/6);
  return [p.x+p.d*w*i-(p.d<0?w:0),p.y-110,w,117]
  }
- if(p.kind===5&&p.cut&&[openers[5],'second','extra'].includes(a)){
+ if(p.kind===5&&p.cut&&[openers[5],'second','extra','down5'].includes(a)){
    const {from,end}=p.cut;
    return [Math.min(from,end)-18,p.y-92,Math.abs(end-from)+36,111]
  }
@@ -754,6 +754,10 @@ class Arena{
  let o=other(p);
  if(this.reversal?.actor===o)return true;
  if(o.kind>=4&&o.channel>0&&o.a==='down'+o.kind&&a!=='grab'&&!finishers.includes(a)){
+   if(o.kind===5){
+     o.returnCut=true;o.meter=Math.min(3,o.meter+1);o.inv=5;
+     this.slow=9;this.slowOwner=o
+   }
    o.channel=0;o.f=moveOf(o.kind,o.a)[0];o.hit=false;this.fx('parry',o.x,o.y-38,o.d,o.kind,'截势');return true
  }
  if(o.phaseTime){
@@ -763,6 +767,9 @@ class Arena{
      this.fx('notice',o.x,o.y-74,o.d,o.kind,'完美虚化',38)
    }
    return true
+ }
+ if(o.kind===5&&o.dash&&o.inv&&o.dodge&&!o.nearMiss&&a!=='grab'&&!finishers.includes(a)){
+   o.nearMiss=true;o.meter=Math.min(3,o.meter+1);this.fx('notice',o.x,o.y-64,o.d,5,'擦身 · 剑意',23)
  }
  if(o.inv||o.down||o.veil)return false;
  const pierce=a==='grab'||finishers.includes(a);
@@ -785,7 +792,7 @@ class Arena{
  this.fields=this.fields.filter(e=>{
    const o=other(e.p);e.age++;
    if(e.heroField){
-     if(Math.abs(o.x-e.x)<e.r&&Math.abs(o.y-e.y)<73&&e.age>=e.wait){
+     if((e.heroField==='rift'?this.contact(o,[e.x-e.r,e.y-92,e.r*2,111]):Math.abs(o.x-e.x)<e.r&&Math.abs(o.y-e.y)<73)&&e.age>=e.wait){
        if(add(e.p,e.heroField,Math.sign(o.x-e.x)||e.d,e.kind))return false
      }
      return e.age<e.life

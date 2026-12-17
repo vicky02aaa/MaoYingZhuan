@@ -87,7 +87,7 @@ with sync_playwright() as pw:
  act('routes')
  ok('routes fit',ev("panel==='routes'&&$('card').scrollHeight===$('card').clientHeight"))
  act('far')
- ok('version badge',ev("document.querySelector('.brand span').innerText==='八门 v0.6.1-ink'"))
+ ok('version badge',ev("document.querySelector('.brand span').innerText==='八门 v0.6.2'"))
  ok('spacing in far drill',ev("G.p[0].x===14&&G.p[1].x===626"))
  key('u',1);go(44)
  ok('wave crosses center',ev("G.shots.length===1&&G.shots[0].x>320"))

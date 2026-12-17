@@ -709,7 +709,7 @@ function skyBanner(p){
  poly('#070e1bef',-108,-22,110,-22,89,-12,104,-9,84,18,-111,18,-94,6,-116,2);
  skyStroke([-108,-22,110,-22,85,-18],col,1.5);skyStroke([-111,18,84,18,102,10],col,1);
  skySeal(-76,-2,13,p.f*.06,col,6);
- glyph('奥 义',-40,2,col,11);glyph(k===4&&p.boost?"血月葬花":m[6],29,6,'#ffefd0',22);c.restore()
+ glyph('奥 义',-40,2,col,11);glyph(k===4&&p.boost?"血月葬花":k===5&&p.boost?"天地一刀断":m[6],29,6,'#ffefd0',22);c.restore()
 }
 
 let cameraX=0,lastScene=null,lastTick=-1;
@@ -771,6 +771,7 @@ function render(g,debug,shake){
    const a=-1.57+(12-g.slow)*.18;
    line(x,y,x+r*Math.cos(a),y+r*Math.sin(a),'#fffddd',2)
  }
+ for(const e of g.fields)if(e.heroField==='rift')drawRift(e);
  for(const p of g.p)if(p.a.startsWith('scroll'))drawSchool(p);
  for(const p of g.p)if(finishers.includes(p.a))drawHeavens(p,g.p[1-p.i],t);
  const order=g.p[0].a&&!g.p[1].a?[g.p[1],g.p[0]]:g.p;
@@ -1326,7 +1327,7 @@ function legendBody(p,t,ghost,alt){
  if(p.awake&&display.effects){for(let j=0;j<7;j++){
    const a=t*.06+j*rad/7;glyph(['✿','斬','鬼','❄','毒','禅'][k-4],Math.cos(a)*37,-31+Math.sin(a)*28,col,10)
  }glow(0,-27,59,col+'88');skySeal(0,-27,33,t*.08,col,9)}
- if(display.effects&&p.charge&&a===openers[k])skyRing(0,-27,33-p.charge*.5,33-p.charge*.5,col,2);
+ if(display.effects&&p.f===4&&p.charge&&a===openers[k])skyRing(0,-27,33-p.charge*.5,33-p.charge*.5,col,2);
  regalia(k,t,lean,-41+(beat?.y||0),beat?.q||0);
  if(!ghost){branchArt(p,m);strikeTrail(p,m,beat);skillArt(p,m,cast)}
  const Y=-22+(cast?cast.y:0)+(beat?beat.y:0)+(run?Math.abs(step)*.25:Math.sin(t0)*1.5)+hit*2;
@@ -1401,11 +1402,12 @@ function legendBody(p,t,ghost,alt){
 function legendGauge(p,team){
  const x=p.i?433:207,y=team?122:108,h=roster[p.kind];
  rect(x-57,y-12,114,16,'#070f20dc');
- const txt=p.kind===4&&p.awake?'妖姬':p.kind===4&&p.fury?'暴走':p.charge&&p.a===openers[p.kind]?'蓄力 '+Math.round(p.charge/45*100)+'%':p.stance?(p.kind===6?'守势':'柔劲'):h.resource;
+ const txt=p.kind===5&&p.a==='art5'&&p.f===4&&p.charge>=18&&p.charge<=26?'松手！':p.kind===5&&p.awake?'无念':p.kind===4&&p.awake?'妖姬':p.kind===4&&p.fury?'暴走':p.charge&&p.f===4&&p.a===openers[p.kind]?'蓄力 '+Math.round(p.charge/45*100)+'%':p.stance?(p.kind===6?'守势':'柔劲'):h.resource;
  glyph(txt,x-24,y,h.color,10);
  for(let i=0;i<3;i++)poly(i<p.meter?h.color:'#536170',x+9+i*15,y-4,x+14+i*15,y-9,x+19+i*15,y-4,x+14+i*15,y+1)
 }
 function legendField(e,t){
+ if(e.heroField==='rift')return;
  const col=scar[e.kind];
  if(e.heroField==='phantom'){
    cat({...e.p,kind:4,x:e.x,y:e.y,d:e.d,a:'j3',f:Math.min(14,5+e.age)},t,true);
@@ -1448,7 +1450,7 @@ function legendSky(p,o,t){
    if(f>=0)for(let j=0;j<5;j++)slice(j*1.92,90+55*Math.sin(j+t*.12),1.4);
    for(let i=-1;i<=1;i+=2)cat({...p,x:x+i*(130-88*q),y:o.y,d:-i,a:'j5',f:9},t,true)
  }else if(k===5){
-   dot(320,155,57,'#e4dcc7');
+   if(p.boost)oneSky(p,x,y,f);else dot(320,155,57,'#e4dcc7');
    for(let i=0;i<13;i++)skyStroke([0,250-i*6,250+i*14,220-i*4,660,223-i*7],'#97b1c344',1.4);
    if(f>=-2){
      slice(-.14,700,f<3?4:1);
@@ -1654,9 +1656,9 @@ function skillArt(p,m,b){
  if(p.a==='low'||p.a==='lift'||stage>=3||f< -3||f>m[1]+9)return;
  const r=cap(m[5],55,166);
  c.save();c.translate(0,-31);c.globalAlpha*=cap(1-(f-m[1])/10,0,1)*cap((f+4)/5,0,1);
- if(k===5&&p.cut&&[openers[5],'second','extra'].includes(p.a)){
+ if(k===5&&p.cut&&[openers[5],'second','extra','down5'].includes(p.a)){
    const from=(p.cut.from-p.x)*p.d,end=(p.cut.end-p.x)*p.d;
-   const slope=[-10,32,-48][stage],width=stage===2?7:4;
+   const slope=[-10,32,-48][p.cut.stage],width=stage===2?7:4;
    for(let j=-1;j<=1;j++){
      ribbon57([from,slope*j*.45+8*j,(from+end)*.5,-4*j,end,-slope*j*.55-7*j],j===0?'#82ffff':'#438bd1',j===0?width:1.6)
    }

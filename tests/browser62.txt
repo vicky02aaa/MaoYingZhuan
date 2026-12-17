@@ -1,0 +1,122 @@
+{'results': [[1, '7.19'], [2, '9.44'], [3, '15.62'], [4, '22.42']], 'checks': 280}
+4 16 loadouts OK
+5 16 loadouts OK
+6 16 loadouts OK
+7 16 loadouts OK
+8 16 loadouts OK
+9 16 loadouts OK
+legacy archive and squad OK
+[[1000, 100, None, 0], [740, 100, None, 2]]
+real ok
+round 1 {'phase': 'reward', 'life': [994, 0], 'wn': True, 'frames': 289}
+round 2 {'phase': 'reward', 'life': [985, 0], 'wn': True, 'frames': 299}
+round 3 {'phase': 'done', 'life': [717, 0], 'wn': True, 'frames': 715}
+全程按键通关、分支、继承、三选一、失败、重开和退出通过
+0 25 art5 1000 [16, False, False]
+0 40 art5 890 [21, True, False]
+0 65 art5 865 [21, True, False]
+0 140 extra 714 [21, False, False]
+1 25 down5 911 [0, False, True]
+1 40 down5 911 [0, False, True]
+1 65  886 [0, False, True]
+1 140  886 [0, False, True]
+2 25 art5 904 [0, False, False]
+2 40 art5 904 [0, False, False]
+2 65 second 823 [0, False, False]
+2 140  686 [0, False, False]
+3 25  1000 [0, None, None]
+3 40 sky5 1000 [0, False, False]
+3 65 sky5 514 [0, False, False]
+3 140  514 [0, False, False]
+[] 猫影传 · 竹渡 · 八门 v0.6.2
+fits 390x844
+fits 844x390
+fits 1280x720
+fits 1440x940
+fits 1280x840
+larger labels
+quiet toggles
+replay identical for 164 frames
+guide K
+cost per shot
+auto fire
+dash 20
+no passive
+extra skill
+visible clocks
+wall jump
+second keyboard
+third keyboard
+solo awakening
+boosted I
+boosted U
+new charge
+school choice
+grab keyboard
+throw crosses
+wall
+wall chase
+keyboard ordinary guard
+no automatic riposte
+swap escape
+drill loops
+walk then held combo
+routes fit
+version badge
+spacing in far drill
+wave crosses center
+full screen hit
+keyboard guard break a
+keyboard follow after break a
+keyboard guard break d
+keyboard follow after break d
+exit guard drill
+held five
+five presses
+dash attack from spawn
+held forward branch
+air slam keyboard
+seven hits
+whiff into finisher
+jump dive
+dash chain keyboard
+default space jump
+capture left
+capture right
+capture middle
+cancel rebind
+save and reload
+custom mouse breach
+left strike
+hold right guard
+release outside stage
+middle ranged
+back down cancelled
+back up cancelled
+back dash
+forward P2 strike
+keyboard capture
+side capture and swap
+restore space
+combo through keyboard
+training fill and release
+training debug
+focus loss
+dummy recording and playback
+two players trade through keyboard
+two player jump
+pvp [[1, 0], [964, 0], {'win': 0, 'match': False}]
+local round 1
+pvp [[2, 0], [1000, 0], {'win': 0, 'match': True}]
+local round 2
+local match
+rematch
+cpu [[0, 1], [0, 970], {'win': 1, 'match': False}]
+CPU round 1
+cpu [[0, 2], [0, 970], {'win': 1, 'match': True}]
+CPU round 2
+CPU match
+training return
+errors: []
+console clean
+185

@@ -335,6 +335,7 @@ function showTrial(){
  }
 }
 function ultLabel(p){
+ if(p.kind===5&&(p.awake||p.a==='sky5'&&p.boost))return '天地一刀断';
  return p.kind===4&&(p.awake||p.a==='sky4'&&p.boost)?'血月葬花':moves[finishers[p.kind]][6]
 }
 function routes(){
@@ -354,6 +355,7 @@ function routes(){
  [ultLabel(hero),key(9)+'　四豆',hero.kind===3&&G.p[1].mark?'雷标锁定':'正面 '+Math.round(hero.d===1?zone[0]+zone[2]-hero.x:hero.x-zone[0])],
  [moveOf(G.p[0].kind,'shot')[6],key(7),styles[G.p[0].kind].tip]
  ];
+ if(hero.kind===5)list.splice(1,0,['完美居合','按住 '+key(8)+' 见金光松手','蓄力 18 至 26 帧，余切追加判定'],['静心截击',key(3)+' ＋ '+key(8),'抵消普通攻击后自动穿刺'],['天地一刀断',key(13)+' → '+key(9),'消耗剩余觉醒、四豆，命中结算剑意']);
  if(hero.kind===4)list.splice(1,0,['踏樱',key(2)+' ＋ '+l,'目标有樱痕，耗一印及 20 气'],['血影替身',key(3)+' ＋ '+key(15),'受击时替身，额外一印留影'],['血月葬花',key(13)+' → '+key(9),'觉醒期间消耗四豆与剩余时间']);
  dialog('routes','连招表','<div class="routes">'+list.map(([name,keys,note])=>'<b>'+name+'</b><span>'+keys+'</span><small>'+note+'</small>').join('')+'</div><p>'+chainText(G.p[0].kind)+'<br>受击按 '+key(15)+' 替身　·　按住下方向普通格挡，主动防反需装备镜返式。</p>'+
  row(button('贴身练习','near'),button('破防练习','shield'),button('拉远练习','far'),button('继续训练','close','primary')))
@@ -524,7 +526,7 @@ function draw(){
  if(trial)s=trialOverview();
  if(G.rows&&!debug)s=G.mode===2?'2P　'+teamKeys.map((_,i)=>keyName(bind[1][10+i])+' '+labels[10+i]).join('　'):bonds[a.bond][0]+' · '+bonds[a.bond][1]+(!G.mode?'　│　F 补满两人气血　·　点击头像调整阵容':'　│　三局两胜');
  if(!G.mode&&!debug&&a.retry)s+='　│　等候出招';
- if(!G.mode&&!debug&&a.a)s+='　│　'+(a.a==='sky4'?ultLabel(a):a.a==='shot'&&a.lane?branches[a.kind][a.lane>0?2:3]:moveOf(a.kind,a.a)[6]);
+ if(!G.mode&&!debug&&a.a)s+='　│　'+((a.a==='sky4'||a.a==='sky5')?ultLabel(a):a.a==='shot'&&a.lane?branches[a.kind][a.lane>0?2:3]:moveOf(a.kind,a.a)[6]);
  if(!G.mode&&G.drill==='far')s+='　│　间距 '+Math.round(Math.abs(a.x-b.x))+' / 612';
  if(!G.mode&&b.broken)s+='　│　破防 '+b.broken+'F';
  if(!G.mode&&G.drill==='defend')s='每轮自动复位　·　挨打按 '+keyName(bind[0][15])+' 替身　·　来招前按 '+keyName(bind[0][3])+' 普通格挡';
