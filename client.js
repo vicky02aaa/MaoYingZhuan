@@ -14,11 +14,12 @@ for(let id of ['sound','keys','full','pause'])icon(id);
 let tape=[],record=false,loop=false,cursor=0,events=[];
 let G,held=[{},{}],paused=false,panel='',waitKey=null,debug=false,shake=true,enabled=true,ctx,music=0,bind=def.map(a=>a.slice()),kinds=[0,1],flat=false;
 const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const display={quality:2,classic:false,effects:true,depth:!quiet,flash:!quiet,large:false,volume:75};
+const display={quality:2,wash:true,classic:false,effects:true,depth:!quiet,flash:!quiet,large:false,volume:75};
 shake=!quiet;
 let keysChanged=false;
 let settingsChanged=false;
 function applyView(){
+ document.body.classList.toggle("night",!display.wash);
  document.body.classList.toggle('large',display.large);
  if(!display.flash)document.body.classList.add('dim');else document.body.classList.remove('dim')
 }
@@ -26,7 +27,7 @@ async function restoreView(){
  try{
    const saved=prefs?.getJson?await prefs.getJson('maoView2'):JSON.parse(localStorage.getItem('maoView2'));
    if(!saved||settingsChanged)return;
-   for(const key of ['effects','depth','flash','large','classic'])if(typeof saved[key]==='boolean')display[key]=saved[key];
+   for(const key of ['effects','depth','flash','large','classic','wash'])if(typeof saved[key]==='boolean')display[key]=saved[key];
    if(typeof saved.shake==='boolean')shake=saved.shake;
    if([1,2,3,4].includes(saved.quality))display.quality=saved.quality;
    if(Number.isFinite(saved.volume))display.volume=cap(saved.volume,0,100);
@@ -44,7 +45,7 @@ function viewSettings(){
  const toggle=(name,key)=>button(name+' · '+((key==='shake'?shake:display[key])?'开':'关'),'view'+key);
  dialog('view','画面与声音',
  row(...['低','中','高','极致'].map((n,i)=>button(n+' '+(i+1)+'×','hd'+(i+1),display.quality===i+1?'selected':'')))+
- row(toggle('震屏','shake'),toggle('背景景深','depth'),toggle('战斗特效','effects'))+
+ row(toggle('水墨','wash'),toggle('震屏','shake'),toggle('背景景深','depth'),toggle('战斗特效','effects'))+
  row(toggle('亮闪与抽色','flash'),toggle('大字模式','large'),toggle('经典战斗造型','classic'))+
  '<p><label>音量　<input id="volume" type="range" min="0" max="100" value="'+display.volume+'">　<output id="level">'+display.volume+'%</output></label></p>'+
  '<p>关闭特效会保留远招、格挡与破防提示。<br>画面设置不影响攻击距离和命中判定。</p>'+

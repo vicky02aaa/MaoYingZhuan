@@ -78,7 +78,7 @@ function face60(k,accent,expression,t,wind=0){
 }
 function celPortrait(k,flip){
  return layer(180,180,()=>{
-  const a=scar[k];grad(0,180,a,'#1e1930');c.translate(90,95);c.scale(flip?-6:6,6);
+  const a=display.wash?mineral[k]:scar[k];grad(0,180,display.wash?'#f5ebcd':a,display.wash?'#697a70':'#1e1930');c.translate(90,95);c.scale(flip?-6:6,6);
   shape60(designs[k][3],'M-20 16Q-8 2 0 5L17 13L19 20Z');
   shape60(a,'M-14 6L6 10L10 6L5 13Z');face60(k,a,'idle',30)
  }).toDataURL()
@@ -117,8 +117,8 @@ function weapon60(k,a,t,p,q,hand){
  stroke60(celInk,3,-7,0,5,0);stroke60(gold60,1.7,4,-4,4,4);stroke60(a,1.6,-8,0,-5,0)
 }
 function celActor(p,t,ghost,alt){
- const k=p.kind,[fur,shade,hair,base,light,width,rest,tilt,stride,tail]=designs[k],a=p.a||'',m=combatMove(k,a,p.boost);
- const accent=alt?'#ffcb62':scar[k],trim=p.awake?'#fff8ab':accent,beat=strikePose(p,m),cast=skillMotion(p,m);
+ const k=p.kind,[fur,shade,hair,base,light,width,rest,tilt,stride,tail]=display.wash?washClothes(k,ghost):designs[k],a=p.a||'',m=combatMove(k,a,p.boost);
+ const accent=alt?'#eab14b':display.wash?mineral[k]:scar[k],trim=p.awake?'#fff8ab':accent,beat=strikePose(p,m),cast=skillMotion(p,m);
  const f=m?p.f-m[0]:0,run=p.walk||p.dash,air=!p.ground,guard=p.hold||p.block,hurt=p.stun||p.wasHit;
  const phase=t*(.105+k*.004)+k,cycle=p.runFrame*rad/16,pace=run?Math.sin(cycle):0;
  const smooth=u=>u*u*(3-2*u);
@@ -129,7 +129,7 @@ function celActor(p,t,ghost,alt){
  const y=-24+rest+(air?-3:run?Math.abs(pace)*3:Math.sin(phase)*1.1)+(shift?.y||0)*.55+(p.landing?3:0);
  const gust=lean*.6+Math.sin(phase)*3+q*6;
  c.save();c.translate(p.x,p.y);c.scale(p.d,1);c.lineCap='round';c.lineJoin='round';
- if(ghost)c.globalAlpha*=.25;if(p.veil)c.globalAlpha*=.56;
+ if(ghost)c.globalAlpha*=display.wash?.38:.25;if(p.veil)c.globalAlpha*=.56;
  if(p.down||!p.life){c.translate(20,-9);c.rotate(-1.5)}
  else if(p.toss){c.translate(0,-28);c.rotate(p.toss*.55)}
  if(display.effects&&a==='duo'&&m&&f>0&&f<=m[1]){
@@ -218,7 +218,7 @@ function celActor(p,t,ghost,alt){
     if(queen)c.scale(1.48,1.35);weapon60(k,trim,t,p,q,d);c.restore()
    }
  };
- arm(-1);
+ arm(-1);if(display.wash)robe(k,gust,accent);
  c.save();c.scale(width,1);
  if([1,4,5,7,8,9].includes(k)){
   shape60(base,'M-7 -3L-15 18L-6 14L-4 19L2 6L10 15L13 12L6 -3Z');

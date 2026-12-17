@@ -189,3 +189,12 @@ nav button{padding:0 1.15cqw}
 #card .row:has(button:nth-child(9)):not(:has([data-action^=pick])){gap:.25cqw}
 #card .row:has(button:nth-child(9)):not(:has([data-action^=pick])) button{padding:.26cqw;font-size:1.06cqw;min-width:0;flex:1}
 #card .row:has(button:nth-child(9)):not(:has([data-action^=pick])) img{width:2.6cqw;margin-right:.22cqw}
+body:not(.night) :is(header,footer,#guide){background:#192828;color:#f3e4c5;border-color:#73684e}
+body:not(.night) #card{background:linear-gradient(127deg,#293939,#132223 75%);border-color:#c7ad80}
+body:not(.night) .brand b,body:not(.night) #card h2{font-family:KaiTi,STKaiti,serif}
+body:not(.night) #hud{background:linear-gradient(#192628f5,#172826b0 56%,transparent)}
+body:not(.night) .brand i{background:#9a3526;color:#ffefd7}
+.brand{width:23%;gap:.55cqw}
+.brand b,.brand span{white-space:nowrap}
+.brand span{letter-spacing:.035cqw}
+body:not(.night) #stats{background:linear-gradient(90deg,#182826ea,#182826d9 70%,#182826bf);padding:.32cqw .7cqw;color:#fff5dc;text-shadow:none}

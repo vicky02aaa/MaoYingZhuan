@@ -725,6 +725,7 @@ function render(g,debug,shake){
  const pan=display.depth?Math.round(cameraX):0;
  const ultimate=display.effects&&display.flash&&g.effects.some(e=>e.type==='ultimate'&&e.n>10);
  if(ultimate)c.filter='grayscale(100%) brightness(52%)';
+ if(display.wash){inkStage(g,t,pan);c.filter="none"}else{
  c.drawImage(scene,-6+Math.round(pan*.18),0,652,360);
  c.drawImage(forest,-15+Math.round(pan*.45),0,670,360);
  c.drawImage(bridge,0,0);
@@ -738,6 +739,7 @@ function render(g,debug,shake){
  for(let i=0;i<30;i++)rect(296+Math.sin(t*.021+i*67)*28,251+i%23,5+Math.sin(i+t*.01)*4,1,'#ffe49677');
  }
  if(!g.flat)c.drawImage(platform,0,0);
+ }
  if(g.events){
   for(let e of g.events){
     if(e.kind===3&&!e.echo){rect(e.x-24,e.y-2,48,2,'#c6b9ff');if(e.wait<7)line(e.x,82,e.x,e.y,'#ddcbff',3)}
@@ -1533,7 +1535,7 @@ function strikeTrail(p,m,b){
      else line(x,y,x+9*Math.cos(ang),y+9*Math.sin(ang),n%2?col:'#fff1ce',2)
    }
  }
- const shine=(path,w=4)=>{skyStroke(path,col+'55',w*3);skyStroke(path,col,w);skyStroke(path,'#fffde2',1.4)};
+ const shine=(path,w=4)=>{if(display.wash){brushTrace(path,w*1.9);skyStroke(path,col,w*.3);return}skyStroke(path,col+'55',w*3);skyStroke(path,col,w);skyStroke(path,'#fffde2',1.4)};
  const arc=(angle,scale,side)=>{
   let path=[];
   for(let j=0;j<=24;j++){
@@ -1625,6 +1627,7 @@ function petal(x,y,angle,size,color){
  poly(color,-5,0,-1,-2.5,4,-2,2.6,0,4,2,0,2.4);c.restore()
 }
 function ribbon57(path,col,width){
+ if(display.wash){brushTrace(path,width*1.75);skyStroke(path,col,width*.26);return}
  skyStroke(path,col+'34',width*2.8);skyStroke(path,col,width);skyStroke(path,'#fff9eb',Math.max(1,width*.3))
 }
 function blossomDisc(s,t){
