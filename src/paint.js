@@ -372,7 +372,8 @@ function motionPose(p,t){
  if(p.dash&&p.dd!==p.d)x=-x;
  return [x,y,b,by,f,fy,f*.66+7,Math.min(-10+y*.4,fy-5),a,ay,u,uy,tilt]
 }
-function cat(p,t,ghost=false,alt=false){
+function cat(p,t,ghost=false,alt=false){if(display.classic)classicActor(p,t,ghost,alt);else celActor(p,t,ghost,alt)}
+function classicActor(p,t,ghost=false,alt=false){
  if(p.kind>=4)return legendBody(p,t,ghost,alt);
  if(p.a==='riposte'){
    const a=['j5','j3','j5','j3'][p.kind],m=moveOf(p.kind,a),start=moveOf(p.kind,'riposte')[0];
@@ -713,7 +714,7 @@ function skyBanner(p){
 
 let cameraX=0,lastScene=null,lastTick=-1;
 function render(g,debug,shake){
- let t=g.t;c=C;c.imageSmoothingEnabled=false;c.save();
+ let t=g.t;c=C;const hd=display.quality||2;if(canvas.width!==640*hd){canvas.width=640*hd;canvas.height=360*hd}c.setTransform(hd,0,0,hd,0,0);c.imageSmoothingEnabled=true;c.save();
  if(shake&&g.shake>1){
    rect(0,0,640,360,'#0d1722');
    c.translate(Math.round(g.shake*Math.sin(t*3)),Math.round(g.shake*.6*Math.cos(t*2)))
@@ -1447,7 +1448,7 @@ function legendSky(p,o,t){
      for(let j=0;j<38;j++)rect((j*73+t*6)%660,y+(x-(j*73+t*6)%660)*.14+16*Math.sin(j),8,1,col)
    }
  }else if(k===6){
-   c.save();c.translate(314,203);c.scale(5*q,5*q);c.globalAlpha*=.8;legendHead(k);c.restore();
+   c.save();c.translate(314,203);c.scale(5*q,5*q);c.globalAlpha*=.8;face60(k,scar[k],"attack",t);c.restore();
    for(let i=-6;i<=6;i++){
      const X=x+i*39,H=(f>=0?132:22)*Math.abs(Math.cos(i*.7));
      poly('#4d2530',X-24,318,X-13,318-H*.8,X+6,311-H,X+21,318);

@@ -4,7 +4,7 @@ function runChecks(){
  const check=(name,run)=>{try{let v=run();result[name]={pass:!!v,detail:v?'ok':'unexpected result'}}catch(e){result[name]={pass:false,detail:String(e)}}};
  const pair=(m=0)=>{let g=new Arena(m);g.intro=0;g.p[0].x=300;g.p[1].x=335;return g};
  const sim=(g,n,map={},keys=[{},{}],i=0)=>{for(let t=0;t<n;t++){if(map[t])g.input(i,map[t]==='lift'?'j':map[t],{u:map[t]==='lift'});g.tick(keys)}return g};
- check('ready',()=>document.querySelector('canvas').width===640&&G.p.length===2);
+ check('ready',()=>document.querySelector('canvas').width===640*display.quality&&canvas.height===360*display.quality&&G.p.length===2);
  for(let i=0;i<=1;i++){
  let test=i?'P2':'P1';
  check(test+' three hits',()=>sim(pair(2),43,{0:'j',9:'j',18:'j'},[{},{}],i).p[1-i].life===897);

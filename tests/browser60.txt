@@ -1,0 +1,24 @@
+{'results': [[1, '4.54'], [2, '16.89'], [3, '29.44'], [4, '50.14']], 'checks': 280}
+round 1 {'phase': 'reward', 'life': [994, 0], 'wn': True, 'frames': 289}
+round 2 {'phase': 'reward', 'life': [985, 0], 'wn': True, 'frames': 299}
+round 3 {'phase': 'done', 'life': [717, 0], 'wn': True, 'frames': 715}
+全程按键通关、分支、继承、三选一、失败、重开和退出通过
+[[1000, 100, None, 0], [740, 100, None, 2]]
+real ok
+4 16 loadouts OK
+5 16 loadouts OK
+6 16 loadouts OK
+7 16 loadouts OK
+8 16 loadouts OK
+9 16 loadouts OK
+legacy archive and squad OK
+4 745
+5 796
+9 735
+7 804
+6 784
+8 819
+0 800
+1 810
+2 786
+3 822

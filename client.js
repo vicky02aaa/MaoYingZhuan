@@ -14,7 +14,7 @@ for(let id of ['sound','keys','full','pause'])icon(id);
 let tape=[],record=false,loop=false,cursor=0,events=[];
 let G,held=[{},{}],paused=false,panel='',waitKey=null,debug=false,shake=true,enabled=true,ctx,music=0,bind=def.map(a=>a.slice()),kinds=[0,1],flat=false;
 const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const display={effects:true,depth:!quiet,flash:!quiet,large:false,volume:75};
+const display={quality:2,classic:false,effects:true,depth:!quiet,flash:!quiet,large:false,volume:75};
 shake=!quiet;
 let keysChanged=false;
 let settingsChanged=false;
@@ -26,8 +26,9 @@ async function restoreView(){
  try{
    const saved=prefs?.getJson?await prefs.getJson('maoView2'):JSON.parse(localStorage.getItem('maoView2'));
    if(!saved||settingsChanged)return;
-   for(const key of ['effects','depth','flash','large'])if(typeof saved[key]==='boolean')display[key]=saved[key];
+   for(const key of ['effects','depth','flash','large','classic'])if(typeof saved[key]==='boolean')display[key]=saved[key];
    if(typeof saved.shake==='boolean')shake=saved.shake;
+   if([1,2,3,4].includes(saved.quality))display.quality=saved.quality;
    if(Number.isFinite(saved.volume))display.volume=cap(saved.volume,0,100);
    applyView()
  }catch{}
@@ -42,8 +43,9 @@ async function keepView(){
 function viewSettings(){
  const toggle=(name,key)=>button(name+' · '+((key==='shake'?shake:display[key])?'开':'关'),'view'+key);
  dialog('view','画面与声音',
+ row(...['低','中','高','极致'].map((n,i)=>button(n+' '+(i+1)+'×','hd'+(i+1),display.quality===i+1?'selected':'')))+
  row(toggle('震屏','shake'),toggle('背景景深','depth'),toggle('战斗特效','effects'))+
- row(toggle('亮闪与抽色','flash'),toggle('大字模式','large'))+
+ row(toggle('亮闪与抽色','flash'),toggle('大字模式','large'),toggle('经典战斗造型','classic'))+
  '<p><label>音量　<input id="volume" type="range" min="0" max="100" value="'+display.volume+'">　<output id="level">'+display.volume+'%</output></label></p>'+
  '<p>关闭特效会保留远招、格挡与破防提示。<br>画面设置不影响攻击距离和命中判定。</p>'+
  row(button('低刺激模式','calm'),button('返回','settingsBack'),button('继续游戏','close','primary')));
@@ -127,7 +129,7 @@ function dialog(name,title,content){
 function button(text,fn,cl=''){return '<button class="'+cl+'" data-action="'+fn+'">'+text+'</button>'}
 function row(...items){return '<div class="row">'+items.join('')+'</div>'}
 function label(i){return i?G.mode===1?'CPU':!G.mode&&G.dummy!==2?'陪练':'2P':'1P'}
-const avatars=[false,true].map(f=>names.map((_,i)=>portrait(i,f)));
+const avatars=[false,true].map(f=>names.map((_,i)=>celPortrait(i,f)));
 let squads=null,trial=null;
 // 每方四个装备槽。只在确认开战后提交选择，取消时不改变当前对局。
 try{
@@ -415,6 +417,7 @@ document.addEventListener('click',e=>{
  let b=e.target.closest('button');if(!b)return;unlock();b.blur();
  if(b.dataset.mode!=null){let m=+b.dataset.mode;if(!m&&(G.mode||G.rows)){squads=null;newGame(0)}else select(m);return}
  let s=b.dataset.action;
+ if(/^hd[1-4]$/.test(s)){display.quality=+s[2];keepView();draw();viewSettings();return}
  if(s?.startsWith('view')&&s!=='viewSettings'){
    const key=s.slice(4);if(key==='shake')shake=!shake;else display[key]=!display[key];keepView();viewSettings();return
  }
