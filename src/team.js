@@ -17,8 +17,8 @@ Object.assign(moves,{
  spark:[0,1,0,16,5,0,'落雷'],aidHit:[0,1,0,46,18,50,'援'],echo:[0,1,0,28,14,48,'影击'],duo:[11,6,30,260,36,120,'合击']
 });
 specials.push('palm','steam','quake','zip','cloud','bolt');
-const fields=['meter','stance','kind','power','life','guard','extraCD','cd','awake','snow','armor','count','snowCD','bonus'];
-function fighter(kind){return {meter:0,stance:false,kind,power:0,life:1000,guard:100,extraCD:0,cd:0,awake:0,snow:0,armor:0,count:0,snowCD:0,bonus:0}}
+const fields=['fury','furyUsed','meter','stance','kind','power','life','guard','extraCD','cd','awake','snow','armor','count','snowCD','bonus'];
+function fighter(kind){return {fury:0,furyUsed:false,meter:0,stance:false,kind,power:0,life:1000,guard:100,extraCD:0,cd:0,awake:0,snow:0,armor:0,count:0,snowCD:0,bonus:0}}
 class Squad extends Arena{
  constructor(mode,rows,flat){
   super(mode,rows.map(r=>r[0]),flat);this.rows=rows.map(r=>r.slice());this.reset()
@@ -65,7 +65,10 @@ class Squad extends Arena{
     this.note(p,names[h]+' · '+(['背袭','雪幕','震退','落雷'][h]||'协击'))
    }
   }else if(k==='wake'){
-   if(p.power===100&&!p.awake){p.power=0;p.awake=480;this.note(p,'觉醒 · '+names[p.kind])}
+   if(p.power===100&&!p.awake){p.power=0;p.awake=480;
+     if(p.kind===4){p.fury=0;p.meter=3;p.inv=Math.max(8,p.inv);
+       if(Math.abs(o.x-p.x)<85&&!o.iron&&!o.ice&&!o.toss&&!o.inv&&!o.phaseTime)o.vx=(Math.sign(o.x-p.x)||p.d)*11
+     }this.note(p,'觉醒 · '+names[p.kind])}
    else this.note(p,'觉醒未蓄满')
   }else if(p.bench.life&&!p.duoCD){
    p.duoCD=1500;this.start(p,'duo');this.note(p,bonds[p.bond][1])
@@ -155,8 +158,8 @@ class Squad extends Arena{
  }
  partyTick(){
   for(let p of this.p){
-   for(let k of ['swap','assist','wallTime','mark','awake','snowCD'])if(p[k])p[k]--;
-   for(let k of ['awake','snowCD'])if(p.bench[k])p.bench[k]--;
+   for(let k of ['fury','swap','assist','wallTime','mark','awake','snowCD'])if(p[k])p[k]--;
+   for(let k of ['fury','awake','snowCD'])if(p.bench[k])p.bench[k]--;
    if(!this.p[1-p.i].stun&&!p.tagging&&!this.events.some(e=>e.p===p)){p.usedQ=p.usedE=false}
    if(p.i&&this.mode===1&&p.power===100&&!p.awake&&!p.stun&&!p.a)this.input(1,'wake');
    if(this.rows&&p.i&&this.mode===1&&this.t%45===0&&!p.a&&!p.stun){
@@ -223,9 +226,10 @@ function heroMotion(g,p,o,speed){
  if(a==='down'+k&&f>=0)p.channel=0;
  if(f===1){
    if(g.sound&&(/^(j[1-5]|art|up|down|sky|extra|second|grab|shot)/.test(a)))g.sound('hero'+k);
+   if(k===4&&p.boost&&a==='second')bloodEcho(g,p,p.x-p.d*62,p.y,p.d,16,98);
    if(k===4&&a===openers[k]){
      plant('phantom',p.x+p.d*46,76,12,21);p.veil=5;
-     if(Math.abs(o.x-p.x)<132){p.x=cap(o.x+p.d*34,14,626);p.d=Math.sign(o.x-p.x)||-p.d}
+     if(Math.abs(o.x-p.x)<(p.boost?190:132)){p.x=cap(o.x+p.d*34,14,626);p.d=Math.sign(o.x-p.x)||-p.d}
    }
    if(k===7&&a==='second')plant('frostwall',p.x+p.d*83,41,14,95);
    if(k===8&&a===openers[k])plant('snare',p.x+p.d*91,76,17,144);
@@ -254,7 +258,12 @@ function heroMotion(g,p,o,speed){
 }
 function heroDamage(p,o,a,dam){
  const k=p.kind;
- if(k===4&&a==='extra'&&o.states.bleeding){dam+=24;delete o.states.bleeding}
+ if(k===4&&moonDirect(a)){
+   const n=o.states.bleeding?.petals||0;
+   if(a==='extra'&&o.states.bleeding)dam+=24+12*Math.max(0,n-1);
+   if(a==='sky4'&&p.boost)dam+=42+14*n;
+   if(p.fury)dam=Math.floor(dam*1.15)
+ }
  if(k===5&&a===openers[5])dam+=p.meter*5;
  if(k===9&&a==='extra')dam+=p.meter*6;
  if(k===8&&a==='extra'&&o.states.poison)dam+=Math.floor(o.states.poison.time/60)*6;
@@ -278,7 +287,7 @@ function heroImpact(g,p,o,a,d,bolt){
  if(k===9&&a==='grab')p.meter=Math.min(3,p.meter+1);
  if(a==='extra'){
    if(p.meter)g.note(p,roster[k].resource+' ×'+p.meter);
-   if(k===4)applyState(o,'bleeding',120,8);
+
    if(k===5){o.vy=9;o.ground=false;o.fall=true}
    if(k===6){o.vx=d*16;applyState(o,'weak',100)}
 
@@ -287,7 +296,7 @@ function heroImpact(g,p,o,a,d,bolt){
    p.meter=0
  }
 }
-registerHero({name:'绯月姬',title:'双刃幻影',resource:'绯印',tip:'樱刃挂流血，乱樱聚敌，血月引爆流血',color:'#ff5486',hair:'#f8dfed',fur:'#fff4ed',cloth:'#9b183d',width:9,rest:.58,lean:8,tempo:.17,pace:1.12,angles:[-.45,.45,-.7,.2,-.08],book:15,pitch:740,velocity:13,wind:6,step:[4,5,4,5,6],damage:[65,61,84],reach:[113,143,166],range:306,rear:150,ult:374,chain:'裁樱 追霞 飞花 燕剪 绯刃',combo:[[3,31,52],[10,33,57],[11,37,64],[10,40,60],[7,79,80]],moves:'花影步 乱樱舞 血月追命 樱吹雪 逆绯 绯轮摔 樱刃 红月千樱杀'});
+registerHero({name:'绯月姬',title:'双刃幻影',resource:'绯印',tip:'樱痕三层，↑冲刺追击，↓替身留影，血月汲血',color:'#ff5486',hair:'#f8dfed',fur:'#fff4ed',cloth:'#9b183d',width:9,rest:.58,lean:8,tempo:.17,pace:1.12,angles:[-.45,.45,-.7,.2,-.08],book:15,pitch:740,velocity:13,wind:6,step:[4,5,4,5,6],damage:[65,61,84],reach:[113,143,166],range:306,rear:150,ult:374,chain:'裁樱 追霞 飞花 燕剪 绯刃',combo:[[3,31,52],[10,33,57],[11,37,64],[10,40,60],[7,79,80]],moves:'花影步 乱樱舞 血月追命 樱吹雪 逆绯 绯轮摔 樱刃 红月千樱杀'});
 registerHero({name:'无明斋',title:'纳刀浪客',resource:'剑意',tip:'剑意强化一闪，↑远招耗一格，三段耗尽',color:'#69e8ec',hair:'#253547',fur:'#384557',cloth:'#355579',width:10,rest:2.96,lean:14,tempo:.15,pace:1.32,angles:[.3,-.5,.08,-.8,-.1],book:9,pitch:930,velocity:16,wind:8,hold:true,step:[2,4,4,3,7],damage:[70,49,66],reach:[133,91,125],range:412,rear:40,ult:398,chain:'纳锋 平渡 逆袈裟 斩波 归鞘',combo:[[5,36,73],[12,41,79],[12,45,83],[11,41,79],[9,88,102]],moves:'穿云拔刀 燕返穿刺 无念断空 风切 静心 鞘返 月牙 一刀两断'});
 registerHero({name:'鬼铠丸',title:'赤甲重刃',resource:'气势',tip:'S + I 切换攻守，守势蓄力霸体，满蓄破防',color:'#ff7246',hair:'#762a19',fur:'#77707a',cloth:'#842521',width:15,rest:-1.97,lean:7,tempo:.08,pace:.84,angles:[-.36,.58,-.85,.15,.77],book:11,pitch:105,velocity:9,wind:10,hold:true,step:[2,2,3,3,4],damage:[85,57,70],reach:[99,110,112],range:265,rear:220,ult:410,chain:'压阵 拦腰 碎盔 沉锋 重山',combo:[[7,46,64],[13,46,67],[14,51,70],[12,49,75],[11,95,98]],moves:'铠突 断岳 鬼神架势 挑山 铁阵 折甲投 铁砾 鬼神降临'});
 registerHero({name:'雪见',title:'霜扇控场',resource:'寒气',tip:'冰锥与技能冻结减速，奥义冰封 3 秒',color:'#8aeaff',hair:'#e5fdff',fur:'#fff8fe',cloth:'#467cbe',width:11,rest:-1.45,lean:4,tempo:.115,pace:.96,angles:[-.3,.11,-.6,.25,-.15],book:6,pitch:1120,velocity:11,wind:8,step:[2,2,2,2,3],damage:[52,48,61],reach:[152,100,156],range:268,rear:268,ult:365,chain:'拂雪 摇霜 素风 冰簇 霜华',combo:[[5,33,72],[11,36,80],[12,36,81],[12,41,86],[8,78,103]],moves:'凝雪 冰屏 碎玉 霜华升 流冰 冰棺 冰锥 永夜雪葬'});
@@ -340,7 +349,7 @@ function branchImpact(p,o,a,d,k,bolt){
  if(k===2&&(high||low||a==='j5'||a==='shot'))applyState(o,'burning',120,7);
  if(k===3&&(high||low||a==='j3'))o.mark=300;
  if(k===4){
-   if(a==='j3'||a==='shot'||low||high)applyState(o,'bleeding',120,7);
+   if(p.kind!==4&&a==='shot')applyState(o,'bleeding',120,7);
    if(a==='j5'||high||low)o.vx=-d*3
  }
  if(k===5&&low)applyState(o,'weak',96);
@@ -353,4 +362,42 @@ function branchImpact(p,o,a,d,k,bolt){
    if(low)applyState(o,'root',40);
    if(a==='j5'||a==='shot')applyState(o,'weak',100)
  }
+}
+
+// 绯月姬。印记挂在目标身上，分身仅作一次独立判定，不能触发新的分身。
+const moonDirect=a=>/^(j[1-5]|air[23]?|dive|lift|low|shot|art4|up4|down4|second|extra|grab|rush|wheel|heel|sky4)$/.test(a);
+function bloodEcho(g,p,x,y,d,wait,range){
+ g.fields.push({p,kind:4,heroField:'phantom',x:cap(x,14,626),y,d,wait,r:range,life:wait+4,age:0})
+}
+function moonHit(g,p,o,a,amount,bolt){
+ const blood=bolt?bolt.blood:p.boost;
+ if(!moonDirect(a))return;
+ const bleed=o.states.bleeding,stacks=bleed?.petals||0;
+ if(stacks&&p.life>0){
+   const max=g.trial&&p.i===1?g.trial.path.at(-1).life:1000;
+   const gain=Math.max(0,Math.min(max-p.life,Math.floor(amount*(blood?.23:.13)),blood?22:13));
+   if(gain){p.life+=gain;g.fx('notice',p.x,p.y-74,p.d,4,'汲血 +'+gain,19)}
+ }
+ if(a==='extra'||a==='sky4'){
+   if(stacks)g.fx('notice',o.x,o.y-85,o.d,4,'葬花 ×'+stacks,24);
+   delete o.states.bleeding;
+   if(a==='sky4')return
+ }
+ if(['shot','lift','low','j3','art4','second','extra'].includes(a)||blood&&a==='j1'){
+   const n=a==='extra'?1:Math.min(3,stacks+1);
+   applyState(o,'bleeding',150,4+3*n);o.states.bleeding.petals=n
+ }
+ if(blood&&['j5','air3','shot','up4','down4'].includes(a))
+   bloodEcho(g,p,o.x+p.d*38,o.y,-p.d,12,68)
+ if(p.life<=350&&p.meter===3&&!p.awake&&!p.furyUsed){
+   p.furyUsed=true;p.fury=240;g.note(p,'血月暴走')
+ }
+}
+function moonStep(g,p,o,b){
+ if(!b.u||p.kind!==4||!p.meter||!o.states.bleeding?.petals||Math.abs(o.x-p.x)>265||Math.abs(o.y-p.y)>76)return false;
+ const d=Math.sign(o.x-p.x)||p.d;
+ p.meter--;p.qi-=20;p.gasTick=0;p.dc=stride.length;p.evaded=true;if(!p.qi)p.empty=180;
+ bloodEcho(g,p,p.x,p.y,d,8,66);
+ p.x=cap(o.x-d*36,14,626);p.vx=0;p.d=d;
+ g.start(p,'rush');g.note(p,'踏樱');return true
 }

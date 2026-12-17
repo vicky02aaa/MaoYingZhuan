@@ -186,6 +186,8 @@ function celActor(p,t,ghost,alt){
   shape60('#711931','M-6 -17Q-22 -14 -27 15L-23 12L-24 17L-10 14L1 -3Z');
   stroke60(gold60,.8,-12,-10,-20,11,-24,14)
  }
+ const queen=k===4&&(p.awake||p.boost&&a);
+ if(queen)crimsonWings(t,q,hurt);
  const arm=(d)=>{
    const punch=[2,3,9].includes(k)&&beat;
    const leading=punch&&beat.i%2?-1:1;
@@ -197,7 +199,13 @@ function celActor(p,t,ghost,alt){
    let dy=guard?-21+d*5:hurt?-14:run?-5-d*pace*6:-5+d*2+(1-q)*(d===1?[0,-4,-9,-7,1,1,-4,-3,-1,-10][k]:[1,-5,-6,-8,0,0,-6,-8,-2,-10][k])+hit*(Math.sin(angle)*13-10)-wind*11+Math.cos(phase+d);
    if(punch&&d===leading){dx+=q*(d<0?48:9);dy-=q*(beat.i===2?10:2)}
    if(a==='grab'){dx+=(d<0?33:5)*q;dy-=q*(12+d*5)}
-   if(k===4&&d<0)dx+=q*(beat&&beat.i%2?48:12);
+   if(k===4){
+     const lead=beat&&beat.i%2?-1:1;
+     if(d<0)dx+=q*(lead<0||a==='extra'?48:12);
+     if(beat&&beat.i<4&&d!==lead){dx-=q*14;dy+=q*9}
+     if(a==='second'){dx=Math.cos(angle+d*1.4)*23;dy=-10+Math.sin(angle+d*1.4)*15}
+     if(a==='extra'){dy=-12+d*13*q;angle=-d*.75}
+   }
    if(air&&!a){dx-=8;dy-=d*4}
    if(p.dash){dx-=14;dy-=3}
    link60(d*6,-14,dx,dy,(k===7||k===1?8:5)*width,base,light,trim,-d*7);
@@ -207,7 +215,7 @@ function celActor(p,t,ghost,alt){
     const ready=[.63,-.78,0,0,d<0?2.8:.69,2.89,-1.06,-.21,.46,0][k];
     const follow=m?Math.sin(cap((f-m[1])/8,0,1)*Math.PI)*.27:0;
     c.rotate(ready+(angle-ready)*q-wind*.7+follow+(guard?-1.25:0)+.055*Math.sin(phase));
-    weapon60(k,trim,t,p,q,d);c.restore()
+    if(queen)c.scale(1.48,1.35);weapon60(k,trim,t,p,q,d);c.restore()
    }
  };
  arm(-1);
@@ -239,6 +247,9 @@ function celActor(p,t,ghost,alt){
  c.restore();
  c.save();c.translate(1,-25);c.rotate(-lean*.012+(hurt?-.4:wind*.14));face60(k,trim,hurt?'hurt':guard?'guard':q>.5?'attack':'idle',t,gust);c.restore();
  arm(1);
+ if(k===4&&(p.fury||queen)&&display.effects){
+   for(let j=0;j<8;j++)petal(Math.sin(t*.07+j*3)*31,16-((t+j*14)%57),j+t*.1,.76,'#ff4583')
+ }
  if(p.flash&&display.flash)glow(1,-14,31,'#fff8e6ac');
  c.restore()
 }
@@ -247,4 +258,36 @@ function school60(p,t,f,r){
  if(p.scroll===1)for(let n=0;n<3;n++)strokeArc(10,-32,r*.55,-78+43*n,r,-29,'#88f6ec',2);
  if(p.scroll===2)for(let j=0;j<6;j++)poly(j%2?'#ffb95a':'#fff0bc',j*14,-1,18+j*14,-48-23*Math.sin(j*.62),16+j*14,-1);
  if(p.scroll===3)for(let n=0;n<4;n++)strokeArc(-80,-46+n*11,3,-50+n*9,54,-29,'#baafff',3)
+}
+
+// 血翼分成肩胛、翼膜和三枚飞羽。受击时收拢，蓄势时随重心抬升。
+function crimsonWings(t,q,hurt){
+ for(const d of [-1,1]){
+  c.save();c.translate(0,-15);c.scale(d*(d>0?.68:1),1);
+  c.rotate((hurt?.54:0)+Math.sin(t*.14)*.16+q*.35);
+  shape60('#631332','M-3 5Q-18 -16 -48 -22Q-39 -16 -36 -9L-48 -13L-32 0L-40 1L-22 8L-24 14L-2 8Z','#ea3874',1);
+  for(let j=0;j<3;j++){
+   c.save();c.translate(-3-j*2,j*3);c.rotate(-j*.23);c.scale(1-.13*j,1-.11*j);
+   shape60('#cb1649','M0 3Q-19 -19 -48 -22Q-20 -9 -15 2L-24 -4L-13 5Z','#ff537e',.6);
+   shape60('#ff96ad','M-9 -3Q-28 -21 -45 -21Q-25 -15 -9 -3Z',null);c.restore()
+  }
+  c.restore()
+ }
+}
+function funeralMoon(p,o,t,f,q){
+ c.save();const x=p.i?505:135;
+ if(f<0){
+   c.beginPath();c.moveTo(0,86);c.lineTo(640,62);c.lineTo(640,168);c.lineTo(0,192);c.closePath();c.clip();
+   rect(0,60,640,140,'#320b24');
+   for(let j=0;j<17;j++)stroke60(j%3?'#9b1548':'#ff5277',j%4+1,0,82+j*7,640,48+j*7);
+   c.translate(x+(p.i?1:-1)*(1-q)*97,155);c.scale(p.i?-8:8,8);face60(4,'#ff2863','attack',t,7)
+ }else{
+   const u=cap(f/9,0,1);
+   for(let n=0;n<8;n++){
+    const a=n*rad/8+.37,r=174*(1-u)+48;
+    ribbon57([o.x+Math.cos(a)*r,o.y-35+Math.sin(a)*r,o.x,o.y-35],'#ff185d',3);
+   }
+   for(let n=0;n<44;n++)petal(o.x+Math.sin(n*3.4+t*.04)*(30+n*3),o.y-44+Math.cos(n*2.7+t*.09)*118,n+t*.12,1+n%3*.3,n%3?'#ff4991':'#fff1de')
+ }
+ c.restore()
 }

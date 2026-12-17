@@ -130,6 +130,7 @@ function combatMove(k,a,boost){
  const key=k+':'+a;
  if(boostedMoves.has(key))return boostedMoves.get(key);
  const m=base.slice();
+ if(k===4&&/^j[1-5]$/.test(a))m[5]+=16;
  if(a==='shot')m[2]=Math.round((m[0]+m[1]+m[2])/1.15)-m[0]-m[1];
  else if(/^j[1-5]$/.test(a)){
    m[0]=Math.round((m[0]+7)/1.15)-7;
@@ -249,7 +250,7 @@ class Arena{
    p.d=Math.sign(o.x-p.x)||p.d;
    this.fx('notice',p.x,p.y-63,p.d,p.kind,arts[p.kind][0][6],22)
  }
- p.retry=false;if(finishers.includes(a))p.beans=0
+ p.retry=false;if(finishers.includes(a)){p.beans=0;if(p.kind===4&&p.boost)p.awake=0}
  }
  action(p,b){
  const k=b.key,a=p.a;
@@ -259,6 +260,7 @@ class Arena{
    const foe=this.p[1-p.i],side=foe.d||1;
    let x=foe.x-48*side;
    if(x<14||x>626)x=foe.x+60*side;
+   if(p.kind===4&&b.s&&p.meter){p.meter--;bloodEcho(this,p,p.x,p.y,p.d,10,83)}
    this.fx('decoy',p.x,p.y,p.d,p.kind,'',26);
    Object.assign(p,{x,y:foe.y,d:Math.sign(foe.x-x),vx:0,vy:0,ground:foe.ground,jumps:foe.ground?0:1,
     a:'',ice:0,fall:false,stun:0,chain:0,lifts:0,damage:0,wasHit:0,flash:0,inv:16,escapeCD:900,beans:p.beans-1,
@@ -318,7 +320,7 @@ class Arena{
  if(k==='lDash'){
  if(p.dc||(!p.ground&&p.airDash))return false;
  
- if(p.qi<20)return true;if(!p.ground)p.airDash=true;
+ if(p.qi<20)return true;if(p.kind===4&&moonStep(this,p,o,b))return true;if(!p.ground)p.airDash=true;
  p.qi-=20;p.gasTick=0;if(!p.qi)p.empty=180;
  if(a)p.evaded=true;
  p.a='';p.cancel=0;p.dash=stride.length;p.dd=b.x||p.d;p.dc=stride.length;
@@ -485,7 +487,7 @@ class Arena{
    const duration=Math.max(4,Math.abs(o.x-x0)/v);
    const lane=p.lane||0,empowered=lane===1&&p.kind===5&&p.meter>0;
    if(empowered){p.meter--;this.fx('notice',p.x,p.y-72,p.d,5,'剑意 · 裂空',20)}
-   this.shots.push({owner:p,source:p.kind,x:x0,y:lane<0?Math.min(298,p.y-10):y0,v:p.d*v,vy:lane<0?0:vy,age:0,duration,trail:[],lane,empowered})
+   this.shots.push({owner:p,source:p.kind,x:x0,y:lane<0?Math.min(298,p.y-10):y0,v:p.d*v,vy:lane<0?0:vy,age:0,duration,trail:[],lane,empowered,blood:p.kind===4&&p.boost})
  }
  if(a==='rise'||a==='fan'){p.vy=-6;p.ground=false;p.jumps=1}
  if(this.sound)this.sound(({j1:'claw',j2:'turn',j3:'sweep',j4:'knee',j5:'finish',breach:'crush',wheel:'turn',heel:'finish',dive:'finish',rush:'finish',shot:'wave'})[a]||'swish')}
@@ -498,6 +500,7 @@ class Arena{
  }
  }
  if(p.kind>=4)speed=heroMotion(this,p,o,speed);
+ if(p.kind===4&&!p.a&&!p.dash&&(p.awake||p.fury))speed*=1.18;
  // 普攻随目标跟进，给前伸的手脚留出空间，避免两人重叠。
  if(['j1','j2','j3','j4','j5','wheel','heel','rush'].includes(p.a)&&speed*p.d>0)
    speed=p.d*Math.min(Math.abs(speed),Math.max(0,(o.x-p.x)*p.d-40));
@@ -693,6 +696,7 @@ class Arena{
  if(p.kind<4&&!o.bounced&&(a==='j5'||a==='second'&&p.kind<3&&p.kind!==1))o.rebound=p.kind+1;
  branchImpact(p,o,a,dir,source,bolt);
  if(source===7&&frostFrames[a])snowBind(this,p,o,a);
+ if(p.kind===4&&source===4)moonHit(this,p,o,a,dam,bolt);
  if(p.kind>=4&&source===p.kind)heroImpact(this,p,o,a,dir,bolt);
  if(!(source===7&&a==="sky7")&&(o.lifts>=3||o.chain>=12)){o.ice=0;o.inv=60;o.vy=4;o.fall=true;o.stun=50}
  this.shake=Math.max(this.shake,fin>=0?8:heavy?4:1.6);fx();

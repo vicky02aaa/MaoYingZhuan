@@ -223,7 +223,7 @@ function skillBar(p,i){
  '<div class="points"><div>'+('<i></i>'.repeat(4))+'</div><small id="charge'+i+'"></small></div></div>'
 }
 function resources(p,i){
- const k=p.kind,keys=[8,14,15,9],nameset=[p.phase3?extraSkills[k][6]:p.phase2?arts[k][0][6]:moves[openers[k]][6],scrolls[p.scroll][0],'替身',moves[finishers[k]][6]];
+ const k=p.kind,keys=[8,14,15,9],nameset=[p.phase3?extraSkills[k][6]:p.phase2?arts[k][0][6]:moves[openers[k]][6],scrolls[p.scroll][0],'替身',ultLabel(p)];
  const seconds=v=>(Math.ceil(v/6)/10).toFixed(1);
  [p.phase2||p.phase3?0:p.cd,p.extraCD,p.escapeCD,0].forEach((v,j)=>{
   const el=$('ab'+i+j),lock=j===2&&!p.beans||j===3&&p.beans<4;
@@ -333,7 +333,11 @@ function showTrial(){
      row(button('继续战斗','close','primary'),button('按键设置','bind'),button('画面与声音','viewSettings'),leave));
  }
 }
+function ultLabel(p){
+ return p.kind===4&&(p.awake||p.a==='sky4'&&p.boost)?'血月葬花':moves[finishers[p.kind]][6]
+}
 function routes(){
+ const hero=G.p[0],zone=field({...hero,a:finishers[hero.kind]},G.p[1]);
  const key=i=>'<kbd>'+keyName(bind[0][i])+'</kbd>',j=key(4),l=key(6),f='前';
  const kit=arts[G.p[0].kind];
  const list=[
@@ -346,9 +350,10 @@ function routes(){
  ['逐影',l+' → 按住 '+j,'冲刺途中出招'],
  ['挑空追击',j+' → '+j+' → '+key(2)+' ＋ 按住 '+j,'挑飞后自动追打三击并下砸'],
  ['坠星','空中 '+key(3)+' ＋ '+j,'空中任一击命中后可提前下砸'],
- [moves[finishers[G.p[0].kind]][6],key(9)+'　四豆','范围 '+moves[finishers[G.p[0].kind]][5]],
+ [ultLabel(hero),key(9)+'　四豆',hero.kind===3&&G.p[1].mark?'雷标锁定':'正面 '+Math.round(hero.d===1?zone[0]+zone[2]-hero.x:hero.x-zone[0])],
  [moveOf(G.p[0].kind,'shot')[6],key(7),styles[G.p[0].kind].tip]
  ];
+ if(hero.kind===4)list.splice(1,0,['踏樱',key(2)+' ＋ '+l,'目标有樱痕，耗一印及 20 气'],['血影替身',key(3)+' ＋ '+key(15),'受击时替身，额外一印留影'],['血月葬花',key(13)+' → '+key(9),'觉醒期间消耗四豆与剩余时间']);
  dialog('routes','连招表','<div class="routes">'+list.map(([name,keys,note])=>'<b>'+name+'</b><span>'+keys+'</span><small>'+note+'</small>').join('')+'</div><p>'+chainText(G.p[0].kind)+'<br>受击按 '+key(15)+' 替身　·　按住下方向普通格挡，主动防反需装备镜返式。</p>'+
  row(button('贴身练习','near'),button('破防练习','shield'),button('拉远练习','far'),button('继续训练','close','primary')))
 }
@@ -518,7 +523,7 @@ function draw(){
  if(trial)s=trialOverview();
  if(G.rows&&!debug)s=G.mode===2?'2P　'+teamKeys.map((_,i)=>keyName(bind[1][10+i])+' '+labels[10+i]).join('　'):bonds[a.bond][0]+' · '+bonds[a.bond][1]+(!G.mode?'　│　F 补满两人气血　·　点击头像调整阵容':'　│　三局两胜');
  if(!G.mode&&!debug&&a.retry)s+='　│　等候出招';
- if(!G.mode&&!debug&&a.a)s+='　│　'+(a.a==='shot'&&a.lane?branches[a.kind][a.lane>0?2:3]:moveOf(a.kind,a.a)[6]);
+ if(!G.mode&&!debug&&a.a)s+='　│　'+(a.a==='sky4'?ultLabel(a):a.a==='shot'&&a.lane?branches[a.kind][a.lane>0?2:3]:moveOf(a.kind,a.a)[6]);
  if(!G.mode&&G.drill==='far')s+='　│　间距 '+Math.round(Math.abs(a.x-b.x))+' / 612';
  if(!G.mode&&b.broken)s+='　│　破防 '+b.broken+'F';
  if(!G.mode&&G.drill==='defend')s='每轮自动复位　·　挨打按 '+keyName(bind[0][15])+' 替身　·　来招前按 '+keyName(bind[0][3])+' 普通格挡';

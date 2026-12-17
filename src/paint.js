@@ -709,7 +709,7 @@ function skyBanner(p){
  poly('#070e1bef',-108,-22,110,-22,89,-12,104,-9,84,18,-111,18,-94,6,-116,2);
  skyStroke([-108,-22,110,-22,85,-18],col,1.5);skyStroke([-111,18,84,18,102,10],col,1);
  skySeal(-76,-2,13,p.f*.06,col,6);
- glyph('奥 义',-40,2,col,11);glyph(m[6],29,6,'#ffefd0',22);c.restore()
+ glyph('奥 义',-40,2,col,11);glyph(k===4&&p.boost?"血月葬花":m[6],29,6,'#ffefd0',22);c.restore()
 }
 
 let cameraX=0,lastScene=null,lastTick=-1;
@@ -1239,7 +1239,7 @@ function drawStatus(p,t){
    rect(x-31,y-10,62,16,'#081422e6');rect(x-31,y-10,2,16,color);
    rect(x-30,y+5,60*v.time/v.total,1.5,color);
    glyph(symbols[id],x-21,y+2,color,12);
-   glyph(label,x-3,y+2,color,10);
+   glyph(v.petals?'樱×'+v.petals:label,x-3,y+2,color,10);
    glyph((Math.ceil(v.time/6)/10).toFixed(1),x+19,y+2,'#fff7e5',9);
    if(!display.effects)return;
    const X=p.x,Y=p.y;
@@ -1399,13 +1399,17 @@ function legendBody(p,t,ghost,alt){
 function legendGauge(p,team){
  const x=p.i?433:207,y=team?122:108,h=roster[p.kind];
  rect(x-57,y-12,114,16,'#070f20dc');
- const txt=p.charge&&p.a===openers[p.kind]?'蓄力 '+Math.round(p.charge/45*100)+'%':p.stance?(p.kind===6?'守势':'柔劲'):h.resource;
+ const txt=p.kind===4&&p.awake?'妖姬':p.kind===4&&p.fury?'暴走':p.charge&&p.a===openers[p.kind]?'蓄力 '+Math.round(p.charge/45*100)+'%':p.stance?(p.kind===6?'守势':'柔劲'):h.resource;
  glyph(txt,x-24,y,h.color,10);
  for(let i=0;i<3;i++)poly(i<p.meter?h.color:'#536170',x+9+i*15,y-4,x+14+i*15,y-9,x+19+i*15,y-4,x+14+i*15,y+1)
 }
 function legendField(e,t){
  const col=scar[e.kind];
- if(e.heroField==='phantom')cat({...e.p,x:e.x,y:e.y,a:'j3',f:12},t,true);
+ if(e.heroField==='phantom'){
+   cat({...e.p,kind:4,x:e.x,y:e.y,d:e.d,a:'j3',f:Math.min(14,5+e.age)},t,true);
+   skyRing(e.x,e.y-10,e.r,9,'#ff659888',1);
+   if(e.age>=e.wait-2)ribbon57([e.x-e.r,e.y-12,e.x,e.y-51,e.x+e.r,e.y-19],'#fa2767',2)
+ }
  else if(e.heroField==='frostwall'){
    for(let j=-2;j<=2;j++)poly('#bdf8ffbf',e.x+j*14-9,e.y,e.x+j*16,e.y-77+12*Math.abs(j),e.x+j*14+9,e.y)
  }else{
@@ -1432,6 +1436,7 @@ function legendSky(p,o,t){
    poly('#fffeeb',-r,0,0,-w,r,0,0,w);c.restore()
  };
  if(k===4){
+   if(p.boost)funeralMoon(p,o,t,f,q);
    dot(318,152,65*q,'#ad1947');dot(333,140,53*q,'#310b2b');
    for(let j=0;j<70;j++){
      const a=j*2.4+t*.026,r=24+(j*47)%247;
