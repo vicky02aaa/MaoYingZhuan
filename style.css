@@ -177,3 +177,6 @@ nav button{padding:0 1.15cqw}
 .manuals button{padding:.48cqw;line-height:1.55;text-align:left}
 .manuals svg{float:left;width:3cqw;height:3cqw;margin:.38cqw .65cqw .2cqw .35cqw}
 .manuals button:nth-child(n+9){border-left:3px solid #daa86d}
+.ability[data-state=again]::after{content:"";position:absolute;bottom:0;left:2%;width:96%;height:.3cqw;background:#ffe09a;transform-origin:left;transform:scaleX(var(--remain));box-shadow:0 0 .5cqw #ff9900}
+.ability[data-state=again].lastBeat{background:#792d24;border-color:#ff9769}
+.ability[data-state=again].lastBeat::after{background:#ff936e}

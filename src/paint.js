@@ -876,11 +876,31 @@ function render(g,debug,shake){
      c.beginPath();c.arc(x,y,10+f*36+i*8,0,rad);c.stroke()
    }
  }
+ if(e.type==='tickDamage'){
+   const tint=statesInfo[e.color][1];
+   const u=cap(x+(e.color==='burning'?23:-23),28,612);
+   glyph(statesInfo[e.color][0]+e.txt,u,y-10-26*f,tint,11)
+ }else{
+ const tint=e.element?statesInfo[e.element][1]:guard?'#8df6ff':e.finishing?'#ffad5a':'#ffe59f';
+ if(display.effects&&!guard&&f<.55&&(e.element||e.finishing||e.type==='heavy')){
+   c.save();c.translate(x,y);c.scale(e.d,1);
+   const r=Math.sqrt(f+.01)*(e.finishing?105:68);
+   c.globalAlpha*=1-f/.55;
+   glow(0,0,36,tint+'5a');
+   skyRing(0,0,r*.58,r,tint,2);
+   for(let i=0;i<9;i++){
+     const a=i*2.4+f*.55,U=Math.cos(a),V=Math.sin(a),b=r*(.9+i%3*.36);
+     poly(i%2?tint:'#fff9d8',U*b,V*b,U*b*.55-V*2,V*b*.55+U*2,U*b*.29,V*b*.29,U*b*.55+V*2,V*b*.55-U*2)
+   }
+   if(e.finishing)skyStroke([-r,r*.52,0,0,r*1.35,-r*.7],'#fff9e2',3);
+   c.restore()
+ }
  if(display.effects&&f<.56)for(let j=0;j<13;j++){
  let a=j*2.4,h=(14+f*(j%3?29:87)),u=Math.cos(a),v=Math.sin(a);
- line(x+u*h*f,y+v*h*f,x+u*h,y+v*h,guard?'#87edff':j%2?'#fffbd9':'#ffab42',j%3?1:2)
+ line(x+u*h*f,y+v*h*f,x+u*h,y+v*h,j%2?'#fffbd9':tint,j%3?1:2)
  }
- glyph(e.txt,cap(x+e.d*12,32,608),y-18-f*28,guard?'#8df6ff':'#ffe59f',12)
+ glyph(e.txt,cap(x+e.d*12,32,608),y-18-f*28,tint,e.finishing?16:12)
+ }
  }
  c.restore()
  }
@@ -1181,6 +1201,7 @@ function drawStatus(p,t){
  Object.entries(p.states).forEach(([id,v],i)=>{
    const [label,color]=statesInfo[id],x=(p.i?588:52)+(p.i?-1:1)*(i%4)*65,y=86+Math.floor(i/4)*19;
    rect(x-31,y-10,62,16,'#081422e6');rect(x-31,y-10,2,16,color);
+   rect(x-30,y+5,60*v.time/v.total,1.5,color);
    glyph(symbols[id],x-21,y+2,color,12);
    glyph(label,x-3,y+2,color,10);
    glyph((Math.ceil(v.time/6)/10).toFixed(1),x+19,y+2,'#fff7e5',9);
@@ -1195,6 +1216,18 @@ function drawStatus(p,t){
          poly(color,u-4,h,u+3,h,u+6*Math.sin(t+j),h-12*(1-f))
        }else line(u,Y-47+f*45,u-4,Y-41+f*45,color,1.6)
      }
+   }else if(id==='wind'||id==='cold'||id==='pull'){
+     for(let j=0;j<3;j++){
+       const pts=[];
+       for(let u=0;u<15;u++){
+         const angle=t*.085+j*2+u*.18;
+         pts.push(X+Math.cos(angle)*(25+j*3),Y-4-j*6+Math.sin(angle)*5-u*.5)
+       }
+       skyStroke(pts,color,1.4);
+       if(id==='cold')glyph('❄',pts[0],pts[1]-9,color,11)
+     }
+   }else if(id==='seal'||id==='root'){
+     skySeal(X,Y-30,26,t*.035,color,6);glyph(id==='seal'?'封':'缚',X,Y-25,color,15)
    }else if(id==='shock'||id==='weak'){
      for(let j of [-1,1])skyStroke([X+j*18,Y-60,X+j*(23+4*Math.sin(t)),Y-35,X+j*13,Y-39,X+j*22,Y-9],color,2)
    }else if(id==='daze'){

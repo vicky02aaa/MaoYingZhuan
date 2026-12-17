@@ -30,16 +30,17 @@ v0.4.6 passed
 焚城 [[105,5],[105,5],[85,3],[0,0],[0,0]]
 霜翎 [[51,3],[51,3],[0,0],[0,0],[0,0]]
 弦月 [[96,3],[96,3],[91,3],[44,1],[0,0]]
-CPU 0 283 852
-CPU 1 129 845
+CPU 0 387 852
+CPU 1 246 845
 CPU 2 210 1000
 CPU 3 442 773
 CPU 4 210 1000
 CPU 5 210 1000
-CPU 6 124 846
+CPU 6 257 846
 CPU 7 210 956
 93 passed
 241 passed
 32 chain scenarios and status tests passed
 24 passed
 78 checks passed
+32 timing routes and 720 cooldown frames passed

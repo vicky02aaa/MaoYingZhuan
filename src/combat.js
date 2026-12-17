@@ -33,6 +33,7 @@ for(let k=1;k<4;k++){
 // 保留旧动作数据，按下防御不再触发反击。
 [[3,4,12,62,22,67,'返影爪'],[4,4,15,54,24,94,'卷雪引'],[5,5,18,90,27,76,'震炉掌'],[3,4,14,58,32,70,'逆雷踢']].forEach((m,i)=>styles[i].riposte=m);
 moves.riposte=styles[0].riposte;
+const linkFrames=180,skillCooldown=360;
 const openers=['pierce','snow','palm','zip'];
 const arts=[
  [[4,4,12,68,26,74,'折影返爪'],[5,3,21,74,32,35,'翻肩换位'],'绕背返爪','背投','低弹快追'],
@@ -67,7 +68,7 @@ const statesInfo={
 };
 function applyState(p,id,time,dot=0){
  const prev=p.states[id];
- p.states[id]={time,interval:prev?.interval||60,dot}
+ p.states[id]={time,total:time,interval:prev?.interval||60,dot}
 }
 function controlScale(p){
  const scale=[1,.7,.45][p.controlDebt];
@@ -81,7 +82,7 @@ function tickStates(g,p){
      v.interval=60;
      if(p.life&&!p.phaseTime&&!p.inv){
        p.life=Math.max(0,p.life-v.dot);
-       g.fx('notice',p.x,p.y-55,p.d,p.kind,statesInfo[id][0]+' −'+v.dot,18)
+       g.fx('tickDamage',p.x,p.y-51,p.d,id,'−'+v.dot,24)
      }
    }
    if(!--v.time)delete p.states[id]
@@ -225,7 +226,7 @@ class Arena{
  start(p,a){
  Object.assign(p,{skyAt:undefined,skyAim:undefined,skyBox:null,reply:0,prevBoost:p.boost,boost:!!p.awake,prevMove:p.a,prevF:p.f,a,f:0,hit:false,cancel:0,inv:0,hold:false,parry:0,walk:0,dash:0,slip:0});
  if(finishers.includes(a)&&this.sound)this.sound('seal'+p.kind);
- if(specials.includes(a)){p.cd=240;p.phase2=p.phase3=0;p.earned=false}
+ if(specials.includes(a)){p.cd=skillCooldown;p.phase2=p.phase3=0;p.earned=false}
  if(a.startsWith('scroll')){
    // 起手锁定落点，留给对手走位时间。
    p.sealX=this.p[1-p.i].x;
@@ -382,7 +383,7 @@ class Arena{
  if(!k.j)p.retry=false;
  else if(p.stun||p.down||p.block)p.retry=true;
  if(p.landing)p.landing--;
- for(const f of ['pursue','phase2','phase3','kickOff','reply','stun','broken','block','slip','dodgeCD','dc','lock','inv','regen','show','flash','tech','down','wasHit'])if(p[f])p[f]--;
+ for(const f of ['pursue','kickOff','reply','stun','broken','block','slip','dodgeCD','dc','lock','inv','regen','show','flash','tech','down','wasHit'])if(p[f])p[f]--;
  // 点按与长按都必须完成整段收招，不能借下一发提前取消。
  const finished=p.a&&p.f>=combatMove(p.kind,p.a,p.boost).slice(0,3).reduce((a,b)=>a+b);
  const fired=finished&&p.a==='shot';
@@ -439,8 +440,8 @@ class Arena{
  let f=p.f-m[0];
  // 命中立即开放续段，未命中完整打完有效帧再开放，避免提前截掉判定。
  if(f===m[1]){
-   if(a===openers[p.kind]&&!p.phase2)p.phase2=48;
-   if(a==='second'&&!p.phase3)p.phase3=48
+   if(a===openers[p.kind]&&!p.phase2)p.phase2=linkFrames;
+   if(a==='second'&&!p.phase3)p.phase3=linkFrames
  }
  if((a==='scroll2'&&(f===7||f===13))||(a==='scroll7'&&f===17)||(a==='scroll6'&&(f===6||f===11)))p.hit=false;
  if(a==='scroll5'&&f===14)this.fields.push({p,x:p.x,y:p.y,r:m[5],age:0});
@@ -651,8 +652,8 @@ class Arena{
    else {o.vx=dir*21}
  }
  if(a==='scroll3')o.vx=(Math.sign(o.x-p.x)||dir)*4;
- if(a===openers[p.kind]&&p.a===a)p.phase2=48;
- if(a==='second'&&p.a===a)p.phase3=48;
+ if(a===openers[p.kind]&&p.a===a)p.phase2=linkFrames;
+ if(a==='second'&&p.a===a)p.phase3=linkFrames;
  if(a==='grab'){
    p.cancel=0;o.toss=9;o.vx=o.vy=0;o.fall=false;o.block=0;o.parry=0;
    this.fx('notice',p.x,p.y-55,dir,p.kind,m[6],25)
@@ -664,7 +665,10 @@ class Arena{
  }
  if(!o.bounced&&(a==='j5'||a==='second'&&p.kind<3&&p.kind!==1))o.rebound=p.kind+1;
  if(o.lifts>=3||o.chain>=12){o.inv=60;o.vy=4;o.fall=true;o.stun=50}
- this.shake=fin>=0?8:heavy?4:1.6;fx();this.fx(heavy?'heavy':'hit',o.x-dir*8,o.y-31,dir,p.kind,'−'+dam,23)
+ this.shake=Math.max(this.shake,fin>=0?8:heavy?4:1.6);fx();
+ const element={scroll0:'wind',scroll2:'weak',scroll3:'shock',dashSeal:'shock',scroll4:'daze',scroll5:'burning',burn:'burning',scroll6:'cold',scroll7:'bleeding',mirrorHit:'ambush',drainPalm:'seal',vortexEnd:'pull'}[a];
+ this.fx(heavy?'heavy':'hit',o.x-dir*8,o.y-31,dir,p.kind,'−'+dam,23);
+ Object.assign(this.effects.at(-1),{element,finishing:a==='extra'||a==='j5'||fin>=0})
  }
  tick(keys=[{},{}]){
  if(this.end)return;
@@ -676,7 +680,7 @@ class Arena{
    tickStates(this,p);
    if(p.ice===1&&this.freeze)applyState(p,"cold",120);
    if(p.ice&&this.freeze){p.ice--;p.stun=Math.max(0,p.stun-1)}
-   for(const key of ['strike','phaseTime','iron','mirror','restore','escapeCD','extraCD','cd','duoCD'])if(p[key])p[key]--;
+   for(const key of ['phase2','phase3','strike','phaseTime','iron','mirror','restore','escapeCD','extraCD','cd','duoCD'])if(p[key])p[key]--;
    if(p.bench)for(const key of ['cd','extraCD'])if(p.bench[key])p.bench[key]--;
    if(p.empty)p.empty--;
    else if(!p.states.seal&&p.qi<100&&!p.dash&&++p.gasTick>=(p.awake||(p.i===0&&this.trial?.has('breath'))?4:6)){p.gasTick=0;p.qi++}

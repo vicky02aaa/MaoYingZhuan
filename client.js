@@ -95,6 +95,7 @@ function sound(t){
    tone(from*.5,to*.4,duration*1.4,.085);
    return
  }
+ if(t==='tickDamage'){tone(320,170,.07,.032,'triangle');return}
  if(t==='dash'){tone(870,144,.105,.05,'sawtooth');tone(195,55,.14,.08)}
  else if(t==='claw')tone(480,160,.065,.065);
  else if(t==='turn')tone(310,860,.085,.04);
@@ -221,6 +222,12 @@ function resources(p,i){
   const el=$('ab'+i+j),lock=j===2&&!p.beans||j===3&&p.beans<4;
   const state=v?'cool':lock?'locked':j===0&&(p.phase2||p.phase3)?'again':'ready';
   if(el.dataset.state!==state)el.dataset.state=state;
+  if(j===0){
+    const left=p.phase3||p.phase2;
+    el.style.setProperty('--remain',left/linkFrames);
+    el.classList.toggle('lastBeat',!!left&&left<=60);
+    el.title=left?'可立即续按，剩余 '+seconds(left)+' 秒':'三段技 · 冷却 6 秒'
+  }
   const tag=keyName(bind[i][keys[j]])+' '+nameset[j],txt=v?seconds(v):lock?(j===2?'缺豆':p.beans+'/4'):state==='again'?(p.phase3?'三段 ':'二段 ')+seconds(p.phase3||p.phase2):'';
   if(el.lastChild.textContent!==tag)el.lastChild.textContent=tag;
   if(el.children[1].textContent!==txt)el.children[1].textContent=txt
@@ -323,7 +330,7 @@ function routes(){
  const key=i=>'<kbd>'+keyName(bind[0][i])+'</kbd>',j=key(4),l=key(6),f='前';
  const kit=arts[G.p[0].kind];
  const list=[
- ['专属三段',key(8)+' 可空挥续按两次',kit[0][6]+' → '+extraSkills[G.p[0].kind][6]],
+ ['专属三段',key(8)+' 每段 3 秒内续按',kit[0][6]+' → '+extraSkills[G.p[0].kind][6]],
  [kit[1][6],key(3)+' ＋ '+key(7),'抓防御 · '+kit[3]],
  [scrolls[G.p[0].scroll][0],key(14),scrolls[G.p[0].scroll][1]+' · 可在选人页更换'],
  ['五连击','按住 '+j+' 或连按，空挥也能接',styles[G.p[0].kind].title],
@@ -508,8 +515,8 @@ function draw(){
  if(!G.mode&&b.broken)s+='　│　破防 '+b.broken+'F';
  if(!G.mode&&G.drill==='defend')s='每轮自动复位　·　挨打按 '+keyName(bind[0][15])+' 替身　·　来招前按 '+keyName(bind[0][3])+' 普通格挡';
  if(G.drill==='corner')s='墙边　·　'+arts[a.kind][4]+'　│　'+keyName(bind[0][8])+' 可空挥续按　·　'+keyName(bind[0][3])+' ＋ '+keyName(bind[0][7])+' 抓投';
- if(a.phase2)s='再按 '+keyName(bind[0][8])+'　'+arts[a.kind][0][6]+'　·　'+arts[a.kind][2];
- if(a.phase3)s='再按 '+keyName(bind[0][8])+'　第三段 · '+extraSkills[a.kind][6];
+ if(a.phase2)s='二段 '+(Math.ceil(a.phase2/6)/10).toFixed(1)+' 秒　再按 '+keyName(bind[0][8])+'　'+arts[a.kind][0][6]+'　·　'+arts[a.kind][2];
+ if(a.phase3)s='三段 '+(Math.ceil(a.phase3/6)/10).toFixed(1)+' 秒　再按 '+keyName(bind[0][8])+'　第三段 · '+extraSkills[a.kind][6];
  if(a.pursue&&b.stun)s='撞墙追击　·　再按 '+keyName(bind[0][4])+'　'+arts[a.kind][4];
  if(a.awake&&!debug&&!a.phase2&&!a.phase3&&!a.pursue)s+='　│　觉醒 · 回气 +50%　攻速 / 技能距离 / 技能伤害 +15%';
  write('stats',(record?'● 录制 '+(tape.length/60).toFixed(1)+'s　':loop?'循环回放　':'')+(panel==='step'?'逐帧　. 前进　Esc 继续　│　':'')+s);
