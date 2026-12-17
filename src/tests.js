@@ -41,7 +41,7 @@ function runChecks(){
        g.tick();
        if(p.a&&seen.at(-1)!==p.a)seen.push(p.a)
      }
-     return seen.join(',')==='j1,j2,j3,j4,j5'&&p.combo===5&&p.sum===190
+     return seen.join(',')==='j1,j2,j3,j4,j5'&&p.combo===5&&p.sum===(i?190:200)
    }));
    check(title+' five at wall',()=>{let g=at();g.p[i].x=i?52:588;g.p[1-i].x=i?14:626;
      return sim(g,85,{0:'j'},keys({j:true}),i).p[i].combo===5
@@ -70,7 +70,7 @@ function runChecks(){
        });
        check(title+' breach into five '+side+(swap?' reversed':''),()=>{
          let [g,h]=setup();h[i].j=true;sim(g,130,{},h);
-         return g.p[i].combo===5&&g.p[1-i].life===810
+         return g.p[i].combo===5&&g.p[1-i].life===(i?810:800)
        });
      }
    }
@@ -87,7 +87,7 @@ function runChecks(){
      return [...seen].join()==='j1,j2,j3,j4,j5'&&!g.p[i].combo&&g.p[1-i].life===1000
    });
    check(title+' press during stun',()=>{
-     let g=at();g.p[i].stun=21;sim(g,120,{0:'j'},keys({j:true}),i);return g.p[1-i].life===810
+     let g=at();g.p[i].stun=21;sim(g,120,{0:'j'},keys({j:true}),i);return g.p[1-i].life===(i?810:800)
    });
    check(title+' release cancels pending attack',()=>{
      let g=at();g.p[i].stun=21;sim(g,13,{0:'j'},keys({j:true}),i);sim(g,70);return g.p[1-i].life===1000
@@ -95,13 +95,13 @@ function runChecks(){
    check(title+' landing anchor',()=>{
      let g=at(192),p=g.p[i];sim(g,36,{0:'k'},keys({}),i);return p.ground&&p.y===310&&p.landing>0
    });
-   check(title+' held J ends at five',()=>{let p=sim(at(),120,{0:'j'},keys({j:true}),i).p[i];return p.combo===5&&p.sum===190&&!p.a});
+   check(title+' held J ends at five',()=>{let p=sim(at(),120,{0:'j'},keys({j:true}),i).p[i];return p.combo===5&&p.sum===(i?190:200)&&!p.a});
    check(title+' forward finisher',()=>{let g=sim(at(),18,{0:'j',9:'j'},keys({}),i);g.input(i,'j',forward);sim(g,30);return g.p[i].a==='heel'&&g.p[i].combo===4&&g.p[i].sum===134});
    check(title+' ranged at 480',()=>sim(at(480),85,{0:'uShot'},keys({}),i).p[1-i].life===970);
    check(title+' projectile reaches 560',()=>{let g=sim(at(560),85,{0:'uShot'},keys({}),i);return !g.shots.length&&g.p[1-i].life===970});
    check(title+' buffered dash J',()=>[0,1,4,9,12,14].every(delay=>{
      let g=at(192);g.input(i,'lDash');sim(g,delay);g.input(i,'j');sim(g,110,{},keys({j:true}));
-     return g.p[i].combo===5&&g.p[i].sum===195
+     return g.p[i].combo===5&&g.p[i].sum===(i?195:205)
    }));
    check(title+' simultaneous J dash reverse order',()=>{
      let g=at(192);g.input(i,'j');g.input(i,'lDash');sim(g,22);return g.p[1-i].life===959

@@ -366,7 +366,7 @@ function pauseMenu(){
 }
 function bindings(message='选择动作，再按键盘或鼠标键。重复绑定会交换键位。'){
  const deck=i=>'<p>'+(i?'2P':'1P')+'</p><div class="binds">'+bind[i].map((s,j)=>button(labels[j]+' <strong>'+keyName(s)+'</strong>','key'+i+j)).join('')+'</div>';
- dialog('bind','招式与按键',deck(0)+deck(1)+'<p id="msg" role="status">'+message+'</p><div id="mouseChoices">'+[0,2,1,3,4].map(n=>'<button disabled data-action="mouse'+n+'">'+mouseNames[n]+'</button>').join('')+'</div><p>按住普攻 五连　·　贴身左或右＋普攻 破防　·　冲刺接普攻 逐影<br>上＋普攻 挑空　·　下＋普攻 扫堂　·　下＋跳跃 穿台　·　空中下＋攻 坠星<br>上／下＋三段技 派生　·　四豆奥义　替身一豆　远招 15 气　·　冲刺 20 气　贴墙再跳蹬墙</p>'+row(button('恢复默认','defaults'),button('返回游戏','close','primary')))
+ dialog('bind','招式与按键',deck(0)+deck(1)+'<p id="msg" role="status">'+message+'</p><div id="mouseChoices">'+[0,2,1,3,4].map(n=>'<button disabled data-action="mouse'+n+'">'+mouseNames[n]+'</button>').join('')+'</div><p>按住普攻 五连　·　贴身左或右＋普攻 破防　·　冲刺接普攻 逐影<br>上＋远招 对空　·　下＋远招 近身抓投／远处贴地　<br>上＋普攻 挑空　·　下＋普攻 扫堂　·　下＋跳跃 穿台　·　空中下＋攻 坠星<br>上／下＋三段技 派生　·　四豆奥义　替身一豆　远招 15 气　·　冲刺 20 气　贴墙再跳蹬墙</p>'+row(button('恢复默认','defaults'),button('返回游戏','close','primary')))
 }
 async function save(){
  keysChanged=true;
@@ -515,7 +515,7 @@ function draw(){
  if(trial)s=trialOverview();
  if(G.rows&&!debug)s=G.mode===2?'2P　'+teamKeys.map((_,i)=>keyName(bind[1][10+i])+' '+labels[10+i]).join('　'):bonds[a.bond][0]+' · '+bonds[a.bond][1]+(!G.mode?'　│　F 补满两人气血　·　点击头像调整阵容':'　│　三局两胜');
  if(!G.mode&&!debug&&a.retry)s+='　│　等候出招';
- if(!G.mode&&!debug&&a.a)s+='　│　'+moveOf(a.kind,a.a)[6];
+ if(!G.mode&&!debug&&a.a)s+='　│　'+(a.a==='shot'&&a.lane?branches[a.kind][a.lane>0?2:3]:moveOf(a.kind,a.a)[6]);
  if(!G.mode&&G.drill==='far')s+='　│　间距 '+Math.round(Math.abs(a.x-b.x))+' / 612';
  if(!G.mode&&b.broken)s+='　│　破防 '+b.broken+'F';
  if(!G.mode&&G.drill==='defend')s='每轮自动复位　·　挨打按 '+keyName(bind[0][15])+' 替身　·　来招前按 '+keyName(bind[0][3])+' 普通格挡';

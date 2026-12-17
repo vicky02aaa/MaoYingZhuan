@@ -422,7 +422,7 @@ function cat(p,t,ghost=false,alt=false){
    col='#fff7d8';shadow=k?'#92c7d3':'#ae7569';fur='#fff3dc';bright='#fffef9'
  }
  regalia(k,t,dx,-41+v,bStrike?.q||0);
- if(!ghost){strikeTrail(p,m,bStrike);skillArt(p,m,power57)}
+ if(!ghost){branchArt(p,m);strikeTrail(p,m,bStrike);skillArt(p,m,power57)}
  let tailY=-25+Math.round(Math.sin(t*.11)*4+v*.55+(a==='j3'?-15:0));
  limb(-5,-20+v,-19,-13+v,4,shadow,col);limb(-19,-13+v,-28,tailY,4,fur,bright);limb(-28,tailY,-26,tailY-6,4,fur,bright);
  let back=-12+step,front=12-step,fy=p.ground?-3:-10,by=p.ground?-3:-6;
@@ -835,13 +835,13 @@ function render(g,debug,shake){
    s.trail.forEach(([x,y],i)=>{for(let j of [-1,1])rect(x,y+j*(3+i*Math.sin(i+t)),2,2,col)});c.restore()
  }
  c.save();c.translate(s.x,s.y);c.scale(d,1);c.rotate(Math.atan2(s.vy,Math.abs(s.v)));
- glow(-5,0,27,col+'cc');
+ boltArt(s,t,col);glow(-5,0,27,col+'cc');
  if(s.source>=4){
    if(s.source===7){
      c.rotate(Math.atan2(s.y-(s.trail?.[0]?.[1]??s.y),Math.abs(s.v)));
      poly('#dfedff',-22,-6,15,0,-22,6,-12,0);poly(col,-20,5,15,0,-10,0)
    }else if(s.source===9){
-     const r=Math.min(23,6+s.age*.55);skyRing(0,0,r,r,col,2);
+     const r=s.lane<0?14:s.lane>0?32:Math.min(33,12+s.age*.85);skyRing(0,0,r,r,col,2);
      for(let j=0;j<10;j++)dot(r*Math.cos(j*rad/10+t*.15),r*Math.sin(j*rad/10+t*.15),3,'#ffec96')
    }else if(s.source===4){blossomDisc(s,t)}
    else if(s.source===5){poly(col,-12,-21,6,-6,9,0,6,6,-12,21,1,0);skyStroke([-9,-17,6,0,-9,17],'#fff',2)}
@@ -1325,7 +1325,7 @@ function legendBody(p,t,ghost,alt){
  }glow(0,-27,59,col+'88');skySeal(0,-27,33,t*.08,col,9)}
  if(display.effects&&p.charge&&a===openers[k])skyRing(0,-27,33-p.charge*.5,33-p.charge*.5,col,2);
  regalia(k,t,lean,-41+(beat?.y||0),beat?.q||0);
- if(!ghost){strikeTrail(p,m,beat);skillArt(p,m,cast)}
+ if(!ghost){branchArt(p,m);strikeTrail(p,m,beat);skillArt(p,m,cast)}
  const Y=-22+(cast?cast.y:0)+(beat?beat.y:0)+(run?Math.abs(step)*.25:Math.sin(t0)*1.5)+hit*2;
  // 尾巴从腰后起弧。
  for(const [width,color] of [[6,ink],[3,h.fur]]){
@@ -1380,7 +1380,7 @@ function legendBody(p,t,ghost,alt){
    }
    c.restore()
  }
- if(!beat&&!(cast&&[4,5].includes(k)&&cast.stage<3)&&display.effects&&m&&f>=-1&&f<=m[1]+5&&a!=='shot'&&!a.startsWith('scroll')&&!finishers.includes(a)){
+ if(a!=='lift'&&a!=='low'&&!beat&&!(cast&&[4,5].includes(k)&&cast.stage<3)&&display.effects&&m&&f>=-1&&f<=m[1]+5&&a!=='shot'&&!a.startsWith('scroll')&&!finishers.includes(a)){
    c.globalAlpha*=cap(1-(f-m[1])/6,0,1);
    const r=cap(m[5],36,140);
    if(k===9){skyRing(33,-9,12+hit*23,11+hit*20,col,3);glow(36,-10,27,col+'aa')}
@@ -1518,6 +1518,15 @@ function strikeTrail(p,m,b){
  if(!b||b.f<0||b.f>m[1]+6||!display.effects)return;
  const {i,f}=b,k=p.kind,r=m[5],col=scar[k],a=strikes[k][i][2],z=cap((f+1)/4,0,1);
  c.save();c.translate(0,-30);c.globalAlpha*=cap(1-(f-m[1])/7,0,1);
+ if(i===2||i===4){
+   for(let n=0;n<12;n++){
+     const ang=n*rad/12+f*.13,dist=10+f*(2+n%4),x=r*.7+Math.cos(ang)*dist,y=Math.sin(ang)*dist;
+     if(k===4)petal(x,y,ang,1.15,n%2?'#ff538a':'#fff4f2');
+     else if(k===7||k===1)poly('#d7ffff',x-2,y,x,y-5,x+2,y,x,y+5);
+     else if(k===9||k===8)skyRing(x,y,3,2,col,1.3,ang);
+     else line(x,y,x+9*Math.cos(ang),y+9*Math.sin(ang),n%2?col:'#fff1ce',2)
+   }
+ }
  const shine=(path,w=4)=>{skyStroke(path,col+'55',w*3);skyStroke(path,col,w);skyStroke(path,'#fffde2',1.4)};
  const arc=(angle,scale,side)=>{
   let path=[];
@@ -1555,6 +1564,7 @@ function strikeTrail(p,m,b){
  if(k===4){for(let sign of [-1,1])shine([4,sign*24,r*.45,sign*11,r,-sign*26],4)}
  if(k===5){shine([-22,-a*28,r+8,a*28],3);skyRing(14,0,13,4,col,2,-a)}
  if(k===8){skyRing(r*.46,0,r*.54,18,col,3,a*.5);for(let j=0;j<14;j++)skyRing(r*j/14,9*Math.sin(j*.42+f*.4),4,2,'#f9dfff',1,j)}
+ if(k===9&&i>=2)skySeal(r*z,-4,18+f*1.2,f*.2,'#ffe599',9);
  if(k===9)for(let j=0;j<3;j++)skyRing(r*z-j*12,0,6+j*2,11+f*1.5+j*2,j===0?'#fff7c3':col,3);
  // 无随机数，停帧时粒子与刀光同时定格。
  for(let j=0;j<(i===4?42:23);j++){
@@ -1591,16 +1601,16 @@ function regalia(k,t,x,y,q){
 // 蓄势、发力、随动与回收分别采样，脚底依然以角色所在平台为基准。
 function skillMotion(p,m){
  const k=p.kind,a=p.a;
- if(!m||!(specials.includes(a)||a==='second'||a==='extra'||a==='shot'||finishers.includes(a)||a==='riposte'))return null;
+ if(!m||!(a==='lift'||a==='low'||specials.includes(a)||a==='second'||a==='extra'||a==='shot'||finishers.includes(a)||a==='riposte'))return null;
  const stage=a==='second'?1:a==='extra'?2:a==='shot'?3:finishers.includes(a)?4:0;
  const f=p.f-m[0],wind=Math.sin(Math.PI*cap(p.f/Math.max(1,m[0]),0,1));
  const drive=cap((f+3)/4,0,1)*cap(1-Math.max(0,f-m[1])/Math.min(15,m[2]),0,1);
  const q=drive*(stage===3?.64:1),twist=cap(f/Math.max(1,m[1]),0,1);
  const [reach,drop,angle]=[[19,6,-.4],[9,-7,.5],[13,9,.9],[18,-9,-.6],[16,4,-.7],[23,8,-.25],[12,9,1.1],[5,-9,-.55],[18,6,-.3],[15,3,.22]][k];
- const high=a==='up'+k||a==='rise'||a==='fan'||a==='steam'||a==='cloud';
+ const high=a==='lift'||a==='up'+k||a==='rise'||a==='fan'||a==='steam'||a==='cloud';
  const x=(stage===4?5:reach)*q-9*wind;
- const y=(high?-11:stage===1?-8:stage===4?-6:drop)*q+5*wind;
- const rot=high?-1.1:stage===4?-.95:stage===3?0:k===5?[.04,-.22,.45][stage]:
+ const y=(high?-11:a==='low'?10:stage===1?-8:stage===4?-6:drop)*q+5*wind;
+ const rot=high?-1.1:a==='low'?.51:stage===4?-.95:stage===3?0:k===5?[.04,-.22,.45][stage]:
    k===4&&stage===1?twist*rad:angle*(stage===1?-1:1)+(twist-.48)*(stage===2?2.6:1.3);
  return {x,y,q,wind,rot,f,stage,twist}
 }
@@ -1632,7 +1642,7 @@ function blossomDisc(s,t){
 function skillArt(p,m,b){
  if(!b||!display.effects)return;
  const {f,stage,twist}=b,k=p.kind,col=scar[k];
- if(stage>=3||f< -3||f>m[1]+9)return;
+ if(p.a==='low'||p.a==='lift'||stage>=3||f< -3||f>m[1]+9)return;
  const r=cap(m[5],55,166);
  c.save();c.translate(0,-31);c.globalAlpha*=cap(1-(f-m[1])/10,0,1)*cap((f+4)/5,0,1);
  if(k===5&&p.cut&&[openers[5],'second','extra'].includes(p.a)){
@@ -1669,5 +1679,60 @@ function skillArt(p,m,b){
      else line(x,y,x-8,y-v*9,i%3?col:'#fffee1',2)
    }
  }
+ c.restore()
+}
+
+// 派生共用出招节奏，以朝向、武器和打击区域区分招式。
+function branchArt(p,m){
+ if(!display.effects||!m)return;
+ const k=p.kind,f=p.f-m[0],high=p.a==='lift',low=p.a==='low',col=scar[k];
+ if(!(high||low)||f< -2||f>m[1]+8)return;
+ const r=m[5],q=cap((f+3)/5,0,1);
+ c.save();c.globalAlpha*=q*cap((m[1]+9-f)/9,0,1);
+ const path=[];
+ for(let i=0;i<=22;i++){
+   const u=i/22,x=r*(high?Math.sin(u*2.22):u),y=high?-7-97*u*q:-9-12*Math.sin(u*3.14);
+   path.push(x,y);
+   if(i%3===0){
+     if(k===7)poly('#c8ffff',x-4,y+5,x+3,y-23*q,x+6,y+5);
+     if(k===4)petal(x,y-6,f*.25+i,1.25,'#ffb4ca');
+     if(k===8)skyRing(x,y,7,3,'#edcaff',2,u);
+     if(k===3)skyStroke([x,y,x-10,y-12,x+5,y-8,x-4,y-23],'#efe0ff',2);
+     if(k===2||k===6)poly(col,x-6,y,x+8,y-29*q,x+2,y+5);
+   }
+ }
+ ribbon57(path,col,k===6||k===9?7:4);
+ if(k===0||k===4||k===5)ribbon57(path.map((v,j)=>v+(j%2?-7:3)),col,2);
+ if(k===1||k===9){
+   const x=high?r*.68:0,y=high?-55:-10;
+   for(let i=1;i<=3;i++)skyRing(x,y,(high?13:r/3)*i*q,5*i,col,2,high?-1:0);
+   if(k===9)skySeal(x,y,24*q,f*.08,'#ffe998',10)
+ }
+ for(let i=0;i<28;i++){
+   const j=i*14%44,dx=Math.cos(i*7)*f*2,dy=Math.sin(i*13)*f*2;
+   line(path[j]+dx,path[j+1]+dy,path[j]+dx+4,path[j+1]+dy-4,i%3?col:'#fff',1.5)
+ }
+ c.restore()
+}
+function boltArt(s,t,col){
+ if(!display.effects)return;
+ c.save();
+ const r=s.empowered?45:s.lane>0?32:s.lane<0?14:10;
+ if(s.source===7)for(let j=0;j<3;j++)skySeal(-12-j*13,Math.sin(t*.2+j)*8,4,t*.12,col,6);
+ if(s.source===8)for(let j=0;j<6;j++)skyRing(-6*j,Math.sin(t*.2+j)*6,3+j*.6,3,col+'ad',1);
+ if(s.source===2||s.source===6)for(let j=0;j<6;j++)poly(j%2?'#ffcc53':col,-3*j,6,-8*j,-12+7*Math.cos(t+j),-5*j,-1);
+ if(s.lane>0){
+   ribbon57([-14,r,0,r*.48,5,0,-3,-r*.67,-14,-r],col,4);
+   if(s.empowered)ribbon57([-22,r,0,0,-22,-r],'#fff0b6',3)
+ }else if(s.lane<0){
+   ribbon57([-38,7,-15,3,7,7],col,3);
+   for(let i=0;i<5;i++)poly(col,-i*8,8,-i*9-8,-12+5*Math.sin(i+t),4-i*8,5)
+ }
+ for(let j=0;j<14;j++){
+   const x=-j*3,y=Math.sin(j*3.7+t*.25)*(r*.5+j*.38);
+   if(s.source===4)petal(x,y,j+t*.12,.74,'#ffd0e1');
+   else line(x,y,x-3-j*.28,y+Math.sin(j)*2,j%4?col:'#fff',1.6)
+ }
+ if(s.source===9){skySeal(0,0,r*.72,t*.09,'#ffe6a1',8);skyRing(0,0,r,r,col,2)}
  c.restore()
 }
