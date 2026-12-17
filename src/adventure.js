@@ -26,7 +26,7 @@ class TrialRun{
    this.arts=[];this.path=[];this.phase='map';
    this.route=trialStages.map((stages,depth)=>trialSample([0,1,2,3].filter(kind=>kind!==hero),stages.length,random)
      .map((kind,index)=>({...stages[index],kind,life:[260,390,560][depth],damage:[.24,.34,.42][depth]})));
-   this.drafts=this.route.map(()=>trialSample(trialArts,trialArts.length,random));
+   this.drafts=this.route.map(()=>trialSample(trialArts,trialArts.length,random).filter(a=>scroll<8||a.id!=='scroll'));
  }
  enter(index){
    if(this.phase!=='map'||!this.route[this.depth]?.[index])return null;

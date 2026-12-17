@@ -131,12 +131,12 @@ try{
 function chooseScroll(draft,back,side=0,k=0){
  const paint=()=>{
    const n=draft[side][k];
-   dialog('scroll','门派技 · 自由搭配',
+   dialog('scroll','门派技 / 秘籍功法 · 二选一',
     row(...[0,1].map(i=>button(i?'2P / 陪练':'1P','owner'+i,side===i?'selected':'')))+
     row(...names.map((name,i)=>button('<img src="'+avatars[side][i]+'">'+name+'<br>'+scrolls[draft[side][i]][0],'hero'+i,i===k?'selected':'')))+
-    '<p>为 '+names[k]+' 选择一门招式　·　按 '+keyName(bind[side][14])+' 施放</p>'+
+    '<p>'+names[k]+'　上两行门派技 · 末行秘籍　·　按 '+keyName(bind[side][14])+' 施放</p>'+
     '<div class="manuals">'+scrolls.map(([name,tip,cd],i)=>button('<svg viewBox="0 0 24 24"><path d="'+schoolIcons[i]+'"/></svg><b>'+name+'</b><br>'+tip+' · '+cd+' 秒','book'+i,i===n?'selected':'')).join('')+'</div>'+
-    '<p>每位猫侠单独装备，换人自动切换。开始对局时保存配置。</p>'+row(button('返回选人','bookDone','primary')))
+    '<p>'+describeBook(n)+'</p>'+row(button('返回选人','bookDone','primary')))
  };
  for(let i=0;i<4;i++){
    actions['owner'+i]=()=>{side=i;paint()};
@@ -162,7 +162,7 @@ function party(){
  '<div class="bond">'+bond[0]+'　·　'+bond[2]+'　│　合击「'+bond[1]+'」</div>'+
  '<p>援助 · '+['背后突袭','雪幕抵挡一次远招','近身震退','延迟落雷'][team[2]]+'　│　换人 6 秒　援助 12 秒　合击 25 秒　满红条觉醒<br>'+
  [0,1].map(i=>(i+1)+'P　'+teamKeys.map((_,j)=>keyName(bind[i][10+j])+' '+labels[10+j]).join('　')).join('<br>')+'</p>'+
- row(button('返回','close'),button('配置门派技','books'),button('进入'+['练习','人机对决','双人对战'][mode],'pg','primary')))
+ row(button('返回','close'),button('配置门派技与秘籍','books'),button('进入'+['练习','人机对决','双人对战'][mode],'pg','primary')))
  };
  for(let i=0;i<3;i++){
  actions['pm'+i]=()=>{mode=i;paint()};
@@ -199,7 +199,11 @@ const schoolIcons=sigils.slice(4,8).concat([
  'M14 2L4 14H11L9 22L20 9H13Z',
  'M12 2Q14 9 18 11L19 7Q25 21 12 22Q0 21 6 9L8 14Z',
  'M12 2V22M3 7L21 17M3 17L21 7M8 5L12 9L16 5',
- 'M19 3Q-5 12 19 21Q7 12 19 3ZM14 12H23'
+ 'M19 3Q-5 12 19 21Q7 12 19 3ZM14 12H23',
+ 'M6 12H18M12 6V18M12 1L22 7V17L12 23L2 17V7Z',
+ 'M12 2L22 6Q22 17 12 22Q2 17 2 6ZM6 12H18M10 8L6 12L10 16',
+ 'M2 8L8 2L14 8L8 14ZM10 16L16 10L22 16L16 22ZM2 21L22 1',
+ 'M3 8L8 2H16L21 8V18L12 22L3 18ZM3 8H21M8 2L12 8L16 2M12 8V22'
 ]);
 function skillBar(p,i){
  const k=p.kind;
@@ -251,7 +255,7 @@ function select(mode){
  let picks=G.kinds.slice(),draft=equipped.map(r=>r.slice());
  function draw(){
  dialog('select',modeNames[mode]+' · 选择猫侠',[0,1].map(i=>row(i?mode===1?'人机':mode===0?'陪练':'2P':'1P',...[0,1,2,3].map(k=>button('<img alt="" src="'+avatars[i][k]+'">'+names[k],'pick'+i+k,picks[i]===k?'selected':'')))).join('')+
- '<p>'+picks.map((k,i)=>(i+1)+'P　'+styles[k].title+'　·　门派技 '+scrolls[draft[i][k]][0]).join('<br>')+'<br>'+(mode===2?'2P 移动与方向　'+bind[1].slice(0,4).map(keyName).join(' / ')+'<br>普攻、跳跃、冲刺、远招、三段技、奥义　'+bind[1].slice(4,10).map(keyName).join(' / '):mode?'三局两胜，每局 90 秒。':'可切换站立、格挡和双人陪练。')+'</p>'+row(button('返回','close'),button('配置门派技','books'),button('开始'+(mode?'对决':'训练'),'go','primary')));
+ '<p>'+picks.map((k,i)=>(i+1)+'P　'+styles[k].title+'　·　'+(draft[i][k]>=8?'秘籍 ':'门派技 ')+scrolls[draft[i][k]][0]).join('<br>')+'<br>'+(mode===2?'2P 移动与方向　'+bind[1].slice(0,4).map(keyName).join(' / ')+'<br>普攻、跳跃、冲刺、远招、三段技、奥义　'+bind[1].slice(4,10).map(keyName).join(' / '):mode?'三局两胜，每局 90 秒。':'可切换站立、格挡和双人陪练。')+'</p>'+row(button('返回','close'),button('配置门派技与秘籍','books'),button('开始'+(mode?'对决':'训练'),'go','primary')));
  }
  actions.books=()=>chooseScroll(draft,draw,0,picks[0]);actions.pick=s=>{picks[+s[4]]=+s[5];draw()};actions.go=()=>{equip(draft);squads=null;kinds=picks;newGame(mode)};draw()
 }
@@ -260,7 +264,7 @@ function chooseTrial(){
  function drawChoice(){
    dialog('trialStart','江湖试炼 · 选择猫侠',
      row(...names.map((name,index)=>button('<img alt="" src="'+avatars[0][index]+'">'+name,'trialHero'+index,hero===index?'selected':'')))+
-     '<p>选择起始门派技 · '+scrolls[scroll][1]+' · '+scrolls[scroll][2]+' 秒</p>'+row(...scrolls.map(([name],index)=>button(name,'trialScroll'+index,scroll===index?'selected':'')))+
+     '<p>门派技 / 秘籍二选一 · '+describeBook(scroll)+' · '+scrolls[scroll][2]+' 秒</p>'+[0,4,8].map(start=>row(...scrolls.slice(start,start+4).map(([name],j)=>button(name,'trialScroll'+(start+j),scroll===start+j?'selected':'')))).join('')+
      '<p>沿随机路线完成三场战斗。每局 90 秒，击倒对手才能过关。气血继承，前两场胜利各选一项武学。</p>'+
      row(button('返回','trialBack'),button('出发','trialBegin','primary')))
  }

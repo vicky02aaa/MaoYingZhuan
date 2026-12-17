@@ -65,10 +65,20 @@ const scrolls=[
  ['疾行','穿身雷印',8,4,6,14,39,21,84],
  ['天罚','锁地落雷',10,24,5,19,104,28,39],
  ['焚城','火浪留焰',12,13,14,17,61,23,226],
- ['霜翎','三羽凝霜',11,6,13,17,19,10,148],
+ ['霜翎','逐击冰封',11,6,13,17,19,10,148],
  ['弦月','月刃折返',9,10,32,10,44,13,314]
 ];
 scrolls.forEach(([title,tip,cd,...m],n)=>moves['scroll'+n]=[...m,title]);
+// 共用装备编号与冷却，秘籍不生成攻击判定框。
+scrolls.push(['归元诀','立即回两豆',22],['镜返式','架势防反',12],['虚影步','虚化闪避',18],['金刚身','五秒霸体',24]);
+const bookInfo=[
+ '丹霞阁 · 立即获得 2 豆，上限 4 豆。满豆时不消耗冷却。',
+ '明镜台 · 0.6 秒内抵消首次普通攻击或技能，震退反伤。抓投和奥义可破。',
+ '无相宗 · 无敌 1.5 秒。前 0.25 秒避开攻击则延至 3 秒，移速提升 40%。',
+ '铁衣门 · 5 秒内受伤但免疫普通硬直、击飞和冻结。抓投和奥义可破。'
+];
+const describeBook=n=>n>=8?bookInfo[n-8]:n===6?'命中一、二、三段分别冻结 1.5、2.25、3 秒，可替身。':scrolls[n][1];
+moves.mirrorHit=[0,1,0,68,30,0,'镜返'];
 // 每次出招锁定当时的觉醒状态，防止中途退觉漏判或重复发射。
 const isTechnique=a=>specials.includes(a)||a==='second'||a==='extra'||a.startsWith('scroll');
 const boostedMoves=new Map();
@@ -106,7 +116,7 @@ const links=['j1','j2','j3','j4','heel','rush'];
 const follow={j1:'j2',rush:'j2',j2:'j3',j3:'j4',j4:'j5',heel:'j5'};
 const breakRange=52;
 function actor(i,kind,x){
- return {i,kind,x,y:310,d:i?-1:1,life:1000,scroll:equipped[i][kind],power:0,phase3:0,qi:100,empty:0,gasTick:0,beans:1,extraCD:0,duoCD:0,kickOff:0,guard:100,vx:0,vy:0,ground:true,jumps:0,airDash:false,walk:0,
+ return {phaseTime:0,perfect:false,iron:0,mirror:0,restore:0,ice:0,i,kind,x,y:310,d:i?-1:1,life:1000,scroll:equipped[i][kind],power:0,phase3:0,qi:100,empty:0,gasTick:0,beans:1,extraCD:0,duoCD:0,kickOff:0,guard:100,vx:0,vy:0,ground:true,jumps:0,airDash:false,walk:0,
  a:'',f:0,hit:false,cancel:0,stun:0,block:0,hold:false,parry:0,lock:0,regen:0,inv:0,cd:0,dash:0,dc:0,dd:1,slip:0,dodgeCD:0,dodge:false,
  pursue:0,pin:0,phase2:0,toss:0,rebound:0,bounced:false,escapeCD:0,reply:0,retry:false,landing:0,guardAge:0,runFrame:0,prevMove:'',prevF:0,closeFrames:0,broken:0,chain:0,damage:0,lifts:0,combo:0,sum:0,show:0,skip:-1,down:0,tech:0,buf:[],keys:{},trail:[],flash:0,wasHit:0,evaded:false,wall:0}
 }
@@ -297,6 +307,18 @@ class Arena{
    else next=follow[a]||'j1';
    this.start(p,next);return true
  }
+ if(k==='extra'&&p.scroll>=8){
+   const n=p.scroll;
+   if(n===8&&p.beans>=4){this.fx('notice',p.x,p.y-66,p.d,p.kind,'豆已满',25);return true}
+   p.extraCD=scrolls[n][2]*60;
+   if(n===8){p.beans=Math.min(4,p.beans+2);p.restore=36}
+   if(n===9)p.mirror=36;
+   if(n===10){p.phaseTime=90;p.perfect=false}
+   if(n===11)p.iron=300;
+   this.fx('notice',p.x,p.y-66,p.d,p.kind,scrolls[n][0],30);
+   if(this.sound)this.sound('scroll'+[1,7,0,2][n-8]);
+   return true
+ }
  if(k==='extra'){this.start(p,'scroll'+p.scroll);return true}
  if(k==='uShot'){
    if(p.qi<15)return true;
@@ -355,7 +377,7 @@ class Arena{
  p.guardAge=p.hold||p.block?p.guardAge+1:0;
  p.walk=free&&!p.hold?x:0;
  p.runFrame=p.walk?(p.runFrame+1)%16:0;
- let speed=p.walk*(p.ground?4.55:3.95);
+ let speed=p.walk*(p.phaseTime&&p.perfect?1.4:1)*(p.ground?4.55:3.95);
  if(p.cancel)p.cancel--;
  if(p.dash){
    const n=stride.length-p.dash;
@@ -411,6 +433,7 @@ class Arena{
    speed=p.d*Math.min(Math.abs(speed),Math.max(0,(o.x-p.x)*p.d-40));
  if(p.dash||p.a==='moon'||p.a==='pierce'||p.a==='rush'&&p.f<8){p.trail.unshift({x:p.x,y:p.y,t:6,d:p.d,dash:p.dash,a:p.a,f:p.f})}
  p.trail=p.trail.filter(t=>--t.t>0);
+ if(p.ice&&p.stun)return;
  if(p.pin&&p.stun){p.pin--;return}
  const old=p.y;
  p.x=cap(p.x+speed+p.vx,14,626);
@@ -533,13 +556,15 @@ class Arena{
  if(a.startsWith('scroll'))this.fx('notice',o.x,o.y-47,dir,p.kind,'✦',14);
  if(a==='scroll4'){o.vy=12;o.ground=false;o.fall=true}
  if(a==='scroll5'){o.vx=Math.sign(o.x-p.x)*9;o.vy=-4;o.ground=false;o.fall=true}
- if(o.ice){o.pin=o.ice=0}
+ if(o.ice)o.ice=0;
  if(a==='scroll6'){
    p.chill=(p.chill||0)+1;o.vx=0;o.vy=0;
-   if(p.chill===3){o.stun=33;o.ice=o.pin=33;this.fx('notice',o.x,o.y-68,dir,p.kind,'凝霜',28)}
+   o.ice=o.stun=45*(1+Math.min(3,p.chill));
+   this.fx('notice',o.x,o.y-68,dir,p.kind,'凝霜 '+o.ice/60+'秒',25)
  }
  if(a==='scroll7'){o.vx=dir*4;o.vy=-1;o.ground=false}
  if(a==='scroll3')this.fields.push({p,target:o,age:0});
+ if(a==='mirrorHit'){o.vx=dir*10;o.vy=-3;o.ground=false}
  if(a==='dashSeal'){o.vy=-4;o.ground=false;this.shake=5;this.fx('notice',o.x,o.y-58,dir,p.kind,'雷破',20)}
  if(a.startsWith('scroll')&&![1,4].includes(p.scroll)){
    this.freeze=Math.max(this.freeze,a==='scroll6'?2:5);
@@ -576,7 +601,8 @@ class Arena{
  // 独立资源时钟按 60Hz 对战时间计，暂停和开场均不计时。
  for(const p of this.p){
 
-   for(const key of ['escapeCD','extraCD','cd','duoCD'])if(p[key])p[key]--;
+   if(p.ice&&this.freeze){p.ice--;p.stun=Math.max(0,p.stun-1)}
+   for(const key of ['phaseTime','iron','mirror','restore','escapeCD','extraCD','cd','duoCD'])if(p[key])p[key]--;
    if(p.bench)for(const key of ['cd','extraCD'])if(p.bench[key])p.bench[key]--;
    if(p.empty)p.empty--;
    else if(p.qi<100&&!p.dash&&++p.gasTick>=(p.awake||(p.i===0&&this.trial?.has('breath'))?4:6)){p.gasTick=0;p.qi++}
@@ -611,7 +637,21 @@ class Arena{
  }
  let hits=[];
  const add=(p,a,d,source=p.kind)=>{
- let o=other(p);if(o.inv||o.down)return false;
+ let o=other(p);
+ if(o.phaseTime){
+   if(!o.perfect&&o.phaseTime>75){
+     o.perfect=true;o.phaseTime+=90;
+     this.fx('notice',o.x,o.y-74,o.d,o.kind,'完美虚化',38)
+   }
+   return true
+ }
+ if(o.inv||o.down)return false;
+ const pierce=a==='grab'||finishers.includes(a);
+ if(o.mirror&&!pierce){
+   o.mirror=0;this.fx('parry',o.x,o.y-30,o.d,o.kind,'镜返');
+   if(!p.inv&&!p.down&&!p.phaseTime)hits.push([o,p,'mirrorHit',Math.sign(p.x-o.x)||o.d,'',o.kind]);
+   return true
+ }
  if(finishers.includes(a))d=Math.sign(o.x-p.x)||d;
  let front=o.d===-d,def=front&&o.a==='counter'&&o.f<=15?'counter':front&&(o.hold||o.block)?o.parry?'parry':'guard':'';
  if(a==='grab')def='';hits.push([p,o,a,d,def,source]);return true
@@ -651,7 +691,25 @@ class Arena{
      add(e.p,e.arc?'spark':e.echo?'echo':'aidHit',e.dir,e.kind);
    return false
  });
- for(let h of hits)this.hit(...h);
+ for(const h of hits){
+   const [p,o,a,d,def,source]=h;
+   if(o.iron&&!def&&a!=='grab'&&!finishers.includes(a)){
+     // 单独结算伤害，完全跳过位移、冰封、拉扯和断招。
+     let dmg=combatMove(source,a,p.a===a&&p.boost)[3];
+     if(a==='scroll2'&&p.f<=moves.scroll2[0]+12)dmg=12;
+     if(this.trial)dmg=this.trial.damage(p,o,a,dmg);
+     o.life=Math.max(0,o.life-dmg);o.flash=3;
+     if(isTechnique(a)){
+       const flag=a.startsWith('scroll')?'extraEarned':'earned';
+       if(!p[flag]){p[flag]=true;p.beans=Math.min(4,p.beans+1)}
+     }
+     if(a==='scroll3')this.fields.push({p,target:o,age:0});
+     if(p.a===a)p.cancel=10;
+     this.fx('guard',o.x,o.y-31,d,o.kind,'霸体 −'+dmg,17);
+     continue
+   }
+   this.hit(...h)
+ }
  if(this.rows)for(let p of this.p)if(!p.life&&p.bench.life)this.switchIn(p,true);
  if(this.mode){
  if(--this.left<=0||!l.life||!r.life){

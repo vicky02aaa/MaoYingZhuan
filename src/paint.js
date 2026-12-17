@@ -743,7 +743,14 @@ function render(g,debug,shake){
  let y=310;if(!g.flat)for(let [l,r,h] of pads)if(p.x>=l&&p.x<=r&&p.y<=h)y=h;
  dot(p.x,y+1,18,'#070b179a',3);
  if(display.effects)for(let v of p.trail)if(v.t%2===0)cat({...p,...v},t,true,g.p[0].kind===g.p[1].kind&&p.i===1);
- cat(p,t,false,g.p[0].kind===g.p[1].kind&&p.i===1);
+ if(p.phaseTime&&display.effects){
+   c.save();c.globalAlpha=.28;
+   for(let j=1;j<4;j++)cat({...p,x:p.x-p.d*j*10,y:p.y+Math.sin(t*.14+j)*4},t,true);
+   c.restore()
+ }
+ c.save();if(p.phaseTime)c.globalAlpha=.56;
+ cat(p,t,false,g.p[0].kind===g.p[1].kind&&p.i===1);c.restore();
+ drawManualState(p,t);
  let x=p.x,Y=p.y-67;
  if(!p.a&&!p.stun&&!p.down&&p.life&&p.y>130){let k=p.i?'#88ffff':'#ff845c';poly(k,x-4,Y,x+4,Y,x,Y+4);glyph(p.i?g.mode===1?'CPU':!g.mode&&g.dummy!==2?'木人':'2P':'1P',x,Y-2,k,8)}
  if(p.broken&&!p.a){for(let j=0;j<3;j++){
@@ -1076,4 +1083,35 @@ function drawGrandArt(p,n,m,color){
    }
  }
  c.restore()
+}
+
+function drawManualState(p,t){
+ const n=p.ice||p.phaseTime||p.iron||p.mirror||p.restore;
+ if(!n)return;
+ const {x,y}=p;
+ const color=p.ice?'#a3efff':p.phaseTime?(p.perfect?'#94ffec':'#d4b6ff'):p.iron?'#ffd17e':p.mirror?'#ffa7bb':'#89ffca';
+ const title=p.ice?'凝霜':p.phaseTime?(p.perfect?'虚化 ↑':'虚化'):p.iron?'霸体':p.mirror?'镜返':'归元';
+ if(display.effects&&!p.ice){
+   if(p.iron){
+     for(let j=0;j<6;j++){
+       const a=t*.045+j*rad/6,X=x+32*Math.cos(a),Y=y-29+10*Math.sin(a);
+       poly('#ffb13b44',X-6,Y-16,X,Y-21,X+6,Y-16,X+5,Y+10,X,Y+17,X-5,Y+10);
+       skyStroke([X-6,Y-16,X,Y-21,X+6,Y-16],color,1.6)
+     }
+     skyRing(x,y,36,8,color,1.6)
+   }else if(p.mirror){
+     skySeal(x,y-28,37,t*.08,color,8);skyRing(x,y-28,30,30,'#ffe2ed',1.3)
+   }else if(p.phaseTime){
+     for(let j=0;j<4;j++){
+       const a=t*.12+j*rad/4;
+       skyStroke([x+28*Math.sin(a),y-4,x+35*Math.sin(a-1),y-31,x+24*Math.sin(a-2),y-60],color,1.5)
+     }
+   }else for(let j of [-1,1]){
+     const X=x+j*n*.8,Y=y-28-24*Math.sin(n/12);
+     glow(X,Y,19,'#6bffac99');dot(X,Y,4,color,4)
+   }
+ }
+ const X=cap(x,38,602),Y=Math.max(24,y-91);
+ rect(X-34,Y-10,68,15,'#081420dc');
+ glyph(title+(p.restore&&!p.ice?'':' '+(Math.ceil(n/6)/10).toFixed(1)+'s'),X,Y+1,color,10)
 }

@@ -166,3 +166,10 @@ nav button{padding:0 1.15cqw}
 .manuals button:nth-child(4n+2) svg{color:#ff91ac}
 .manuals button:nth-child(4n+3) svg{color:#86e6ff}
 .manuals button:nth-child(4n) svg{color:#ffc974}
+#card:has(.manuals){padding:1cqw 2cqw}
+#card:has(.manuals) :is(.row,p,h2){margin:.4cqw 0}
+.manuals{gap:.45cqw}
+.manuals button{padding:.35cqw;line-height:1.35}
+.manuals svg{width:2.6cqw;height:2.6cqw}
+.manuals button:nth-child(n+9):not(.selected){background:linear-gradient(130deg,#302537,#181924);border-color:#bd925d}
+.manuals button:nth-child(n+9) b{color:#ffe2ab}
