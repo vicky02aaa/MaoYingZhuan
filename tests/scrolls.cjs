@@ -9,11 +9,12 @@ for(let i=0;i<2;i++)for(let k=0;k<4;k++){
  g=new Duel(2,i?[0,k]:[k,0],true);g.intro=0;g.p[0].x=300;g.p[1].x=338;p=g.p[i];o=g.p[1-i]
  }
  function run(t,key){if(key)g.input(i,key);while(t--)g.tick()}
- for(let s=0;s<4;s++){
+ for(let s=0;s<8;s++){
   equipped[i][k]=s;reset()
-  run(16,'extra')
+  run(38,'extra')
+  if(p.beans!==2||o.life===1000)console.log(s,p.beans,o.life,p.a,p.extraCD)
   ok(p.scroll===s&&o.life<1000&&p.beans===2,'book '+[i,k,s])
-  ok(p.extraCD===scrolls[s][2]*60-15&&!p.cd&&p.qi===100,'cd')
+  ok(p.extraCD===scrolls[s][2]*60-37&&!p.cd&&p.qi===100,'cd')
   ok(p.power>0&&o.power>0,'power')
  }
  reset();run(8,'i');run(8,'i');run(40,'i')

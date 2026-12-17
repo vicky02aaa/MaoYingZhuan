@@ -249,6 +249,14 @@ const signature=[{},{
 }];
 // 二段与抓投分别使用独立蓄势和发力姿势。
 Object.assign(forms,{scroll0:forms.j5,scroll1:forms.shot,scroll2:forms.lift,scroll3:forms.j3,scroll4:forms.lift,scroll5:forms.low,scroll6:forms.air,scroll7:forms.j5});
+// 六门独立的蓄力和释放姿势
+;[[0,'shot',[-3,7,-22,-3,22,-3,19,-10,33,-34,-33,-34,0]],
+[2,'lift',[11,11,-24,-3,21,-3,19,-9,35,-4,21,-7,.42]],
+[3,'shot',[17,10,-29,-3,23,-3,17,-7,-21,-25,42,-35,.46]],
+[5,'lift',[0,14,-23,-3,23,-3,20,-8,24,-4,-24,-4,0]],
+[6,'air',[-5,0,-17,-3,12,-19,17,-26,14,-62,32,-41,-.2]],
+[7,'air2',[-6,6,-23,-3,23,-3,16,-9,39,-23,-14,-42,-.24]]
+].forEach(([n,a,b])=>forms['scroll'+n]=[forms[a][0],b,b]);
 forms.extra=forms.second=forms.grab=forms.j1;
 for(let k=0;k<4;k++){
  signature[k].second=[[-9,7,-20,-3,13,-3,16,-11,-9,-21,13,-44,-.26],
@@ -745,6 +753,32 @@ function render(g,debug,shake){
  if(p.hold||p.block){c.strokeStyle='#70e4f5';c.lineWidth=1.5;c.beginPath();c.arc(p.x,p.y-27,28,p.d>0?-1.2:1.94,p.d>0?1.2:4.34);c.stroke()}
  if(debug){rect(...g.hurt(p),'#52efbc66');let b=g.box(p);if(b)rect(...b,'#f44336b0')}
  }
+ if(display.effects){
+ for(const e of g.fields){
+   if(e.target){
+     const {x,y}=e.target,r=31-e.age;
+     skySeal(x,y-30,r,g.t*.15,'#ffda69',6);
+     skyStroke([x+9,y-49,x-7,y-27,x+6,y-32,x-9,y-12],'#fff7b2',3)
+   }else{
+     c.save();c.globalAlpha=Math.min(1,(91-e.age)/14);
+     for(let i=-22;i<=22;i++){
+       const x=e.x+e.r*i/22,y=e.y,h=8+10*Math.sin(i*4+g.t*.24);
+       glow(x,y-4,19,'#ff48184a');
+       poly('#ff7928cc',x-8,y,x+4,y-10-h,x+7,y);
+       line(x-5,y,x+6,y-3,'#ffdc79',2);
+       rect(x,y-(e.age+i*17+500)%38,2,3,'#ffbc55')
+     }
+     c.restore()
+   }
+ }
+ for(const p of g.p)if(p.ice){
+   for(let i=-2;i<=2;i++){
+     const x=p.x+i*10,y=p.y,h=68-12*Math.abs(i);
+     poly('#89edff86',x-9,y,x-11,y-26,x+i*4,y-h,x+10,y-24,x+7,y);
+     line(x-11,y-26,x+i*4,y-h,'#eaffff',2)
+   }
+ }
+ }
  for(let s of g.shots){
  let d=Math.sign(s.v),col=scar[s.source];
  c.save();c.translate(s.x,s.y);c.scale(d,1);c.rotate(Math.atan2(s.vy,Math.abs(s.v)));
@@ -952,8 +986,13 @@ function drawGrandArt(p,n,m,color){
    }
  }else if(n===2){
    for(let i=0;i<9;i++){
-     const x=(i+.15)*r/9,h=(55+48*(i%3)/2)*lift;
-     shard(x,4,20,-h,18,'#b9652f');
+     const local=age-6*Math.floor(i/3);
+     if(local<=0)continue;
+     const x=(i+.15)*r/9,h=(59+49*(i%3)/2)*Math.min(1,local*.65)*Math.max(.05,1-Math.max(0,local-6)/8);
+     skyStroke([x-10,0,x,5,x+5,1,x+15,6],'#ffc875',2);
+     poly('#513742',x-9,3,x-5,-h*.55,x+10,-h*.83,x+21,-h,x+28,-h*.7,x+23,1);
+     poly('#ae6340',x-9,3,x+8,-h*.6,x+21,-h,x+12,-h*.22);
+     skyStroke([x+21,-h,x+28,-h*.7,x+16,-h*.43,x+20,-h*.31,x+9,1],'#ffd38c',2);
      shard(x+6,3,13,-h*.86,8,'#ffca55');
      edge([x-8,0,x+7,-h*.36,x+11,-h*.65],2);
      for(let j=0;j<3;j++)shard(x+j*5,-h-5-(age*3+j*17)%42,6,-8,4,color)
@@ -977,9 +1016,16 @@ function drawGrandArt(p,n,m,color){
    for(const sign of [-1,1]){
      c.save();c.scale(sign,1);
      for(let i=0;i<24;i++){
-       const x=i*r/24,h=(18+38*Math.pow(Math.sin(i*1.7+t),2))*lift;
+       if(i>age*24/14)continue;const x=i*r/24,h=(18+38*Math.pow(Math.sin(i*1.7+t),2))*lift;
        const lean=9+6*Math.cos(i+t);
-       poly('#d62615cf',x-13,3,x-6,-h*.6,x+lean,-h,x+8,-h*.36,x+15,3);
+       const curl=12*Math.sin(i+t);
+       c.beginPath();c.moveTo(x-14,3);
+       c.bezierCurveTo(x-20,-h*.55,x+curl,-h*.48,x+lean,-h);
+       c.bezierCurveTo(x+curl,-h*.5,x+22,-h*.54,x+14,3);
+       const fire=c.createLinearGradient(0,-h,0,3);
+       fire.addColorStop(0,'#ed1f0b66');fire.addColorStop(.6,'#ff4b11ee');fire.addColorStop(1,'#ffe561');
+       c.fillStyle=fire;c.fill();
+       skyStroke([x,-5,x+curl*.45,-h*.38,x+lean*.5,-h*.69],'#ffda69',2);
        shard(x,-1,lean,-h*.72,8,'#ff9c20');
        glow(x,-5,30,'#ff5c1577');
        rect(x+8,-(age*4+i*27)%90,2,4,'#ffd370')
@@ -989,27 +1035,36 @@ function drawGrandArt(p,n,m,color){
  }else if(n===6){
    for(let j=0;j<3;j++){
      for(let i=0;i<9;i++){
-       const a=.09+i*.162,h=(1-j*.23)*lift;
+       const u=age-j*5;if(u<1||u>10)continue;
+       const a=.09+i*.162,h=Math.min(1,.75+u*.15)*Math.min(1,(11-u)/6);
        const x=Math.sin(a)*r*h,y=-Math.cos(a)*196*h;
-       shard(j*9,-14,x-j*9,y+10,12-j*2,['#338cdb','#68dafa','#dcffff'][j]);
+       for(let q=3;q<9;q++){
+         const u=q/10;
+         for(const side of [-1,1])line(x*u,y*u-9,x*(u+.08)+side*y*.044,y*(u+.08)-9-side*x*.044,bright,1.3)
+       }
+       shard(j*9,-14,x-j*9,y+10,7-j*2,['#338cdb','#68dafa','#dcffff'][j]);
      }
    }
    for(let i=0;i<8;i++)skySeal(r*(i+.5)/9,-34-(i*47+age*2)%149,6,t+i,color,6)
  }else{
-   const reach=r-5;
+   const reach=moonX(Math.min(32,age))*r/314;
+   c.save();c.translate(reach,-3);c.scale(age>16?-1:1,1);
+   glow(0,-40,58,color+'65');
    for(let j=0;j<3;j++){
      const points=[];
      for(let k=0;k<=48;k++){
        const a=k/48;
-       points.push(reach*a,-11-69*Math.sin(a*Math.PI)+j*8)
+       points.push(-105*a,-39+30*Math.sin(a*3+t*.4)+j*6)
      }
      edge(points,4-j)
    }
-   const x=reach-21;
+   const x=0;
    c.beginPath();c.moveTo(x-62,-106);
    c.quadraticCurveTo(x+92,-44,x-58,13);
    c.quadraticCurveTo(x+35,-41,x-62,-106);
-   c.fillStyle='#ffe19bec';c.fill();c.strokeStyle=bright;c.stroke()
+   c.fillStyle='#ffe19bec';c.fill();c.strokeStyle=bright;c.stroke();
+   for(let i=0;i<12;i++)skySeal(-i*9,-43+32*Math.sin(i*17+t),i%3+1,t,color,4);
+   c.restore()
  }
  if(p.impact){
    const x=(p.impact.x-p.x)*p.d,y=p.impact.y-p.y;

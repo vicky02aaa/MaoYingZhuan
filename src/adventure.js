@@ -11,7 +11,7 @@ const trialArts=[
  {id:'counter',name:'听钟',note:'精准格挡使来袭者多硬直 4 帧。'},
  {id:'low',name:'沉舟',note:'气血低于 300 时，受到的伤害降低 12%。'},
  {id:'breath',name:'静息',note:'自然回气从每 6 帧 1 点加快到每 4 帧 1 点。'},
- {id:'scroll',name:'研卷',note:'门派技伤害 +25%。',moves:scrolls.map((_,i)=>'scroll'+i),bonus:.25},
+ {id:'scroll',name:'研卷',note:'门派技伤害 +25%。',moves:scrolls.map((_,i)=>'scroll'+i).concat('burn','dashSeal'),bonus:.25},
  {id:'finish',name:'藏锋入鞘',note:'奥义伤害 +20%。',moves:finishers,bonus:.2},
  {id:'heal',name:'回春法',note:'立即回复 320 气血。'}
 ];

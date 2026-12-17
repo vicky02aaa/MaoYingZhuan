@@ -12,7 +12,7 @@ for(let k=0;k<4;k++){
  setup();p.beans=3;run(1,'o');ok(!p.a&&p.beans===3,'blocked')
  setup();run(16,'i');ok(p.beans===2&&p.phase2,'first');run(18,'i');ok(p.beans===2&&p.combo===2,'second')
  run(32);p.x=200;o.x=238;o.y=310;o.inv=o.down=0;o.ground=true
- run(13,'extra');ok(p.beans===3&&p.extraCD&&p.cd&&p.qi===100,'K '+k)
+ run(36,'extra');ok(p.beans===3&&p.extraCD&&p.cd&&p.qi===100,'K '+k)
  setup(400);run(40,'extra');ok(p.beans===1&&p.extraCD===scrolls[p.scroll][2]*60-39,'miss');run(p.extraCD-1);ok(p.extraCD===1,'clock');run(1);ok(!p.extraCD,'ready')
  setup();p.qi=20;run(1,'lDash');ok(!p.qi&&p.empty===180,'empty');run(180);ok(!p.qi&&!p.empty,'3 seconds');run(60);ok(p.qi===10,'regen')
  setup();g.hit(o,p,'j1',-1,'');run(3,'lDash');ok(!p.escapeCD&&p.beans===1,'independent');run(1,'escape');ok(!p.beans&&p.escapeCD===900&&p.qi===100,'escape');run(899);ok(p.escapeCD===1,'cooldown');run(1);ok(!p.escapeCD,'15s ready')
