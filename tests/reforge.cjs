@@ -30,7 +30,7 @@ for(let i=0;i<8;i++){
   for(let t=0;t<150;t++){let hp=o.life;g.tick();if(o.life<hp)hits++}
   result.push([1000-o.life,hits])
  }
- assert.deepStrictEqual(result.map(v=>v[1]),[[1,1,0,0,0],[1,1,1,1,0],[3,2,1,0,0],[2,2,2,2,0],[1,1,1,1,1],[3,3,1,0,0],[3,3,0,0,0],[2,2,2,1,0]][i])
+ assert.deepStrictEqual(result.map(v=>v[1]),[[1,1,0,0,0],[1,1,1,1,0],[3,2,1,0,0],[2,2,2,2,0],[1,1,1,1,1],[5,5,3,0,0],[3,3,0,0,0],[3,3,3,1,0]][i])
  console.log(scrolls[i][0],JSON.stringify(result))
 }
 {

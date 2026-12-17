@@ -221,7 +221,7 @@ function resources(p,i){
   const el=$('ab'+i+j),lock=j===2&&!p.beans||j===3&&p.beans<4;
   const state=v?'cool':lock?'locked':j===0&&(p.phase2||p.phase3)?'again':'ready';
   if(el.dataset.state!==state)el.dataset.state=state;
-  const tag=keyName(bind[i][keys[j]])+' '+nameset[j],txt=v?seconds(v):lock?(j===2?'缺豆':p.beans+'/4'):state==='again'?(p.phase3?'三段 ':'二段 ')+seconds(p.cd):'';
+  const tag=keyName(bind[i][keys[j]])+' '+nameset[j],txt=v?seconds(v):lock?(j===2?'缺豆':p.beans+'/4'):state==='again'?(p.phase3?'三段 ':'二段 ')+seconds(p.phase3||p.phase2):'';
   if(el.lastChild.textContent!==tag)el.lastChild.textContent=tag;
   if(el.children[1].textContent!==txt)el.children[1].textContent=txt
  });
@@ -323,7 +323,7 @@ function routes(){
  const key=i=>'<kbd>'+keyName(bind[0][i])+'</kbd>',j=key(4),l=key(6),f='前';
  const kit=arts[G.p[0].kind];
  const list=[
- ['专属三段',key(8)+' 命中续按两次',kit[0][6]+' → '+extraSkills[G.p[0].kind][6]],
+ ['专属三段',key(8)+' 可空挥续按两次',kit[0][6]+' → '+extraSkills[G.p[0].kind][6]],
  [kit[1][6],key(3)+' ＋ '+key(7),'抓防御 · '+kit[3]],
  [scrolls[G.p[0].scroll][0],key(14),scrolls[G.p[0].scroll][1]+' · 可在选人页更换'],
  ['五连击','按住 '+j+' 或连按，空挥也能接',styles[G.p[0].kind].title],
@@ -378,7 +378,7 @@ function rebind(code){
  bind[i][j]=code;bindings(note);guide();save()
 }
 
-function fill(){G.p.forEach(p=>{p.life=1000;p.qi=p.guard=100;p.beans=4;p.power=100;p.phase3=0;p.empty=p.escapeCD=p.extraCD=p.phase2=p.cd=p.duoCD=0;if(G.rows){p.bench.life=1000;p.bench.power=100;p.bench.extraCD=0;p.bench.cd=p.swap=p.assist=0}})}
+function fill(){G.p.forEach(p=>{p.states={};p.controlDebt=p.controlClock=0;p.life=1000;p.qi=p.guard=100;p.beans=4;p.power=100;p.phase3=0;p.empty=p.escapeCD=p.extraCD=p.phase2=p.cd=p.duoCD=0;if(G.rows){p.bench.life=1000;p.bench.power=100;p.bench.extraCD=0;p.bench.cd=p.swap=p.assist=0}})}
 function showEnd(){
  if(trial){trial.settle(G);showTrial();return}
  let e=G.end;dialog('end',e.win<0?'平局':label(e.win)+' · '+names[G.p[e.win].kind]+(e.match?' 获胜':' 胜出'),'<h2>'+G.wins.join('　比　')+'</h2><p>'+(e.match?'对决结束':'第 '+G.round+' 回合结束')+'</p>'+row(button(e.match?'再战一场':'下一回合','next','primary'),button('选择角色','select'),button('回训练场','home')))
@@ -507,7 +507,7 @@ function draw(){
  if(!G.mode&&G.drill==='far')s+='　│　间距 '+Math.round(Math.abs(a.x-b.x))+' / 612';
  if(!G.mode&&b.broken)s+='　│　破防 '+b.broken+'F';
  if(!G.mode&&G.drill==='defend')s='每轮自动复位　·　挨打按 '+keyName(bind[0][15])+' 替身　·　来招前按 '+keyName(bind[0][3])+' 普通格挡';
- if(G.drill==='corner')s='墙边　·　'+arts[a.kind][4]+'　│　'+keyName(bind[0][8])+' 命中再按一次　·　'+keyName(bind[0][3])+' ＋ '+keyName(bind[0][7])+' 抓投';
+ if(G.drill==='corner')s='墙边　·　'+arts[a.kind][4]+'　│　'+keyName(bind[0][8])+' 可空挥续按　·　'+keyName(bind[0][3])+' ＋ '+keyName(bind[0][7])+' 抓投';
  if(a.phase2)s='再按 '+keyName(bind[0][8])+'　'+arts[a.kind][0][6]+'　·　'+arts[a.kind][2];
  if(a.phase3)s='再按 '+keyName(bind[0][8])+'　第三段 · '+extraSkills[a.kind][6];
  if(a.pursue&&b.stun)s='撞墙追击　·　再按 '+keyName(bind[0][4])+'　'+arts[a.kind][4];

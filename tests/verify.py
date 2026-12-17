@@ -3,7 +3,7 @@ from playwright.sync_api import sync_playwright
 import json,sys
 errors=[]
 with sync_playwright() as pw:
- b=pw.chromium.launch(args=['--no-sandbox','--disable-dev-shm-usage','--disable-gpu'])
+ b=pw.chromium.launch(executable_path=__import__('os').environ.get('CHROMIUM'),args=['--no-sandbox','--disable-dev-shm-usage','--disable-gpu'])
  p=b.new_page(viewport=dict(width=1280,height=840))
  p.route("**/*",lambda r:r.continue_() if r.request.url.startswith(("file:","http://localhost:","http://127.0.0.1:","data:")) else r.abort())
  p.on('pageerror',lambda e:errors.append(str(e)))
@@ -87,7 +87,7 @@ with sync_playwright() as pw:
  act('routes')
  ok('routes fit',ev("panel==='routes'&&$('card').scrollHeight===$('card').clientHeight"))
  act('far')
- ok('version badge',ev("document.querySelector('.brand span').innerText==='八门 v0.4.6'"))
+ ok('version badge',ev("document.querySelector('.brand span').innerText==='八门 v0.4.7'"))
  ok('spacing in far drill',ev("G.p[0].x===14&&G.p[1].x===626"))
  key('u',1);go(44)
  ok('wave crosses center',ev("G.shots.length===1&&G.shots[0].x>320"))

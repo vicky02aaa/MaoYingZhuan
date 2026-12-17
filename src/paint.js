@@ -771,7 +771,7 @@ function render(g,debug,shake){
    }
    glow(38,0,35,'#ff8ab6bb');c.restore()
  }
- drawManualState(p,t);
+ drawManualState(p,t);drawStatus(p,t);
  let x=p.x,Y=p.y-67;
  if(!p.a&&!p.stun&&!p.down&&p.life&&p.y>130){let k=p.i?'#88ffff':'#ff845c';poly(k,x-4,Y,x+4,Y,x,Y+4);glyph(p.i?g.mode===1?'CPU':!g.mode&&g.dummy!==2?'木人':'2P':'1P',x,Y-2,k,8)}
  if(p.broken&&!p.a){for(let j=0;j<3;j++){
@@ -1171,5 +1171,38 @@ function drawSecret(e){
    for(let j=-3;j<=3;j++)skyStroke([0,j*7,(e.end-x)*.5,j*4,e.end-x,j*6],'#e1bdff',1.6);
    skySeal(0,0,22+age,t,'#b88cff',6);skySeal(e.end-x,0,35-age,-t,'#fff2d2',6)
  }
+ c.restore()
+}
+
+// 状态条独立于粒子选项，关闭特效后仍可判读剩余时间。
+function drawStatus(p,t){
+ const symbols={wind:'≋',cold:'❄',burning:'♨',bleeding:'♦',weak:'◇',root:'⌖',shock:'ϟ',seal:'×',pull:'◎',ambush:'✦',daze:'☆'};
+ c.save();
+ Object.entries(p.states).forEach(([id,v],i)=>{
+   const [label,color]=statesInfo[id],x=(p.i?588:52)+(p.i?-1:1)*(i%4)*65,y=86+Math.floor(i/4)*19;
+   rect(x-31,y-10,62,16,'#081422e6');rect(x-31,y-10,2,16,color);
+   glyph(symbols[id],x-21,y+2,color,12);
+   glyph(label,x-3,y+2,color,10);
+   glyph((Math.ceil(v.time/6)/10).toFixed(1),x+19,y+2,'#fff7e5',9);
+   if(!display.effects)return;
+   const X=p.x,Y=p.y;
+   if(id==='burning'||id==='bleeding'){
+     for(let j=0;j<8;j++){
+       const f=((t+13*j)%32)/32,u=X+18*Math.sin(j*7+t*.12);
+       if(id==='burning'){
+         const h=Y-3-f*52;
+         glow(u,h,9,'#ff561450');
+         poly(color,u-4,h,u+3,h,u+6*Math.sin(t+j),h-12*(1-f))
+       }else line(u,Y-47+f*45,u-4,Y-41+f*45,color,1.6)
+     }
+   }else if(id==='shock'||id==='weak'){
+     for(let j of [-1,1])skyStroke([X+j*18,Y-60,X+j*(23+4*Math.sin(t)),Y-35,X+j*13,Y-39,X+j*22,Y-9],color,2)
+   }else if(id==='daze'){
+     for(let j=0;j<3;j++)glyph('✦',X+20*Math.cos(t*.1+j*2.1),Y-56+5*Math.sin(t*.1+j*2.1),color,13)
+   }else{
+     skyRing(X,Y-2,24,5,color,1.6);
+     for(let j=0;j<7;j++)rect(X+21*Math.sin(t*.08+j),Y-(t+j*7)%21,2,3,color)
+   }
+ });
  c.restore()
 }

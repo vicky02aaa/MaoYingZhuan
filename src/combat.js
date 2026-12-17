@@ -58,15 +58,44 @@ const extraSkills=[[5,6,15,83,25,65,'掠影步'],[8,6,18,78,26,125,'霜缚'],[10
 extraSkills.forEach((m,k)=>styles[k].extra=m);moves.extra=extraSkills[0];
 // 两边各自保存四位猫侠的门派技。局内只读已确认的配置。
 let equipped=[[3,1,0,2],[3,1,0,2]];
+// 每个角色独立计时，同名状态刷新时保留下一次跳伤的节奏。
+const statesInfo={
+ wind:['风压','#83ffce'],cold:['寒气','#8adaff'],burning:['灼烧','#ff9c48'],
+ bleeding:['流血','#ff7384'],weak:['易伤','#ffb9ed'],root:['定身','#ddbbff'],
+ shock:['麻痹','#ffe17e'],seal:['封气','#ffaf95'],pull:['牵引','#75dcff'],
+ ambush:['伏击','#d5adff'],daze:['震眩','#ffd27b']
+};
+function applyState(p,id,time,dot=0){
+ const prev=p.states[id];
+ p.states[id]={time,interval:prev?.interval||60,dot}
+}
+function controlScale(p){
+ const scale=[1,.7,.45][p.controlDebt];
+ p.controlDebt=Math.min(2,p.controlDebt+1);p.controlClock=240;
+ return scale
+}
+function tickStates(g,p){
+ if(p.controlClock&&!--p.controlClock)p.controlDebt=0;
+ for(const [id,v] of Object.entries(p.states)){
+   if(v.dot&&!--v.interval){
+     v.interval=60;
+     if(p.life&&!p.phaseTime&&!p.inv){
+       p.life=Math.max(0,p.life-v.dot);
+       g.fx('notice',p.x,p.y-55,p.d,p.kind,statesInfo[id][0]+' −'+v.dot,18)
+     }
+   }
+   if(!--v.time)delete p.states[id]
+ }
+}
 const scrolls=[
- ['风障','反弹震退',9,4,28,12,42,22,168],
- ['牵丝','远距拉回',8,8,4,18,52,26,295],
- ['地涌','三叠岩浪',9,7,18,14,68,32,216],
- ['疾行','穿身雷印',8,4,6,14,39,21,84],
- ['天罚','锁地落雷',10,24,5,19,104,28,39],
- ['焚城','火浪留焰',12,13,14,17,61,23,226],
+ ['风障','震退减速',9,4,28,12,42,22,168],
+ ['牵丝','拉回硬直',8,8,4,18,52,26,295],
+ ['地涌','岩浪易伤',9,7,18,14,68,32,216],
+ ['疾行','雷印麻痹',8,4,6,14,39,21,84],
+ ['天罚','锁地震眩',10,24,5,19,104,28,39],
+ ['焚城','火浪灼烧',12,13,14,17,61,23,226],
  ['霜翎','逐击冰封',11,6,13,17,19,10,148],
- ['弦月','月刃折返',9,10,32,10,44,13,314]
+ ['弦月','双斩流血',9,10,32,10,44,13,314]
 ];
 scrolls.forEach(([title,tip,cd,...m],n)=>moves['scroll'+n]=[...m,title]);
 // 共用装备编号与冷却，秘籍不生成攻击判定框。
@@ -80,10 +109,10 @@ const bookInfo=[
  '明镜台 · 0.6 秒内抵消首次普通攻击或技能，时缓后瞬身背袭。抓投和奥义可破。',
  '无相宗 · 无敌 1.5 秒。前 0.25 秒避开攻击触发时缓，延至 3 秒，移速提升 40%。',
  '铁衣门 · 5 秒内受伤但免疫普通硬直和击飞。冻结、抓投和奥义可破。',
- '点星门 · 向前打出封印，命中扣对方 1 豆。可格挡或跳过，不会转给自己。',
- '燕回庄 · 三枚环刃随身 3 秒，近敌每隔 0.5 秒最多触发一枚，可格挡。',
- '沧澜宗 · 前方布阵牵引 2 秒，收阵震起中心敌人。起跳或冲刺可脱身。',
- '幻影阁 · 距离 240 内闪至敌后，否则前移 150。无无敌帧，墙边落在身前。'
+ '点星门 · 向前打出封印，命中扣对方 1 豆。可格挡或跳过，封锁回气 2 秒。',
+ '燕回庄 · 三枚环刃随身 3 秒，近敌每隔 0.5 秒最多触发一枚，末刃踉跄。',
+ '沧澜宗 · 前方布阵牵引 2 秒，阵内减速，收阵震起定身。起跳或冲刺可脱身。',
+ '幻影阁 · 距离 240 内闪至敌后，否则前移 150。首段普攻强化，无无敌帧，墙边落在身前。'
 ];
 const describeBook=n=>n>=8?bookInfo[n-8]:n===6?'命中一、二、三段分别冻结 1.5、2.25、3 秒，可替身。':scrolls[n][1];
 moves.mirrorHit=[0,1,0,68,30,0,'镜返'];
@@ -124,7 +153,7 @@ const links=['j1','j2','j3','j4','heel','rush'];
 const follow={j1:'j2',rush:'j2',j2:'j3',j3:'j4',j4:'j5',heel:'j5'};
 const breakRange=52;
 function actor(i,kind,x){
- return {strike:0,phaseTime:0,perfect:false,iron:0,mirror:0,restore:0,ice:0,i,kind,x,y:310,d:i?-1:1,life:1000,scroll:equipped[i][kind],power:0,phase3:0,qi:100,empty:0,gasTick:0,beans:1,extraCD:0,duoCD:0,kickOff:0,guard:100,vx:0,vy:0,ground:true,jumps:0,airDash:false,walk:0,
+ return {states:{},controlDebt:0,controlClock:0,strike:0,phaseTime:0,perfect:false,iron:0,mirror:0,restore:0,ice:0,i,kind,x,y:310,d:i?-1:1,life:1000,scroll:equipped[i][kind],power:0,phase3:0,qi:100,empty:0,gasTick:0,beans:1,extraCD:0,duoCD:0,kickOff:0,guard:100,vx:0,vy:0,ground:true,jumps:0,airDash:false,walk:0,
  a:'',f:0,hit:false,cancel:0,stun:0,block:0,hold:false,parry:0,lock:0,regen:0,inv:0,cd:0,dash:0,dc:0,dd:1,slip:0,dodgeCD:0,dodge:false,
  pursue:0,pin:0,phase2:0,toss:0,rebound:0,bounced:false,escapeCD:0,reply:0,retry:false,landing:0,guardAge:0,runFrame:0,prevMove:'',prevF:0,closeFrames:0,broken:0,chain:0,damage:0,lifts:0,combo:0,sum:0,show:0,skip:-1,down:0,tech:0,buf:[],keys:{},trail:[],flash:0,wasHit:0,evaded:false,wall:0}
 }
@@ -152,7 +181,7 @@ class Arena{
  if(key==='lDash'&&prev?.key==='j'&&prev.frame===this.t)p.buf.splice(-1,0,cmd);
  else p.buf.push(cmd);
  // 匹配快速连按的节奏，已排队的纯普攻在前一击确认后再计时。
- if(key==='i'&&!p.stun)cmd.ttl=17+12*p.buf.filter(v=>v.key==='i').length;
+ if(key==='i'&&!p.stun)cmd.ttl=21+18*p.buf.filter(v=>v.key==='i').length;
  if(key==='j'&&!p.stun)cmd.ttl+=p.buf.filter(v=>v.key==='j').length*12+6;
  if(key==='j'&&!cmd.u&&!cmd.s&&!cmd.side)cmd.ttl+=Math.min(6,Math.max(0,p.buf.filter(b=>b.key==='j').length-1)*3);
  if(p.buf.length>5)p.buf.shift()
@@ -201,7 +230,7 @@ class Arena{
    // 起手锁定落点，留给对手走位时间。
    p.sealX=this.p[1-p.i].x;
    p.originX=p.x;p.impact=null;
-   p.chill=0;p.extraCD=scrolls[p.scroll][2]*60;p.extraEarned=false;
+   p.chill=0;p.bladeHits=0;p.chillScale=0;p.extraCD=scrolls[p.scroll][2]*60;p.extraEarned=false;
    this.fx('notice',p.x,p.y-61,p.d,p.kind,scrolls[p.scroll][0],22)
  }
  if(a==='extra'){
@@ -271,6 +300,7 @@ class Arena{
    if(k==='j'&&dx*p.dd>0&&elapsed<9&&dist>(p.ground&&!b.u&&!b.s?93:64))return false;
    if(k!=='k'&&dist>1)p.d=Math.sign(dx)
  }
+ if(p.states.root&&(k==='k'||k==='lDash'))return true;
  if(k==='k'){
  if(b.s&&p.ground){
  if(p.y<310){p.skip=pads.findIndex(q=>q[2]===p.y&&q[0]<=p.x&&p.x<=q[1]);p.ground=false;p.y+=2;p.vy=1}
@@ -323,6 +353,7 @@ class Arena{
      const e={p,n,x:p.x,y:p.y,d:p.d,age:0,blades:3,delay:0};
      if(n===14)e.x=cap(p.x+p.d*125,20,620);
      if(n===15){
+       applyState(p,"ambush",90);
        const d=Math.sign(o.x-p.x)||p.d;
        const behind=o.x+42*d;
        p.x=cap(dist<=240?(behind<14||behind>626?o.x-d*42:behind):p.x+d*150,14,626);
@@ -391,9 +422,10 @@ class Arena{
  else if(!p.block){p.hold=false;p.parry=0}
  if(p.hold)p.regen=45;else if(!p.regen)p.guard=Math.min(100,p.guard+1);
  p.guardAge=p.hold||p.block?p.guardAge+1:0;
- p.walk=free&&!p.hold?x:0;
+ p.walk=free&&!p.hold&&!p.states.root?x:0;
  p.runFrame=p.walk?(p.runFrame+1)%16:0;
- let speed=p.walk*(p.phaseTime&&p.perfect?1.4:1)*(p.ground?4.55:3.95);
+ const slow=p.states.cold?.40:p.states.wind?.35:p.states.pull?.30:0;
+ let speed=p.walk*(1-slow*(p.iron?.5:1))*(p.phaseTime&&p.perfect?1.4:1)*(p.ground?4.55:3.95);
  if(p.cancel)p.cancel--;
  if(p.dash){
    const n=stride.length-p.dash;
@@ -405,6 +437,11 @@ class Arena{
  if(p.a){
  let a=p.a,m=combatMove(p.kind,a,p.boost);p.f++;
  let f=p.f-m[0];
+ // 命中立即开放续段，未命中完整打完有效帧再开放，避免提前截掉判定。
+ if(f===m[1]){
+   if(a===openers[p.kind]&&!p.phase2)p.phase2=48;
+   if(a==='second'&&!p.phase3)p.phase3=48
+ }
  if((a==='scroll2'&&(f===7||f===13))||(a==='scroll7'&&f===17)||(a==='scroll6'&&(f===6||f===11)))p.hit=false;
  if(a==='scroll5'&&f===14)this.fields.push({p,x:p.x,y:p.y,r:m[5],age:0});
  if(f===1&&a.startsWith('scroll')&&this.sound)this.sound(a);
@@ -512,6 +549,7 @@ class Arena{
    return
  }
  if(def==='guard'){
+ if(a==='scroll2'&&p.f>m[0]+12)o.guard-=20;
  o.guard-=(heavy?25:10)-(this.trial&&o.i===0&&this.trial.has('counter')?4:0);o.block=8;o.parry=0;o.vx=dir*1.8;
  if(o.guard<=0){o.guard=50;o.block=0;o.hold=false;o.stun=36;this.fx('parry',o.x,o.y-28,o.d,o.kind,'破防')}
  else this.fx('guard',o.x,o.y-28,o.d,o.kind,'格挡');
@@ -523,6 +561,8 @@ class Arena{
    this.freeze=Math.max(this.freeze,12)
  }
  let dam=Math.floor((a==="scroll2"&&p.f<=m[0]+12?12:m[3])*Math.max(fin>=0 ? .75 : .35,.9**o.chain));
+ if(o.states.weak)dam=Math.floor(dam*1.12);
+ if(p.states.ambush&&/^j[1-5]$/.test(a)){dam=Math.floor(dam*1.25);delete p.states.ambush}
  if(this.trial)dam=this.trial.damage(p,o,a,dam);
  o.chain++;o.damage+=dam;
  p.combo=o.chain;p.sum=o.damage;p.show=80;
@@ -569,12 +609,27 @@ class Arena{
    if(p.kind===3){o.vy=-8;o.ground=false;o.lifts++}
  }
  if(a.startsWith('scroll'))this.fx('notice',o.x,o.y-47,dir,p.kind,'✦',14);
- if(a==='scroll4'){o.vy=12;o.ground=false;o.fall=true}
+ if(a==='scroll0')applyState(o,'wind',120);
+ if(a==='scroll1')o.stun=Math.max(o.stun,Math.round(39*controlScale(o)));
+ if(a==='scroll2'&&p.f>m[0]+12)applyState(o,'weak',120);
+ if(a==='scroll4'||a==='dashSeal'){
+   const duration=Math.round((a==='scroll4'?48:36)*controlScale(o));
+   o.stun=duration;applyState(o,a==='scroll4'?'daze':'shock',duration);
+   if(a==='scroll4'){o.vy=12;o.ground=false;o.fall=false}
+ }
+ if(a==='scroll5')applyState(o,'burning',180,12);
+ if(a==='scroll7'&&++p.bladeHits===2)applyState(o,'bleeding',180,8);
+ if(a==='mirrorHit')o.stun=Math.round(40*controlScale(o));
+ if(a==='drainPalm')applyState(o,'seal',120);
+ if(a==='swallowWing'&&p.lastWing)o.stun=Math.round(23*controlScale(o));
+ if(a==='vortexEnd')applyState(o,'root',Math.round(36*controlScale(o)));
+
  if(a==='scroll5'){o.vx=Math.sign(o.x-p.x)*9;o.vy=-4;o.ground=false;o.fall=true}
  if(o.ice)o.ice=0;
  if(a==='scroll6'){
    p.chill=(p.chill||0)+1;o.vx=0;o.vy=0;
-   o.ice=o.stun=45*(1+Math.min(3,p.chill));
+   if(!p.chillScale)p.chillScale=controlScale(o);
+   o.ice=o.stun=Math.round(45*(1+Math.min(3,p.chill))*p.chillScale);
    this.fx('notice',o.x,o.y-68,dir,p.kind,'凝霜 '+o.ice/60+'秒',25)
  }
  if(a==='scroll7'){o.vx=dir*4;o.vy=-1;o.ground=false}
@@ -618,11 +673,13 @@ class Arena{
  // 独立资源时钟按 60Hz 对战时间计，暂停和开场均不计时。
  for(const p of this.p){
 
+   tickStates(this,p);
+   if(p.ice===1&&this.freeze)applyState(p,"cold",120);
    if(p.ice&&this.freeze){p.ice--;p.stun=Math.max(0,p.stun-1)}
    for(const key of ['strike','phaseTime','iron','mirror','restore','escapeCD','extraCD','cd','duoCD'])if(p[key])p[key]--;
    if(p.bench)for(const key of ['cd','extraCD'])if(p.bench[key])p.bench[key]--;
    if(p.empty)p.empty--;
-   else if(p.qi<100&&!p.dash&&++p.gasTick>=(p.awake||(p.i===0&&this.trial?.has('breath'))?4:6)){p.gasTick=0;p.qi++}
+   else if(!p.states.seal&&p.qi<100&&!p.dash&&++p.gasTick>=(p.awake||(p.i===0&&this.trial?.has('breath'))?4:6)){p.gasTick=0;p.qi++}
  }
  // 时缓只降战斗逻辑速率，秘籍时长及冷却继续按 60 Hz 计。
  if(this.slow>0&&--this.slow%4!==0)return;
@@ -680,7 +737,10 @@ class Arena{
  if(a==='grab')def='';hits.push([p,o,a,d,def,source]);return true
  };
  for(let p of this.p)if(!p.hit&&this.contact(other(p),this.box(p)))p.hit=add(p,p.a,p.a==='scroll7'&&p.f>26?-p.d:p.d);
- for(const o of this.p)if(o.ice)o.ice=o.stun?o.ice-1:0;
+ for(const o of this.p)if(o.ice){
+   if(o.ice===1)applyState(o,'cold',120);
+   o.ice=o.stun?o.ice-1:0
+ }
  this.fields=this.fields.filter(e=>{
    const o=other(e.p);e.age++;
    if(e.n===12){
@@ -691,14 +751,14 @@ class Arena{
    if(e.n===13){
      e.x=e.p.x;e.y=e.p.y;
      if(--e.delay<=0&&Math.hypot(o.x-e.x,o.y-e.y)<=72&&add(e.p,'swallowWing',Math.sign(o.x-e.x)||e.d)){
-       e.delay=30;e.blades--
+       e.delay=30;e.blades--;e.p.lastWing=!e.blades
      }
      return e.blades>0&&e.age<180
    }
    if(e.n===14){
      const dx=e.x-o.x;
      if(Math.abs(dx)<114&&Math.abs(o.y-e.y)<20&&o.ground&&!o.dash&&!o.inv&&!o.down&&!o.phaseTime&&!o.iron&&!o.ice&&!o.toss){
-       o.vx=cap(dx*.12,-3,3);
+       applyState(o,"pull",2);o.vx=cap(dx*.12,-3,3);
        if(e.age===120&&Math.abs(dx)<=56)add(e.p,'vortexEnd',Math.sign(o.x-e.p.x)||e.d)
      }
      return e.age<120
@@ -761,6 +821,9 @@ class Arena{
        if(!p[flag]){p[flag]=true;p.beans=Math.min(4,p.beans+1)}
      }
      if(a==='scroll3')this.fields.push({p,target:o,age:0});
+     if(a==='scroll0')applyState(o,'wind',120);
+     if(a==='scroll5')applyState(o,'burning',180,12);
+     if(a==='scroll7'&&++p.bladeHits===2)applyState(o,'bleeding',180,8);
      if(p.a===a)p.cancel=10;
      this.fx('guard',o.x,o.y-31,d,o.kind,'霸体 −'+dmg,17);
      continue
@@ -773,6 +836,6 @@ class Arena{
  const diff=l.life+(this.rows?l.bench.life:0)-r.life-(this.rows?r.bench.life:0),win=!diff?-1:diff>0?0:1;if(win>=0)this.wins[win]++;
  this.end={win,match:this.wins.includes(2)}
  }
- }else for(let p of this.p)if(!p.life&&!p.stun&&!p.down){p.life=1000;p.inv=18}
+ }else for(let p of this.p)if(!p.life&&!p.stun&&!p.down){p.life=1000;p.inv=18;p.states={}}
  }
 }
