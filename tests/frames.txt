@@ -2,6 +2,19 @@
 49 checks passed
 136 passed
 164 passed
+绯月姬 0 passed
+绯月姬 1 passed
+无明斋 0 passed
+无明斋 1 passed
+鬼铠丸 0 passed
+鬼铠丸 1 passed
+雪见 0 passed
+雪见 1 passed
+夜叉绫 0 passed
+夜叉绫 1 passed
+玄藏 0 passed
+玄藏 1 passed
+100 matchups passed
 manuals passed
 eight manuals passed
 v0.4.6 passed
@@ -42,5 +55,5 @@ CPU 7 210 956
 241 passed
 32 chain scenarios and status tests passed
 24 passed
-78 checks passed
+429 checks passed
 32 timing routes and 720 cooldown frames passed

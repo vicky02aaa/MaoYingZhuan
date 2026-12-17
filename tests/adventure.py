@@ -3,11 +3,12 @@ import sys
 from playwright.sync_api import sync_playwright
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(args=['--no-sandbox'])
+    browser = pw.chromium.launch(executable_path=__import__('os').environ.get('CHROMIUM'),args=['--no-sandbox'])
     page = browser.new_page(viewport={'width': 1280, 'height': 820})
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.add_init_script('window.requestAnimationFrame = callback => {window.nextFrame=callback; return 42}')
+    page.add_init_script('let trialSeed=20261217; Math.random=()=>((trialSeed=(Math.imul(trialSeed,1664525)+1013904223)>>>0)/4294967296)')
     page.goto(Path(sys.argv[1] if len(sys.argv)>1 else 'index.html').resolve().as_uri())
     run = page.evaluate
     def click(key):
@@ -30,7 +31,7 @@ with sync_playwright() as pw:
             page.keyboard.press('Escape')
         # 只靠键盘输入与正常 60 Hz 战斗逻辑完成对局。
         for turn in range(300):
-            state = run('({done:paused, x:G.p[0].x, enemy:G.p[1].x, y:G.p[0].y, ey:G.p[1].y, qi:G.p[0].qi, beans:G.p[0].beans, power:G.p[0].power, stun:G.p[0].stun, chain:G.p[0].chain, escape:G.p[0].escapeCD})')
+            state = run('({done:paused, x:G.p[0].x, enemy:G.p[1].x, y:G.p[0].y, ey:G.p[1].y, ready:!G.p[0].cd||G.p[0].phase2||G.p[0].phase3,scroll:!G.p[0].extraCD,qi:G.p[0].qi, beans:G.p[0].beans, power:G.p[0].power, stun:G.p[0].stun, chain:G.p[0].chain, escape:G.p[0].escapeCD})')
             if state['done']:
                 break
             dist = state['enemy'] - state['x']
@@ -40,17 +41,23 @@ with sync_playwright() as pw:
                 key='o'
             elif state['power'] == 100:
                 key='h'
+            elif state['scroll'] and abs(dist)<185:
+                key='k'
+            elif state['ready'] and abs(dist)<79:
+                key='i'
+            elif abs(dist)>64 and state['qi']>=15 and abs(state['ey']-state['y'])<55:
+                key='u'
             elif abs(dist)>53:
                 key='d' if dist>0 else 'a'
             else:
-                key=['i','j','k','j','i','j'][turn%6]
+                key='j'
             page.keyboard.down(key)
             tick(12 if key in ('d','a') else 20)
             page.keyboard.up(key)
         print('round', depth+1, run('({phase:trial.phase,life:G.p.map(p=>p.life),wn:trial.won,frames:G.t})'))
         if depth<2:
             assert run("trial.phase==='reward'&&trial.offer.length===3&&new Set(trial.offer).size===3")
-            click('trialArt0')
+            click('trialArt'+str(run('Math.max(0,trial.offer.findIndex(a=>a.id==="heal"))')))
             assert run('trial.arts.length===trial.depth&&trial.phase==="map"')
         else:
             assert run("trial.phase==='done'&&trial.won")

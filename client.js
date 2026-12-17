@@ -335,7 +335,7 @@ function routes(){
  const key=i=>'<kbd>'+keyName(bind[0][i])+'</kbd>',j=key(4),l=key(6),f='前';
  const kit=arts[G.p[0].kind];
  const list=[
- ['专属三段',key(8)+' 每段 3 秒内续按',kit[0][6]+' → '+extraSkills[G.p[0].kind][6]],
+ ['专属三段',key(8)+' 每段 3 秒内续按',moves[openers[G.p[0].kind]][6]+' → '+kit[0][6]+' → '+extraSkills[G.p[0].kind][6]],
  [kit[1][6],key(3)+' ＋ '+key(7),'抓防御 · '+kit[3]],
  [scrolls[G.p[0].scroll][0],key(14),scrolls[G.p[0].scroll][1]+' · 可在选人页更换'],
  ['五连击','按住 '+j+' 或连按，空挥也能接',styles[G.p[0].kind].title],
@@ -527,6 +527,7 @@ function draw(){
  write('stats',(record?'● 录制 '+(tape.length/60).toFixed(1)+'s　':loop?'循环回放　':'')+(panel==='step'?'逐帧　. 前进　Esc 继续　│　':'')+s);
  let p=a.show>=b.show?a:b;
  let html=p.show?'<span class="total">'+p.combo+'</span> 连击<br>'+p.sum+' 伤害':'';
+ if(G.p.some(v=>finishers.includes(v.a)))html='';
  if($('chain').innerHTML!==html)$('chain').innerHTML=html;
  $('chain').style.left=p.i?'82cqw':'7cqw';
  write('intro',G.intro>18?(trial?trial.path.at(-1)?.name||'江湖试炼':'第 '+G.round+' 回合'):G.intro?'开战':'')

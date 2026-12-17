@@ -1,7 +1,7 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 with sync_playwright() as pw:
- b=pw.chromium.launch(args=['--no-sandbox','--disable-gpu'])
+ b=pw.chromium.launch(executable_path=__import__('os').environ.get('CHROMIUM'),args=['--no-sandbox','--disable-gpu'])
  p=b.new_page(viewport={'width':1100,'height':730});p.set_default_timeout(3500)
  p.on('pageerror',lambda e:print('ERROR',e))
  p.goto(Path('index.html').resolve().as_uri())

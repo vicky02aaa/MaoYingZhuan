@@ -1,0 +1,13 @@
+4 16 loadouts OK
+5 16 loadouts OK
+6 16 loadouts OK
+7 16 loadouts OK
+8 16 loadouts OK
+9 16 loadouts OK
+legacy archive and squad OK
+round 1 {'phase': 'reward', 'life': [988, 0], 'wn': True, 'frames': 283}
+round 2 {'phase': 'reward', 'life': [763, 0], 'wn': True, 'frames': 752}
+round 3 {'phase': 'done', 'life': [609, 0], 'wn': True, 'frames': 983}
+全程按键通关、分支、继承、三选一、失败、重开和退出通过
+[[1000, 100, None, 0], [740, 100, None, 2]]
+real ok

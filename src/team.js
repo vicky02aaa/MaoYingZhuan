@@ -209,7 +209,7 @@ function heroStart(g,p,o,a){
  if(a===openers[k])p.charge=0;
  if(a==='down'+k){
    if(k===6||k===9){p.stance=!p.stance;g.note(p,k===6?(p.stance?'守势':'攻势'):(p.stance?'柔劲':'刚劲'))}
-   if(k===5||k===9)p.channel=1;
+   if(k===5||k===9&&p.stance)p.channel=1;
    if(k===8)p.veil=22
  }
  if(a==='up'+k){p.vy=-7;p.ground=false;p.jumps=1}
@@ -230,7 +230,11 @@ function heroMotion(g,p,o,speed){
    if(k===7&&a==='second')plant('frostwall',p.x+p.d*83,41,14,95);
    if(k===8&&a===openers[k])plant('snare',p.x+p.d*91,76,17,144);
    if(k===8&&a==='down8'){p.x=cap(p.x-p.d*94,14,626);plant('snare',p.x+p.d*94,56,4,85)}
-   if(k===5&&a===openers[k])p.vx=p.d*(14+p.charge*.33);
+   if(k===5&&a===openers[k]){
+     const gap=(o.x-p.x)*p.d;
+     p.vx=p.d*(14+p.charge*.33);
+     if(gap>0&&gap<130+p.charge)p.veil=4
+   }
    if(k===5&&a==='second'){p.vy=-5;p.ground=false}
    if(k===9&&a==='second'&&Math.abs(p.x-o.x)<98){p.x=cap(o.x+p.d*33,14,626);p.d=Math.sign(o.x-p.x)||-p.d}
  }
@@ -242,6 +246,8 @@ function heroMotion(g,p,o,speed){
 }
 function heroDamage(p,o,a,dam){
  const k=p.kind;
+ if(k===8&&a==='extra'&&o.states.poison)dam+=Math.floor(o.states.poison.time/60)*6;
+ if(k===7&&a==='extra'&&o.states.cold)dam+=14;
  if(a==='extra')dam+=p.meter*[11,12,12,11,10,13][k-4];
  if(a===openers[k]&&roster[k].hold)dam+=Math.floor(p.charge*.8);
  if(k===6&&!p.stance&&/^j/.test(a))dam+=4;

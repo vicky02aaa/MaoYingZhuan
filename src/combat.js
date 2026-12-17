@@ -805,6 +805,8 @@ class Arena{
  this.shots=this.shots.filter(s=>{
  s.x+=s.v;s.y+=s.vy;s.age++;
  const wall=other(s.owner);
+ const shield=this.fields.find(e=>e.heroField==='frostwall'&&e.p===wall&&Math.abs(s.x-e.x)<37&&Math.abs(s.y-e.y+36)<48);
+ if(shield){shield.life=0;shield.wait=999;this.fx('guard',s.x,s.y,wall.d,wall.kind,'碎冰');return false}
  if(wall.a==='scroll0'&&wall.f>4&&wall.f<=32&&Math.abs(s.x-wall.x)<=168&&Math.abs(s.y-wall.y+50)<60){
    s.owner=wall;s.v*=-1;s.vy*=-1;s.back=false;s.age=0;
    this.fx('parry',s.x,s.y,wall.d,wall.kind,'返风')
