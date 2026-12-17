@@ -261,7 +261,7 @@ class Arena{
    if(x<14||x>626)x=foe.x+60*side;
    this.fx('decoy',p.x,p.y,p.d,p.kind,'',26);
    Object.assign(p,{x,y:foe.y,d:Math.sign(foe.x-x),vx:0,vy:0,ground:foe.ground,jumps:foe.ground?0:1,
-    a:'',fall:false,stun:0,chain:0,lifts:0,damage:0,wasHit:0,flash:0,inv:16,escapeCD:900,beans:p.beans-1,
+    a:'',ice:0,fall:false,stun:0,chain:0,lifts:0,damage:0,wasHit:0,flash:0,inv:16,escapeCD:900,beans:p.beans-1,
     buf:[],pin:0,toss:0,rebound:0,bounced:false,retry:false,mark:0,hold:false,reply:0,airDash:false,skip:-1,trail:[]});
    foe.pursue=0;foe.combo=foe.sum=foe.show=0;
    this.fx('notice',x,p.y-62,p.d,p.kind,'替身',26);this.shake=3;return true
@@ -538,6 +538,11 @@ class Arena{
  const w=m[5]/3,i=Math.floor((t-1)/6);
  return [p.x+p.d*w*i-(p.d<0?w:0),p.y-110,w,117]
  }
+ if(p.kind===5&&p.cut&&[openers[5],'second','extra'].includes(a)){
+   const {from,end}=p.cut;
+   return [Math.min(from,end)-18,p.y-92,Math.abs(end-from)+36,111]
+ }
+ if(p.kind===4&&a==='second')return [p.x-m[5],p.y-99,m[5]*2,111];
  if(p.kind>=4&&(a===openers[p.kind]||a==='second'||a==='extra'||a==='up'+p.kind||a==='down'+p.kind)){
    const r=m[5]+(a===openers[p.kind]?p.charge:0),back=a==='extra'?r*.65:18;
    return [p.x-(p.d>0?back:r),p.y-105,r+back,119]
@@ -641,7 +646,7 @@ class Arena{
  if(a==='vortexEnd')applyState(o,'root',Math.round(36*controlScale(o)));
 
  if(a==='scroll5'){o.vx=Math.sign(o.x-p.x)*9;o.vy=-4;o.ground=false;o.fall=true}
- if(o.ice)o.ice=0;
+ if(o.ice&&!(source===7&&frostFrames[a]))o.ice=0;
  if(a==='scroll6'){
    p.chill=(p.chill||0)+1;o.vx=0;o.vy=0;
    if(!p.chillScale)p.chillScale=controlScale(o);
@@ -679,8 +684,9 @@ class Arena{
    if(p.kind===2)o.fall=false
  }
  if(p.kind<4&&!o.bounced&&(a==='j5'||a==='second'&&p.kind<3&&p.kind!==1))o.rebound=p.kind+1;
+ if(source===7&&frostFrames[a])snowBind(this,p,o,a);
  if(p.kind>=4&&source===p.kind)heroImpact(this,p,o,a,dir);
- if(o.lifts>=3||o.chain>=12){o.inv=60;o.vy=4;o.fall=true;o.stun=50}
+ if(!(source===7&&a==="sky7")&&(o.lifts>=3||o.chain>=12)){o.ice=0;o.inv=60;o.vy=4;o.fall=true;o.stun=50}
  this.shake=Math.max(this.shake,fin>=0?8:heavy?4:1.6);fx();
  const element={scroll0:'wind',scroll2:'weak',scroll3:'shock',dashSeal:'shock',scroll4:'daze',scroll5:'burning',burn:'burning',scroll6:'cold',scroll7:'bleeding',mirrorHit:'ambush',drainPalm:'seal',vortexEnd:'pull'}[a];
  this.fx(heavy?'heavy':'hit',o.x-dir*8,o.y-31,dir,p.kind,'−'+dam,23);
@@ -858,7 +864,7 @@ class Arena{
  }
  for(const h of hits){
    const [p,o,a,d,def,source]=h;
-   if((o.iron||o.kind===6&&o.stance&&o.a===openers[6])&&!def&&a!=='scroll6'&&a!=='grab'&&!finishers.includes(a)){
+   if((o.iron||o.kind===6&&o.stance&&o.a===openers[6])&&!def&&!(source===7&&frostFrames[a])&&a!=='scroll6'&&a!=='grab'&&!finishers.includes(a)){
      // 单独结算伤害，完全跳过位移、冰封、拉扯和断招。
      let dmg=combatMove(source,a,p.a===a&&p.boost)[3];
      if(a==='scroll2'&&p.f<=moves.scroll2[0]+12)dmg=12;

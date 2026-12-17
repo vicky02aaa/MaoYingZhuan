@@ -136,7 +136,7 @@ class Squad extends Arena{
    return
   }
   o.tagging=0;
-  if(armor&&!o.inv&&a!=='scroll6'){Object.assign(o,pose);o.armor=0;o.palmGuard=false;this.note(o,'护身')}
+  if(armor&&!o.inv&&a!=='scroll6'&&!(source===7&&frostFrames[a])){Object.assign(o,pose);o.armor=0;o.palmGuard=false;this.note(o,'护身')}
   if(p.kind===0&&p.bonus&&source===0&&!p.awake&&!['echo','duo','aidHit','moon'].includes(a)){p.bonus=0;p.guard=Math.min(100,p.guard+5)}
   if(source===p.kind&&p.kind===2&&!['echo','aidHit'].includes(a)&&Math.abs(p.x-o.x)<70&&++p.count%3===0)p.armor=1;
   if(source===3&&a==='shot'){
@@ -205,7 +205,7 @@ function registerHero(h){
 Object.assign(moves,{phantom:[0,1,0,22,12,0,'残影'],snare:[0,1,0,25,17,0,'毒阵'],frostwall:[0,1,0,26,14,0,'冰墙']});
 statesInfo.poison=['中毒','#bcf876'];
 function heroStart(g,p,o,a){
- const k=p.kind;p.channel=0;
+ const k=p.kind;p.channel=0;p.cut=null;
  if(a===openers[k])p.charge=0;
  if(a==='down'+k){
    if(k===6||k===9){p.stance=!p.stance;g.note(p,k===6?(p.stance?'守势':'攻势'):(p.stance?'柔劲':'刚劲'))}
@@ -230,17 +230,25 @@ function heroMotion(g,p,o,speed){
    if(k===7&&a==='second')plant('frostwall',p.x+p.d*83,41,14,95);
    if(k===8&&a===openers[k])plant('snare',p.x+p.d*91,76,17,144);
    if(k===8&&a==='down8'){p.x=cap(p.x-p.d*94,14,626);plant('snare',p.x+p.d*94,56,4,85)}
-   if(k===5&&a===openers[k]){
-     const gap=(o.x-p.x)*p.d;
-     p.vx=p.d*(14+p.charge*.33);
-     if(gap>0&&gap<130+p.charge)p.veil=4
+   if(k===5&&[openers[k],'second','extra'].includes(a)){
+     const stage=a==='second'?1:a==='extra'?2:0;
+     const from=p.x,dir=Math.sign(o.x-from)||p.d,gap=Math.abs(o.x-from);
+     const max=[218+p.charge,248,291][stage],end=cap(from+dir*Math.min(max,gap+[72,91,106][stage]),14,626);
+     p.cut={from,end,dir,stage};p.d=dir;p.vx=0;
+     // 出刀瞬间沿整条路径判定一次，在终点收刀，下一段重新朝向对手。
+     for(let j=1;j<=4;j++)p.trail.push({x:from+(end-from)*j/5,y:p.y,t:11-j,d:dir,a,f:p.f});
+     p.x=end;p.veil=3;
    }
-   if(k===5&&a==='second'){p.vy=-5;p.ground=false}
+   if(k===4&&a==='second')plant('phantom',p.x+p.d*68,86,9,16);
    if(k===9&&a==='second'&&Math.abs(p.x-o.x)<98){p.x=cap(o.x+p.d*33,14,626);p.d=Math.sign(o.x-p.x)||-p.d}
+ }
+ if(k===5&&p.cut){
+   if(f===5)p.d=Math.sign(o.x-p.x)||p.d;
+   return 0
  }
  if(f>0&&f<=5){
    if(a===openers[k]&&(k===6||k===9))speed=p.d*Math.min(15,Math.max(0,(o.x-p.x)*p.d-35));
-   if(a==='extra'&&(k===4||k===5||k===9))speed=p.d*Math.min(20,Math.max(0,(o.x-p.x)*p.d-30))
+   if(a==='extra'&&(k===4||k===9))speed=p.d*Math.min(20,Math.max(0,(o.x-p.x)*p.d-30))
  }
  return speed
 }
@@ -259,25 +267,33 @@ function heroImpact(g,p,o,a,d){
  if(['shot','second','grab','j3','j5',openers[k],'up'+k,'down'+k].includes(a))p.meter=Math.min(3,p.meter+(p.awake?2:1));
  if(a==='up'+k){o.vy=-8;o.ground=false;o.lifts++}
  if(a==='second'&&k===8)o.vx=-d*10;
- if(k===7&&['shot',openers[k],'frostwall'].includes(a))applyState(o,'cold',95);
+ if(k===4&&a==='second')o.vx=-d*8;
  if(k===8&&['shot',openers[k],'snare'].includes(a))applyState(o,'poison',180,8);
  if(a==='snare')applyState(o,'root',30);
- if(a==='frostwall'){o.ice=o.stun=Math.round(42*controlScale(o));o.vy=0}
+
  if(k===9&&a==='grab')p.meter=Math.min(3,p.meter+1);
  if(a==='extra'){
    if(p.meter)g.note(p,roster[k].resource+' ×'+p.meter);
    if(k===4)applyState(o,'bleeding',120,8);
    if(k===5){o.vy=9;o.ground=false;o.fall=true}
    if(k===6){o.vx=d*16;applyState(o,'weak',100)}
-   if(k===7){o.ice=o.stun=Math.round((32+p.meter*13)*controlScale(o));o.vy=0}
+
    if(k===8){delete o.states.poison;applyState(o,'seal',120)}
    if(k===9){o.vx=d*9;o.fall=true;o.vy=-6;o.ground=false}
    p.meter=0
  }
 }
-registerHero({name:'绯月姬',title:'双刃幻影',resource:'绯印',tip:'花影穿身留分身，三段消耗绯印附流血',color:'#ff5486',hair:'#f8dfed',fur:'#fff4ed',cloth:'#9b183d',width:9,rest:.58,lean:8,tempo:.17,pace:1.12,angles:[-.45,.45,-.7,.2,-.08],book:15,pitch:740,velocity:13,wind:6,step:[4,5,4,5,6],damage:[52,48,65],reach:[78,81,112],range:306,rear:150,ult:374,chain:'裁樱 追霞 飞花 燕剪 绯刃',combo:[[3,31,52],[10,33,57],[11,37,64],[10,40,60],[7,79,80]],moves:'花影步 乱樱舞 血月追命 樱吹雪 逆绯 绯轮摔 樱刃 红月千樱杀'});
-registerHero({name:'无明斋',title:'纳刀浪客',resource:'剑意',tip:'长按 I 蓄力拔刀，S + I 纳刀截击',color:'#69e8ec',hair:'#253547',fur:'#384557',cloth:'#355579',width:10,rest:2.96,lean:14,tempo:.09,pace:1,angles:[.3,-.5,.08,-.8,-.1],book:9,pitch:930,velocity:16,wind:8,hold:true,step:[2,4,4,3,7],damage:[70,49,66],reach:[133,91,125],range:412,rear:40,ult:398,chain:'纳锋 平渡 逆袈裟 斩波 归鞘',combo:[[5,36,73],[12,41,79],[12,45,83],[11,41,79],[9,88,102]],moves:'居合一闪 燕返 无念 风切 静心 鞘返 月牙 一刀两断'});
+registerHero({name:'绯月姬',title:'双刃幻影',resource:'绯印',tip:'花影穿身，乱樱回旋聚敌，血月引爆绯印',color:'#ff5486',hair:'#f8dfed',fur:'#fff4ed',cloth:'#9b183d',width:9,rest:.58,lean:8,tempo:.17,pace:1.12,angles:[-.45,.45,-.7,.2,-.08],book:15,pitch:740,velocity:13,wind:6,step:[4,5,4,5,6],damage:[52,48,65],reach:[94,119,148],range:306,rear:150,ult:374,chain:'裁樱 追霞 飞花 燕剪 绯刃',combo:[[3,31,52],[10,33,57],[11,37,64],[10,40,60],[7,79,80]],moves:'花影步 乱樱舞 血月追命 樱吹雪 逆绯 绯轮摔 樱刃 红月千樱杀'});
+registerHero({name:'无明斋',title:'纳刀浪客',resource:'剑意',tip:'三段穿身折返，首段可蓄力，S + I 纳刀截击',color:'#69e8ec',hair:'#253547',fur:'#384557',cloth:'#355579',width:10,rest:2.96,lean:14,tempo:.15,pace:1.32,angles:[.3,-.5,.08,-.8,-.1],book:9,pitch:930,velocity:16,wind:8,hold:true,step:[2,4,4,3,7],damage:[70,49,66],reach:[133,91,125],range:412,rear:40,ult:398,chain:'纳锋 平渡 逆袈裟 斩波 归鞘',combo:[[5,36,73],[12,41,79],[12,45,83],[11,41,79],[9,88,102]],moves:'穿云拔刀 燕返穿刺 无念断空 风切 静心 鞘返 月牙 一刀两断'});
 registerHero({name:'鬼铠丸',title:'赤甲重刃',resource:'气势',tip:'S + I 切换攻守，守势蓄力霸体，满蓄破防',color:'#ff7246',hair:'#762a19',fur:'#77707a',cloth:'#842521',width:15,rest:-1.97,lean:7,tempo:.08,pace:.84,angles:[-.36,.58,-.85,.15,.77],book:11,pitch:105,velocity:9,wind:10,hold:true,step:[2,2,3,3,4],damage:[85,57,70],reach:[99,110,112],range:265,rear:220,ult:410,chain:'压阵 拦腰 碎盔 沉锋 重山',combo:[[7,46,64],[13,46,67],[14,51,70],[12,49,75],[11,95,98]],moves:'铠突 断岳 鬼神架势 挑山 铁阵 折甲投 铁砾 鬼神降临'});
-registerHero({name:'雪见',title:'霜扇控场',resource:'寒气',tip:'远招附寒，二段留冰墙，三段凝冻',color:'#8aeaff',hair:'#e5fdff',fur:'#fff8fe',cloth:'#467cbe',width:11,rest:-1.45,lean:4,tempo:.115,pace:.96,angles:[-.3,.11,-.6,.25,-.15],book:6,pitch:1120,velocity:11,wind:8,step:[2,2,2,2,3],damage:[52,48,61],reach:[152,100,156],range:268,rear:268,ult:365,chain:'拂雪 摇霜 素风 冰簇 霜华',combo:[[5,33,72],[11,36,80],[12,36,81],[12,41,86],[8,78,103]],moves:'凝雪 冰屏 碎玉 霜华升 流冰 冰棺 冰锥 永夜雪葬'});
+registerHero({name:'雪见',title:'霜扇控场',resource:'寒气',tip:'冰锥与技能冻结减速，奥义冰封 3 秒',color:'#8aeaff',hair:'#e5fdff',fur:'#fff8fe',cloth:'#467cbe',width:11,rest:-1.45,lean:4,tempo:.115,pace:.96,angles:[-.3,.11,-.6,.25,-.15],book:6,pitch:1120,velocity:11,wind:8,step:[2,2,2,2,3],damage:[52,48,61],reach:[152,100,156],range:268,rear:268,ult:365,chain:'拂雪 摇霜 素风 冰簇 霜华',combo:[[5,33,72],[11,36,80],[12,36,81],[12,41,86],[8,78,103]],moves:'凝雪 冰屏 碎玉 霜华升 流冰 冰棺 冰锥 永夜雪葬'});
 registerHero({name:'夜叉绫',title:'毒镰伏击',resource:'毒印',tip:'毒阵定身，二段回拉，S + I 遁走留陷阱',color:'#c387ff',hair:'#57307b',fur:'#43325b',cloth:'#402257',width:9,rest:.8,lean:10,tempo:.2,pace:1.09,angles:[.45,-.6,.37,-.29,-.4],book:10,pitch:510,velocity:12,wind:7,step:[3,3,4,5,3],damage:[48,48,68],reach:[122,154,110],range:291,rear:195,ult:359,chain:'毒牙 挂月 绞丝 影舞 收镰',combo:[[4,31,59],[10,34,64],[12,38,77],[11,40,73],[7,81,94]],moves:'烟瘴 索魂 蚀心 逆镰 蝉蜕 缠身 毒针 百鬼夜行'});
 registerHero({name:'玄藏',title:'刚柔擒拿',resource:'禅劲',tip:'S + I 截拳换劲，刚劲强化抓投，柔劲化力',color:'#ffcb61',hair:'#da7e3b',fur:'#ffb85b',cloth:'#bc5c1a',width:14,rest:0,lean:12,tempo:.12,pace:.94,angles:[.06,-.43,-.73,.09,.34],book:8,pitch:167,velocity:10,wind:6,step:[5,5,6,5,6],damage:[64,63,72],reach:[70,77,98],range:221,rear:190,ult:405,chain:'开碑 穿掌 托塔 伏虎 金刚拳',combo:[[4,38,45],[11,40,51],[13,45,54],[11,44,56],[8,87,70]],moves:'伏虎掌 过肩 不动震 升龙拳 截拳 大摔碑 念珠 不动明王'});
+
+const frostFrames={shot:30,art7:48,second:54,frostwall:42,extra:72,up7:42,down7:48,sky7:180};
+function snowBind(g,p,o,a){
+ const frames=a==='sky7'?180:Math.round((frostFrames[a]+(a==='extra'?p.meter*10:0))*controlScale(o));
+ o.ice=Math.max(o.ice||0,frames);o.stun=Math.max(o.ice,o.stun);o.vx=o.vy=o.rebound=0;o.fall=false;
+ applyState(o,'cold',o.ice+120);
+ g.fx('notice',o.x,o.y-76,p.d,7,a==='sky7'?'永夜 · 冰封 3 秒':'霜缚',23)
+}
