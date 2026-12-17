@@ -8,7 +8,7 @@ const trialStages=[
 const trialArts=[
  {id:'air',name:'扶摇',note:'空中追击与下砸伤害 +25%。',moves:['air','air2','air3','dive'],bonus:.25},
  {id:'shot',name:'鸣弦',note:'远招伤害 +30%。',moves:['shot'],bonus:.3},
- {id:'counter',name:'听钟',note:'精准格挡使来袭者多硬直 4 帧。'},
+ {id:'counter',name:'听钟',note:'正面格挡每击少消耗 4 点防御。'},
  {id:'low',name:'沉舟',note:'气血低于 300 时，受到的伤害降低 12%。'},
  {id:'breath',name:'静息',note:'自然回气从每 6 帧 1 点加快到每 4 帧 1 点。'},
  {id:'scroll',name:'研卷',note:'门派技伤害 +25%。',moves:scrolls.map((_,i)=>'scroll'+i).concat('burn','dashSeal'),bonus:.25},

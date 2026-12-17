@@ -134,7 +134,7 @@ function chooseScroll(draft,back,side=0,k=0){
    dialog('scroll','门派技 / 秘籍功法 · 二选一',
     row(...[0,1].map(i=>button(i?'2P / 陪练':'1P','owner'+i,side===i?'selected':'')))+
     row(...names.map((name,i)=>button('<img src="'+avatars[side][i]+'">'+name+'<br>'+scrolls[draft[side][i]][0],'hero'+i,i===k?'selected':'')))+
-    '<p>'+names[k]+'　上两行门派技 · 末行秘籍　·　按 '+keyName(bind[side][14])+' 施放</p>'+
+    '<p>'+names[k]+'　上两行门派技 · 下两行秘籍　·　按 '+keyName(bind[side][14])+' 施放</p>'+
     '<div class="manuals">'+scrolls.map(([name,tip,cd],i)=>button('<svg viewBox="0 0 24 24"><path d="'+schoolIcons[i]+'"/></svg><b>'+name+'</b><br>'+tip+' · '+cd+' 秒','book'+i,i===n?'selected':'')).join('')+'</div>'+
     '<p>'+describeBook(n)+'</p>'+row(button('返回选人','bookDone','primary')))
  };
@@ -157,7 +157,7 @@ function party(){
  dialog('party','同袍 · 队伍战',
  row(...['练习','人机','本地双人'].map((n,i)=>button(n,'pm'+i,mode===i?'selected':'')))+
  '<div class="rosters">'+rows.map((r,i)=>button('<b>'+(i?mode===1?'CPU':mode?'2P':'陪练':'1P')+'</b>　'+r.slice(0,3).map(n=>names[n]).join(' · '),'ps'+i,side===i?'selected':'')).join('')+'</div>'+
- '<p>首发 · '+['夜无痕　穿身突进，觉醒后二段普攻追加影击','白藏锋　精准防御积雪意，听雪追加回斩','赤九　近身护甲，推掌震地，远招为短程扇形','雷千绝　远招挂雷标，逐电追标，奥义引爆'][team[0]]+'</p>'+
+ '<p>首发 · '+['夜无痕　穿身突进，觉醒后二段普攻追加影击','白藏锋　格挡积雪意，听雪追加回斩','赤九　近身护甲，推掌震地，远招为短程扇形','雷千绝　远招挂雷标，逐电追标，奥义引爆'][team[0]]+'</p>'+
  ['首发','后备','援助'].map((role,j)=>row(role,...names.map((n,k)=>button('<img src="'+avatars[side][k]+'">'+n,'pc'+j+k,team[j]===k?'selected':'')))).join('')+
  '<div class="bond">'+bond[0]+'　·　'+bond[2]+'　│　合击「'+bond[1]+'」</div>'+
  '<p>援助 · '+['背后突袭','雪幕抵挡一次远招','近身震退','延迟落雷'][team[2]]+'　│　换人 6 秒　援助 12 秒　合击 25 秒　满红条觉醒<br>'+
@@ -203,7 +203,11 @@ const schoolIcons=sigils.slice(4,8).concat([
  'M6 12H18M12 6V18M12 1L22 7V17L12 23L2 17V7Z',
  'M12 2L22 6Q22 17 12 22Q2 17 2 6ZM6 12H18M10 8L6 12L10 16',
  'M2 8L8 2L14 8L8 14ZM10 16L16 10L22 16L16 22ZM2 21L22 1',
- 'M3 8L8 2H16L21 8V18L12 22L3 18ZM3 8H21M8 2L12 8L16 2M12 8V22'
+ 'M3 8L8 2H16L21 8V18L12 22L3 18ZM3 8H21M8 2L12 8L16 2M12 8V22',
+ 'M4 4H20V20H4ZM8 12H16M12 7V17M2 22L22 2',
+ 'M12 12Q1 9 6 2L12 12Q20 0 22 10L12 12Q18 23 8 22Z',
+ 'M12 12C8 6 20 6 18 14S2 20 3 10S22 0 22 13Q21 21 12 22',
+ 'M2 5H12L19 12L12 19H2L9 12ZM18 5L23 12L18 19'
 ]);
 function skillBar(p,i){
  const k=p.kind;
@@ -264,7 +268,7 @@ function chooseTrial(){
  function drawChoice(){
    dialog('trialStart','江湖试炼 · 选择猫侠',
      row(...names.map((name,index)=>button('<img alt="" src="'+avatars[0][index]+'">'+name,'trialHero'+index,hero===index?'selected':'')))+
-     '<p>门派技 / 秘籍二选一 · '+describeBook(scroll)+' · '+scrolls[scroll][2]+' 秒</p>'+[0,4,8].map(start=>row(...scrolls.slice(start,start+4).map(([name],j)=>button(name,'trialScroll'+(start+j),scroll===start+j?'selected':'')))).join('')+
+     '<p>门派技 / 秘籍二选一 · '+describeBook(scroll)+' · '+scrolls[scroll][2]+' 秒</p>'+[0,4,8,12].map(start=>row(...scrolls.slice(start,start+4).map(([name],j)=>button(name,'trialScroll'+(start+j),scroll===start+j?'selected':'')))).join('')+
      '<p>沿随机路线完成三场战斗。每局 90 秒，击倒对手才能过关。气血继承，前两场胜利各选一项武学。</p>'+
      row(button('返回','trialBack'),button('出发','trialBegin','primary')))
  }
@@ -331,12 +335,12 @@ function routes(){
  [moves[finishers[G.p[0].kind]][6],key(9)+'　四豆',['前方月斩','双侧冰阵','双侧火浪','雷标全场追击'][G.p[0].kind]],
  [moveOf(G.p[0].kind,'shot')[6],key(7),styles[G.p[0].kind].tip]
  ];
- dialog('routes','连招表','<div class="routes">'+list.map(([name,keys,note])=>'<b>'+name+'</b><span>'+keys+'</span><small>'+note+'</small>').join('')+'</div><p>'+chainText(G.p[0].kind)+'<br>受击按 '+key(15)+' 替身　·　精准格挡后按 '+j+' 使出'+moveOf(G.p[0].kind,'riposte')[6]+'。</p>'+
+ dialog('routes','连招表','<div class="routes">'+list.map(([name,keys,note])=>'<b>'+name+'</b><span>'+keys+'</span><small>'+note+'</small>').join('')+'</div><p>'+chainText(G.p[0].kind)+'<br>受击按 '+key(15)+' 替身　·　按住下方向普通格挡，主动防反需装备镜返式。</p>'+
  row(button('贴身练习','near'),button('破防练习','shield'),button('拉远练习','far'),button('继续训练','close','primary')))
 }
 function training(){
  dialog('train','训练设置','<p>陪练行为</p>'+row(...['原地站立','正面格挡','2P 接管'].map((s,i)=>button(s,'dummy'+i,G.dummy===i?'selected':'')))+
- row(button('墙边练习','corner'),button('替身与防反练习','defend'),button(record?'结束录制':'录制 2P','record'),tape.length?button(loop?'停止回放':'循环回放','loop'):'')+
+ row(button('墙边练习','corner'),button('替身与格挡练习','defend'),button(record?'结束录制':'录制 2P','record'),tape.length?button(loop?'停止回放':'循环回放','loop'):'')+
  row(button(flat?'地形 · 平地':'地形 · 竹台','flat'),button('判定框 '+(debug?'开':'关'),'debug'),button('补满气血','fill'))+
  '<p>用 2P 键位录制，最多 8 秒，回放时由 1P 对练。<br>B 显示判定与帧数　·　F 补满气血　·　T 复位<br>暂停后按句号键逐帧前进，Esc 继续。</p>'+
  row(button('更换角色','select'),button('招式与按键','bind'),button('继续训练','close','primary')))
@@ -491,7 +495,7 @@ function draw(){
  for(let p of G.p){let i=p.i;
  const maxLife=i&&G.trial?G.trial.path.at(-1).life:1000;
  $('life'+i).style.width=p.life/maxLife*100+'%';$('qi'+i).style.width=p.qi+'%';
- write('val'+i,(p.reply?'防反 '+keyName(bind[i][4])+'　':'')+p.life+' / '+maxLife);resources(p,i);
+ write('val'+i,p.life+' / '+maxLife);resources(p,i);
  write('win'+i,G.mode&&!trial?'◆'.repeat(G.wins[i])+'◇'.repeat(2-G.wins[i]):'')
  }
  write('time',G.mode?String(Math.ceil(G.left/60)):'∞');write('round',trial?'试炼 '+(trial.depth+1)+' / '+trial.route.length:G.mode?'第 '+G.round+' 回合':'自由训练');
@@ -502,13 +506,12 @@ function draw(){
  if(!G.mode&&!debug&&a.a)s+='　│　'+moveOf(a.kind,a.a)[6];
  if(!G.mode&&G.drill==='far')s+='　│　间距 '+Math.round(Math.abs(a.x-b.x))+' / 612';
  if(!G.mode&&b.broken)s+='　│　破防 '+b.broken+'F';
- if(!G.mode&&G.drill==='defend')s='每轮自动复位　·　挨打按 '+keyName(bind[0][15])+' 替身　·　来招前按 '+keyName(bind[0][3])+' 精准格挡，再按 '+keyName(bind[0][4])+' 防反';
+ if(!G.mode&&G.drill==='defend')s='每轮自动复位　·　挨打按 '+keyName(bind[0][15])+' 替身　·　来招前按 '+keyName(bind[0][3])+' 普通格挡';
  if(G.drill==='corner')s='墙边　·　'+arts[a.kind][4]+'　│　'+keyName(bind[0][8])+' 命中再按一次　·　'+keyName(bind[0][3])+' ＋ '+keyName(bind[0][7])+' 抓投';
  if(a.phase2)s='再按 '+keyName(bind[0][8])+'　'+arts[a.kind][0][6]+'　·　'+arts[a.kind][2];
  if(a.phase3)s='再按 '+keyName(bind[0][8])+'　第三段 · '+extraSkills[a.kind][6];
  if(a.pursue&&b.stun)s='撞墙追击　·　再按 '+keyName(bind[0][4])+'　'+arts[a.kind][4];
  if(a.awake&&!debug&&!a.phase2&&!a.phase3&&!a.pursue)s+='　│　觉醒 · 回气 +50%　攻速 / 技能距离 / 技能伤害 +15%';
- if(a.reply)s='精准格挡　·　按 '+keyName(bind[0][4])+' 施展 '+moveOf(a.kind,'riposte')[6];
  write('stats',(record?'● 录制 '+(tape.length/60).toFixed(1)+'s　':loop?'循环回放　':'')+(panel==='step'?'逐帧　. 前进　Esc 继续　│　':'')+s);
  let p=a.show>=b.show?a:b;
  let html=p.show?'<span class="total">'+p.combo+'</span> 连击<br>'+p.sum+' 伤害':'';

@@ -14,7 +14,7 @@ function runChecks(){
  check('movement',()=>sim(new Arena(),10,{},[{r:true},{}]).p[0].x>250);
  check('trade',()=>{let g=pair(2);g.input(1,'j');sim(g,8,{0:'j'});return g.p.every(p=>p.life===964)});
  check('guard',()=>sim(pair(2),9,{0:'j'},[{}, {s:true}]).p[1].guard===90);
- check('parry',()=>{let g=sim(pair(2),4,{0:'j'});sim(g,3,{},[{}, {s:true}]);return g.p[1].qi===100&&g.p[0].stun===12});
+ check('ordinary guard',()=>{let g=sim(pair(2),4,{0:'j'});sim(g,3,{},[{}, {s:true}]);return g.p[1].qi===100&&g.p[0].stun===0&&!g.p[1].reply&&g.p[1].guard===90});
  check('behind',()=>{let g=pair(2);g.p[1].hold=true;g.p[1].d=1;return sim(g,9,{0:'j'},[{}, {s:true}]).p[1].life===964});
  check('protection',()=>[0,1].every(v=>{let g=pair();g.p[1].chain=v?0:11;g.p[1].lifts=v?2:0;g.hit(...g.p,v?'lift':'j1',1,'');return g.p[1].inv>0}));
  check('platform',()=>{let g=new Arena(),p=g.p[0];p.x=103;sim(g,37,{0:'k'});if(p.y!==254)return false;g.input(0,'k',{s:true});sim(g,27);g.input(0,'k',{s:true});sim(g,2,{},[{s:true},{}]);return p.y===310});

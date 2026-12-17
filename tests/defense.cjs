@@ -8,12 +8,12 @@ for(let k=0;k<4;k++)for(let i=0;i<2;i++){
  let p=g.p[i],o=g.p[1-i];g.p[0].x=300;g.p[1].x=338
  function run(n,key={}){while(n--)g.tick(i?[{},key]:[key,{}])}
  g.input(1-i,'j');run(4);run(1,{s:true})
- ok(p.reply&&p.life===1000,'perfect')
+ ok(!p.reply&&!o.stun&&p.life===1000&&p.guard===90,'ordinary')
  g.input(i,'j');run(10,{s:true,j:true})
- ok(o.life===1000-[62,54,90,58][k]&&!p.reply,'return '+k)
+ ok(p.a!=='riposte'&&!p.reply,'no return '+k)
  run(45)
  g.hit(o,p,'j1',o.d,'guard');ok(!p.reply,'guard')
- run(12);g.hit(o,p,'breach',o.d,'parry');g.input(i,'escape');run(7)
+ run(12);g.hit(o,p,'breach',o.d,'guard');g.input(i,'escape');run(7)
  ok(p.broken&&!p.escapeCD&&!p.reply,'break')
  run(50);let origin=o.d;g.hit(o,p,'j1',o.d,'');g.input(i,'escape');run(3)
  ok(p.escapeCD===900&&!p.stun&&p.inv&&!p.chain&&(p.x-o.x)*origin<0,'escape')

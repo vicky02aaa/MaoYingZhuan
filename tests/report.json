@@ -47,7 +47,7 @@
    "detail": "ok"
   },
   {
-   "name": "parry",
+   "name": "ordinary guard",
    "pass": true,
    "detail": "ok"
   },
@@ -610,11 +610,11 @@
    "pass": true
   },
   {
-   "name": "perfect window",
+   "name": "keyboard ordinary guard",
    "pass": true
   },
   {
-   "name": "riposte",
+   "name": "no automatic riposte",
    "pass": true
   },
   {

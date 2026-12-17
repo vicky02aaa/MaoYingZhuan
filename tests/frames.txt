@@ -28,15 +28,17 @@ manuals passed
 焚城 [[81,3],[81,3],[61,1],[0,0],[0,0]]
 霜翎 [[51,3],[51,3],[0,0],[0,0],[0,0]]
 弦月 [[88,2],[88,2],[83,2],[44,1],[0,0]]
-CPU 0 355 852
+CPU 0 283 852
 CPU 1 235 948
-CPU 2 185 1000
+CPU 2 210 1000
 CPU 3 281 822
-CPU 4 185 1000
-CPU 5 185 1000
+CPU 4 210 1000
+CPU 5 210 1000
 CPU 6 124 846
 CPU 7 210 956
 93 passed
 241 passed
 24 passed
 78 checks passed
+manuals passed
+eight manuals passed

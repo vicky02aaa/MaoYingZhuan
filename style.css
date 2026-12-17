@@ -173,3 +173,7 @@ nav button{padding:0 1.15cqw}
 .manuals svg{width:2.6cqw;height:2.6cqw}
 .manuals button:nth-child(n+9):not(.selected){background:linear-gradient(130deg,#302537,#181924);border-color:#bd925d}
 .manuals button:nth-child(n+9) b{color:#ffe2ab}
+#card:has(.manuals){width:72cqw}
+.manuals button{padding:.48cqw;line-height:1.55;text-align:left}
+.manuals svg{float:left;width:3cqw;height:3cqw;margin:.38cqw .65cqw .2cqw .35cqw}
+.manuals button:nth-child(n+9){border-left:3px solid #daa86d}

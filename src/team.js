@@ -4,7 +4,7 @@ const bonds={
  '01':['阴阳双生','月照雪庭','换人留下影击',255,62],
  '02':['灯下炊烟','黑灶飞星','穿身后换人强化推掌',112,100],
  '03':['追影','过桥惊雷','影击附加雷标',165,139],
- '12':['雪里炭','暖雪','精准格挡为后备回防 8',154,85],
+ '12':['雪里炭','暖雪','格挡为后备回防 4',154,85],
  '13':['冬雷','霜天引','雪意回斩延长雷标',63,208],
  '23':['鼓震','云炉','震地吸引带标敌人',130,140]
 };
@@ -38,7 +38,7 @@ class Squad extends Arena{
   this.events.push({p,kind,x:cap(x,14,626),y,wait,radius,dir,echo})
  }
  switchIn(p,dead=false){
-  this.fields=this.fields.filter(e=>e.target!==p);p.ice=0;
+  this.fields=this.fields.filter(e=>e.target!==p);p.ice=0;this.fields=this.fields.filter(e=>e.p!==p||e.n!==13);
   let old=Object.fromEntries(fields.map(k=>[k,p[k]])),next=p.bench;
   const saved={beans:p.beans,qi:p.qi,empty:p.empty,gasTick:p.gasTick,duoCD:p.duoCD,escapeCD:p.escapeCD,x:p.x,y:p.y,d:p.d,ground:p.ground,jumps:p.jumps,airDash:p.airDash,combo:p.combo,sum:p.sum,show:p.show,buf:dead?[]:p.buf};
   Object.assign(p,actor(p.i,next.kind,p.x),saved,next,{bench:old,swap:360,tagging:0,usedQ:true,inv:dead?24:0,mark:0,extra:false,turned:false});
@@ -130,8 +130,8 @@ class Squad extends Arena{
   
   
   if(def){
-   if(def==='parry'&&o.bond==='12')o.bench.guard=Math.min(100,o.bench.guard+8);
-   if(o.kind===1&&(def==='parry'||def==='guard'&&o.awake&&!o.snowCD)){o.snow=Math.min(2,o.snow+1);o.snowCD=60}
+   if(def==='guard'&&o.bond==='12')o.bench.guard=Math.min(100,o.bench.guard+4);
+   if(o.kind===1&&def==='guard'&&!o.snowCD){o.snow=Math.min(2,o.snow+1);o.snowCD=60}
    return
   }
   o.tagging=0;

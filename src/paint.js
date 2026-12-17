@@ -762,6 +762,7 @@ function render(g,debug,shake){
  }
  if(display.effects){
  for(const e of g.fields){
+   if(e.n){drawSecret(e);continue}
    if(e.target){
      const {x,y}=e.target,r=31-e.age;
      skySeal(x,y-30,r,g.t*.15,'#ffda69',6);
@@ -1114,4 +1115,40 @@ function drawManualState(p,t){
  const X=cap(x,38,602),Y=Math.max(24,y-91);
  rect(X-34,Y-10,68,15,'#081420dc');
  glyph(title+(p.restore&&!p.ice?'':' '+(Math.ceil(n/6)/10).toFixed(1)+'s'),X,Y+1,color,10)
+}
+
+function drawSecret(e){
+ const {x,y,age,n,d}=e,t=age*.12;
+ c.save();c.translate(x,y-30);
+ if(n===12){
+   c.scale(d,1);glow(0,0,29,'#ff485988');
+   for(let j=-1;j<=1;j++)skyStroke([-47,j*9,0,j*4,12,0],'#ffb38d',2);
+   skySeal(0,0,16,t,'#ff5164',4);glyph('封',0,4,'#fff4df',12)
+ }else if(n===13){
+   skyRing(0,0,60,29,'#ffd7e366',1);
+   for(let j=0;j<e.blades;j++){
+     const a=t+rad*j/e.blades,X=60*Math.cos(a),Y=29*Math.sin(a);
+     glow(X,Y,19,'#ff9fc988');
+     c.save();c.translate(X,Y);c.rotate(a);
+     poly('#ffd3df',-8,-15,6,-3,1,14,-2,1,-15,4);
+     skyStroke([-8,-15,6,-3,1,14],'#fffbea',1.5);c.restore()
+   }
+ }else if(n===14){
+   c.translate(0,28);skyRing(0,0,114,14,'#6be8ff',1.5);
+   skyRing(0,0,56,9,'#fff8dc',2);
+   for(let j=0;j<5;j++){
+     const pts=[];
+     for(let i=0;i<24;i++){
+       const r=110-i*4,a=t+j*rad/5+i*.1;
+       pts.push(r*Math.cos(a),r*.18*Math.sin(a)-i*.9)
+     }
+     skyStroke(pts,j%2?'#77fbff':'#428cff',2)
+   }
+   glow(0,-9,18+age*.25,'#49ccff66')
+ }else{
+   c.globalAlpha=1-age/18;
+   for(let j=-3;j<=3;j++)skyStroke([0,j*7,(e.end-x)*.5,j*4,e.end-x,j*6],'#e1bdff',1.6);
+   skySeal(0,0,22+age,t,'#b88cff',6);skySeal(e.end-x,0,35-age,-t,'#fff2d2',6)
+ }
+ c.restore()
 }

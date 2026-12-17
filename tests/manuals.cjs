@@ -33,4 +33,16 @@ for(const delay of [14,15,89]){
 }
 for(let i=8;i<12;i++)assert(new TrialRun(0,i).drafts.flat().every(x=>x.id!=='scroll'))
 console.log('manuals passed')
+for(const guard of [false,true]){
+ const {g,p,o,cast}=setup(12);o.x=390;cast()
+ for(let t=0;t<35;t++)g.tick([{}, {s:guard}])
+ assert.equal(o.beans,guard?1:0);assert.equal(p.beans,1);assert.equal(o.life,guard?1000:966)
+}
+for(const [n,d,damage] of [[13,45,54],[14,208,42],[13,150,0]]){
+ const {p,o,cast,run}=setup(n);o.x=p.x+d;cast();run(210);assert.equal(1000-o.life,damage)
+}
+for(const [x,y,end] of [[200,350,392],[200,500,350],[550,612,570]]){
+ const {p,o,cast}=setup(15);p.x=x;o.x=y;cast();assert.equal(p.x,end);assert.equal(p.inv,0)
+}
+console.log('eight manuals passed')
 `)

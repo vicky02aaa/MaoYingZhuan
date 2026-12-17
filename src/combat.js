@@ -30,7 +30,7 @@ for(let k=1;k<4;k++){
   styles[k][a][5]=styles[k][a==='wheel'?'j3':'j4'][5]
  }
 }
-// 防反只在精准格挡后的短时间内开放。
+// 保留旧动作数据，按下防御不再触发反击。
 [[3,4,12,62,22,67,'返影爪'],[4,4,15,54,24,94,'卷雪引'],[5,5,18,90,27,76,'震炉掌'],[3,4,14,58,32,70,'逆雷踢']].forEach((m,i)=>styles[i].riposte=m);
 moves.riposte=styles[0].riposte;
 const openers=['pierce','snow','palm','zip'];
@@ -71,11 +71,19 @@ const scrolls=[
 scrolls.forEach(([title,tip,cd,...m],n)=>moves['scroll'+n]=[...m,title]);
 // 共用装备编号与冷却，秘籍不生成攻击判定框。
 scrolls.push(['归元诀','立即回两豆',22],['镜返式','架势防反',12],['虚影步','虚化闪避',18],['金刚身','五秒霸体',24]);
+scrolls.push(['截脉指','封去一豆',18],['飞燕环','三刃护身',16],['归墟阵','牵引聚敌',19],['移形诀','闪身绕背',14]);
+moves.drainPalm=[0,1,0,34,15,0,'截脉'];
+moves.swallowWing=[0,1,0,18,9,0,'飞燕'];
+moves.vortexEnd=[0,1,0,42,20,0,'归墟'];
 const bookInfo=[
  '丹霞阁 · 立即获得 2 豆，上限 4 豆。满豆时不消耗冷却。',
  '明镜台 · 0.6 秒内抵消首次普通攻击或技能，震退反伤。抓投和奥义可破。',
  '无相宗 · 无敌 1.5 秒。前 0.25 秒避开攻击则延至 3 秒，移速提升 40%。',
- '铁衣门 · 5 秒内受伤但免疫普通硬直、击飞和冻结。抓投和奥义可破。'
+ '铁衣门 · 5 秒内受伤但免疫普通硬直、击飞和冻结。抓投和奥义可破。',
+ '点星门 · 向前打出封印，命中扣对方 1 豆。可格挡或跳过，不会转给自己。',
+ '燕回庄 · 三枚环刃随身 3 秒，近敌每隔 0.5 秒最多触发一枚，可格挡。',
+ '沧澜宗 · 前方布阵牵引 2 秒，收阵震起中心敌人。起跳或冲刺可脱身。',
+ '幻影阁 · 距离 240 内闪至敌后，否则前移 150。无无敌帧，墙边落在身前。'
 ];
 const describeBook=n=>n>=8?bookInfo[n-8]:n===6?'命中一、二、三段分别冻结 1.5、2.25、3 秒，可替身。':scrolls[n][1];
 moves.mirrorHit=[0,1,0,68,30,0,'镜返'];
@@ -168,7 +176,6 @@ class Arena{
  const press=key=>this.input(1,key,k);
  if(b.phase2||b.phase3)press('i');
  else if(a.hold&&d<42&&r>.64){k.s=true;press('uShot')}
- else if(b.reply&&d<95)press('j')
  else if(b.stun&&b.chain>=3&&b.beans&&!b.escapeCD&&r<.58)press('escape')
  else if(a.hold&&b.ground&&!b.a&&d<breakRange&&r<.55){k[dx>0?'r':'l']=true;press('j')}
  else if(b.stun){if(r<.4)press('k')}
@@ -228,10 +235,6 @@ class Arena{
    this.fx('notice',x,p.y-62,p.d,p.kind,'替身',26);this.shake=3;return true
  }
  if(p.block||p.stun||p.down)return false;
- if(k==='j'&&p.reply&&!a&&!p.dash){
-   p.d=Math.sign(this.p[1-p.i].x-p.x)||p.d;
-   this.start(p,'riposte');p.inv=moveOf(p.kind,'riposte')[0]+1;return true
- }
  const o=this.p[1-p.i],dx=o.x-p.x,dist=Math.abs(dx),inDash=p.dash>0;
  if(k==='j'&&p.pursue&&o.stun&&o.bounced&&dist<155&&(!a||['j5','second','grab'].includes(a))){
    p.pursue=0;p.d=Math.sign(dx)||p.d;
@@ -315,8 +318,19 @@ class Arena{
    if(n===9)p.mirror=36;
    if(n===10){p.phaseTime=90;p.perfect=false}
    if(n===11)p.iron=300;
+   if(n>=12){
+     const e={p,n,x:p.x,y:p.y,d:p.d,age:0,blades:3,delay:0};
+     if(n===14)e.x=cap(p.x+p.d*125,20,620);
+     if(n===15){
+       const d=Math.sign(o.x-p.x)||p.d;
+       const behind=o.x+42*d;
+       p.x=cap(dist<=240?(behind<14||behind>626?o.x-d*42:behind):p.x+d*150,14,626);
+       p.d=Math.sign(o.x-p.x)||d;p.vx=0;e.end=p.x
+     }
+     this.fields.push(e)
+   }
    this.fx('notice',p.x,p.y-66,p.d,p.kind,scrolls[n][0],30);
-   if(this.sound)this.sound('scroll'+[1,7,0,2][n-8]);
+   if(this.sound)this.sound('scroll'+[1,7,0,2,4,6,5,3][n-8]);
    return true
  }
  if(k==='extra'){this.start(p,'scroll'+p.scroll);return true}
@@ -371,7 +385,7 @@ class Arena{
    this.action(p,{key:'j',x,u:k.u,s:k.s});
  p.buf=p.buf.filter(b=>--b.ttl>0);
  const free=!p.stun&&!p.down&&!p.dash&&!p.a&&!p.block;
- if(free&&k.s&&p.ground){if(!p.hold&&!p.lock)p.parry=4;else if(p.parry)p.parry--;p.hold=true}
+ if(free&&k.s&&p.ground){p.hold=true}
  else if(!p.block){p.hold=false;p.parry=0}
  if(p.hold)p.regen=45;else if(!p.regen)p.guard=Math.min(100,p.guard+1);
  p.guardAge=p.hold||p.block?p.guardAge+1:0;
@@ -486,8 +500,8 @@ class Arena{
  hit(p,o,a,dir,def,source=p.kind){
  const m=combatMove(source,a,p.boost&&p.a===a),base=moveOf(source,a),heavy=base[3]>=55,fx=()=>{this.freeze=Math.max(this.freeze,airborne.includes(a)?(moveOf(source,'j'+(airborne.indexOf(a)+1))[3]>=55?4:2):base[3]>=100?6:heavy?4:2)};
  if(def==='counter'){this.start(o,'snow');o.f=10;this.fx('parry',o.x,o.y-30,o.d,o.kind,'藏锋');fx();return}
- // 正面防御或精准格挡均可被裂门靠击破。门派反击和无敌仍然有效。
- if(a==='breach'&&(def==='parry'||def==='guard')){
+ // 正面防御可被裂门靠击破。门派反击和无敌仍然有效。
+ if(a==='breach'&&def==='guard'){
    Object.assign(o,{hold:false,block:0,parry:0,guard:0,regen:48,broken:34,stun:34,
      buf:[],lock:34,wasHit:12,vx:dir*1.15,flash:3});
    p.cancel=10;
@@ -495,9 +509,8 @@ class Arena{
    this.fx('break',o.x-dir*10,o.y-29,dir,p.kind,'破防',31);
    return
  }
- if(def==='parry'){o.reply=21;o.parry=0;p.a='';p.stun=this.trial&&o.i===0&&this.trial.has('counter')?16:12;p.dash=p.slip=p.cancel=0;p.buf=[];this.fx('parry',o.x,o.y-30,o.d,o.kind,'精准格挡');fx();return}
  if(def==='guard'){
- o.guard-=heavy?25:10;o.block=8;o.parry=0;o.vx=dir*1.8;
+ o.guard-=(heavy?25:10)-(this.trial&&o.i===0&&this.trial.has('counter')?4:0);o.block=8;o.parry=0;o.vx=dir*1.8;
  if(o.guard<=0){o.guard=50;o.block=0;o.hold=false;o.stun=36;this.fx('parry',o.x,o.y-28,o.d,o.kind,'破防')}
  else this.fx('guard',o.x,o.y-28,o.d,o.kind,'格挡');
  fx();return
@@ -564,6 +577,8 @@ class Arena{
  }
  if(a==='scroll7'){o.vx=dir*4;o.vy=-1;o.ground=false}
  if(a==='scroll3')this.fields.push({p,target:o,age:0});
+ if(a==='drainPalm'&&o.beans){o.beans--;this.fx('notice',o.x,o.y-65,dir,p.kind,'截脉 −1豆',32)}
+ if(a==='vortexEnd'){o.vy=-6;o.ground=false;o.lifts++}
  if(a==='mirrorHit'){o.vx=dir*10;o.vy=-3;o.ground=false}
  if(a==='dashSeal'){o.vy=-4;o.ground=false;this.shake=5;this.fx('notice',o.x,o.y-58,dir,p.kind,'雷破',20)}
  if(a.startsWith('scroll')&&![1,4].includes(p.scroll)){
@@ -653,13 +668,34 @@ class Arena{
    return true
  }
  if(finishers.includes(a))d=Math.sign(o.x-p.x)||d;
- let front=o.d===-d,def=front&&o.a==='counter'&&o.f<=15?'counter':front&&(o.hold||o.block)?o.parry?'parry':'guard':'';
+ let front=o.d===-d,def=front&&o.a==='counter'&&o.f<=15?'counter':front&&(o.hold||o.block)?'guard':'';
  if(a==='grab')def='';hits.push([p,o,a,d,def,source]);return true
  };
  for(let p of this.p)if(!p.hit&&this.contact(other(p),this.box(p)))p.hit=add(p,p.a,p.a==='scroll7'&&p.f>26?-p.d:p.d);
  for(const o of this.p)if(o.ice)o.ice=o.stun?o.ice-1:0;
  this.fields=this.fields.filter(e=>{
    const o=other(e.p);e.age++;
+   if(e.n===12){
+     e.x+=e.d*10;
+     if(this.contact(o,[e.x-12,e.y-45,24,30])&&add(e.p,'drainPalm',e.d))return false;
+     return e.age<23&&e.x>0&&e.x<640
+   }
+   if(e.n===13){
+     e.x=e.p.x;e.y=e.p.y;
+     if(--e.delay<=0&&Math.hypot(o.x-e.x,o.y-e.y)<=72&&add(e.p,'swallowWing',Math.sign(o.x-e.x)||e.d)){
+       e.delay=30;e.blades--
+     }
+     return e.blades>0&&e.age<180
+   }
+   if(e.n===14){
+     const dx=e.x-o.x;
+     if(Math.abs(dx)<114&&Math.abs(o.y-e.y)<20&&o.ground&&!o.dash&&!o.inv&&!o.down&&!o.phaseTime&&!o.iron&&!o.ice&&!o.toss){
+       o.vx=cap(dx*.12,-3,3);
+       if(e.age===120&&Math.abs(dx)<=56)add(e.p,'vortexEnd',Math.sign(o.x-e.p.x)||e.d)
+     }
+     return e.age<120
+   }
+   if(e.n===15)return e.age<18;
    if(e.target){
      if(e.age===24&&o===e.target)add(e.p,'dashSeal',Math.sign(o.x-e.p.x)||1);
      return e.age<24
