@@ -180,3 +180,12 @@ nav button{padding:0 1.15cqw}
 .ability[data-state=again]::after{content:"";position:absolute;bottom:0;left:2%;width:96%;height:.3cqw;background:#ffe09a;transform-origin:left;transform:scaleX(var(--remain));box-shadow:0 0 .5cqw #ff9900}
 .ability[data-state=again].lastBeat{background:#792d24;border-color:#ff9769}
 .ability[data-state=again].lastBeat::after{background:#ff936e}
+#card:has([data-action=pick00]),#card:has(.rosters),#card:has([data-action=trialHero0]),#card:has(.manuals){width:89cqw;padding:1.2cqw 2cqw}
+#card .row:has([data-action=pick00]),#card .row:has([data-action=pick10]){display:grid;grid-template-columns:repeat(5,1fr);gap:.45cqw;position:relative;padding-left:5cqw}
+#card .row:has([data-action=pick00])::before,#card .row:has([data-action=pick10])::before{position:absolute;left:0;font:bold 1.8cqw sans-serif;color:#ffc888;content:'1P'}
+#card .row:has([data-action=pick10])::before{content:'2P';color:#8cf4ee}
+#card .row button[data-action^=pick]{text-align:left;padding:.3cqw .9cqw;font-size:1.38cqw}
+#card .row button[data-action^=pick] img{width:4cqw;margin-right:1.1cqw}
+#card .row:has(button:nth-child(9)):not(:has([data-action^=pick])){gap:.25cqw}
+#card .row:has(button:nth-child(9)):not(:has([data-action^=pick])) button{padding:.26cqw;font-size:1.06cqw;min-width:0;flex:1}
+#card .row:has(button:nth-child(9)):not(:has([data-action^=pick])) img{width:2.6cqw;margin-right:.22cqw}

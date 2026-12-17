@@ -17,8 +17,8 @@ Object.assign(moves,{
  spark:[0,1,0,16,5,0,'落雷'],aidHit:[0,1,0,46,18,50,'援'],echo:[0,1,0,28,14,48,'影击'],duo:[11,6,30,260,36,120,'合击']
 });
 specials.push('palm','steam','quake','zip','cloud','bolt');
-const fields=['kind','power','life','guard','extraCD','cd','awake','snow','armor','count','snowCD','bonus'];
-function fighter(kind){return {kind,power:0,life:1000,guard:100,extraCD:0,cd:0,awake:0,snow:0,armor:0,count:0,snowCD:0,bonus:0}}
+const fields=['meter','stance','kind','power','life','guard','extraCD','cd','awake','snow','armor','count','snowCD','bonus'];
+function fighter(kind){return {meter:0,stance:false,kind,power:0,life:1000,guard:100,extraCD:0,cd:0,awake:0,snow:0,armor:0,count:0,snowCD:0,bonus:0}}
 class Squad extends Arena{
  constructor(mode,rows,flat){
   super(mode,rows.map(r=>r[0]),flat);this.rows=rows.map(r=>r.slice());this.reset()
@@ -62,7 +62,7 @@ class Squad extends Arena{
     p.assist=720;p.usedE=true;let h=p.helper;
     if(h===1)p.wallTime=150;
     this.schedule(p,h,h===0?o.x+p.d*32:h===3?o.x:p.x+p.d*28,h===3||h===0?o.y:p.y,h===3?24:10,h===0?56:h===2?84:44,h===0?-p.d:p.d);
-    this.note(p,names[h]+' · '+['背袭','雪幕','震退','落雷'][h])
+    this.note(p,names[h]+' · '+(['背袭','雪幕','震退','落雷'][h]||'协击'))
    }
   }else if(k==='wake'){
    if(p.power===100&&!p.awake){p.power=0;p.awake=480;this.note(p,'觉醒 · '+names[p.kind])}
@@ -74,11 +74,11 @@ class Squad extends Arena{
  }
  start(p,a){
   const o=this.p[1-p.i];
-  if(p.kind>=2){
+  if(p.kind===2||p.kind===3){
    const list=p.kind===2?['palm','steam','quake','blaze']:['zip','cloud','bolt','thunder'];
    const n=['snow','fan','counter','storm'].indexOf(a);if(n>=0)a=list[n]
   }
-  super.start(p,a);
+  super.start(p,a);if(p.kind>=4)heroStart(this,p,o,a);
   if(['blaze','thunder'].includes(a))p.beans=0;
   if(a==='palm'&&p.awake)p.palmGuard=true;
   if(a==='pierce'){p.before=p.d;p.crossed=false}
@@ -173,5 +173,99 @@ class Squad extends Arena{
 class Duel extends Squad{
  constructor(mode,kinds,flat){
    super(mode,kinds.map(k=>[k,k,k]),flat);this.rows=null;this.solo=true;this.reset()
+ }
+}
+
+// 旧四人编号固定。新角色的图鉴、招式和资源共用同一份配置。
+const roster=[];
+function registerHero(h){
+ const k=names.length;
+ roster[k]=h;names.push(h.name);
+ const [first,second,last,up,down,grab,shot,fin]=h.moves.split(' ');
+ const a='art'+k,u='up'+k,b='down'+k,z='sky'+k;
+ openers.push(a);specials.push(a,u,b);finishers.push(z);
+ const kit={title:h.name+' · '+h.title,tip:h.tip,stride:h.step};
+ h.chain.split(' ').forEach((title,i)=>{
+   const [wind,damage,reach]=h.combo[i];
+   kit['j'+(i+1)]=[wind,4,i===4?16:11,damage,i===4?31:27,reach,title]
+ });
+ kit.shot=[h.wind,1,21,27,12,0,shot];
+ kit.second=[h.wind-2,5,15,h.damage[1],30,h.reach[1],second];
+ kit.grab=[6,4,19,k===9?97:68,36,k===9?55:38,grab];
+ kit.extra=[h.wind,7,21,h.damage[2],30,h.reach[2],last];
+ kit.wheel=[4,3,2,31,18,h.reach[1]*.65,h.chain.split(' ')[2]+'·转'];
+ kit.heel=[3,4,15,51,24,70,h.chain.split(' ')[3]+'·落'];
+ styles.push(kit);arts.push([kit.second,kit.grab,h.tip,grab,'追击']);extraSkills.push(kit.extra);
+ moves[a]=[h.wind,6,19,h.damage[0],28,h.reach[0],first];
+ moves[u]=[7,7,18,74,30,94,up];moves[b]=[k===5||k===9?22:7,6,20,73,32,h.reach[1],down];
+ moves[z]=[20,9,35,h.ult,66,h.range,fin];
+ for(const r of equipped)r.push(h.book);
+ for(let j=0;j<k;j++)bonds[''+j+k]=['同心','山河照影','双侠并肩出击',215,115]
+}
+Object.assign(moves,{phantom:[0,1,0,22,12,0,'残影'],snare:[0,1,0,25,17,0,'毒阵'],frostwall:[0,1,0,26,14,0,'冰墙']});
+statesInfo.poison=['中毒','#bcf876'];
+function heroStart(g,p,o,a){
+ const k=p.kind;p.channel=0;
+ if(a===openers[k])p.charge=0;
+ if(a==='down'+k){
+   if(k===6||k===9){p.stance=!p.stance;g.note(p,k===6?(p.stance?'守势':'攻势'):(p.stance?'柔劲':'刚劲'))}
+   if(k===5||k===9)p.channel=1;
+   if(k===8)p.veil=22
+ }
+ if(a==='up'+k){p.vy=-7;p.ground=false;p.jumps=1}
+ if(a===finishers[k])p.inv=9
+}
+function heroMotion(g,p,o,speed){
+ const k=p.kind,a=p.a;
+ if(!a)return speed*roster[k].pace;
+ const f=p.f-combatMove(k,a,p.boost)[0];
+ const plant=(heroField,x,r,wait,life)=>g.fields.push({heroField,x:cap(x,15,625),y:p.y,wait,r,life,p,d:p.d,kind:k,age:0});
+ if(a==='down'+k&&f>=0)p.channel=0;
+ if(f===1){
+   if(g.sound&&(/^(j[1-5]|art|up|down|sky|extra|second|grab|shot)/.test(a)))g.sound('hero'+k);
+   if(k===4&&a===openers[k]){
+     plant('phantom',p.x+p.d*46,76,12,21);p.veil=5;
+     if(Math.abs(o.x-p.x)<132){p.x=cap(o.x+p.d*34,14,626);p.d=Math.sign(o.x-p.x)||-p.d}
+   }
+   if(k===7&&a==='second')plant('frostwall',p.x+p.d*83,41,14,95);
+   if(k===8&&a===openers[k])plant('snare',p.x+p.d*91,76,17,144);
+   if(k===8&&a==='down8'){p.x=cap(p.x-p.d*94,14,626);plant('snare',p.x+p.d*94,56,4,85)}
+   if(k===5&&a===openers[k])p.vx=p.d*(14+p.charge*.33);
+   if(k===5&&a==='second'){p.vy=-5;p.ground=false}
+   if(k===9&&a==='second'&&Math.abs(p.x-o.x)<98){p.x=cap(o.x+p.d*33,14,626);p.d=Math.sign(o.x-p.x)||-p.d}
+ }
+ if(f>0&&f<=5){
+   if(a===openers[k]&&(k===6||k===9))speed=p.d*Math.min(15,Math.max(0,(o.x-p.x)*p.d-35));
+   if(a==='extra'&&(k===4||k===5||k===9))speed=p.d*Math.min(20,Math.max(0,(o.x-p.x)*p.d-30))
+ }
+ return speed
+}
+function heroDamage(p,o,a,dam){
+ const k=p.kind;
+ if(a==='extra')dam+=p.meter*[11,12,12,11,10,13][k-4];
+ if(a===openers[k]&&roster[k].hold)dam+=Math.floor(p.charge*.8);
+ if(k===6&&!p.stance&&/^j/.test(a))dam+=4;
+ if(k===9&&!p.stance&&a==='grab')dam+=12;
+ return dam
+}
+function heroImpact(g,p,o,a,d){
+ const k=p.kind;
+ if(['shot','second','grab','j3','j5',openers[k],'up'+k,'down'+k].includes(a))p.meter=Math.min(3,p.meter+(p.awake?2:1));
+ if(a==='up'+k){o.vy=-8;o.ground=false;o.lifts++}
+ if(a==='second'&&k===8)o.vx=-d*10;
+ if(k===7&&['shot',openers[k],'frostwall'].includes(a))applyState(o,'cold',95);
+ if(k===8&&['shot',openers[k],'snare'].includes(a))applyState(o,'poison',180,8);
+ if(a==='snare')applyState(o,'root',30);
+ if(a==='frostwall'){o.ice=o.stun=Math.round(42*controlScale(o));o.vy=0}
+ if(k===9&&a==='grab')p.meter=Math.min(3,p.meter+1);
+ if(a==='extra'){
+   if(p.meter)g.note(p,roster[k].resource+' ×'+p.meter);
+   if(k===4)applyState(o,'bleeding',120,8);
+   if(k===5){o.vy=9;o.ground=false;o.fall=true}
+   if(k===6){o.vx=d*16;applyState(o,'weak',100)}
+   if(k===7){o.ice=o.stun=Math.round((32+p.meter*13)*controlScale(o));o.vy=0}
+   if(k===8){delete o.states.poison;applyState(o,'seal',120)}
+   if(k===9){o.vx=d*9;o.fall=true;o.vy=-6;o.ground=false}
+   p.meter=0
  }
 }

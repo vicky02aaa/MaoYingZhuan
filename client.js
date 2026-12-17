@@ -84,6 +84,11 @@ function tone(f,e,d,v,type='triangle'){
  a.connect(b);b.connect(ctx.destination);a.start(t);a.stop(t+d+.01)
 }
 function sound(t){
+ if(t.startsWith('hero')){
+   const i=Number(t.slice(4))-4,h=roster[i+4];
+   tone(h.pitch,h.pitch*.26,.15,.065,['triangle','sine','sawtooth','sine','triangle','square'][i]);
+   tone(h.pitch*1.6,h.pitch*.85,.085,.05);return
+ }
  if(t.startsWith('scroll')){
    const [from,to,duration,wave]=[
      [760,86,.31,'triangle'],[390,1480,.23,'sine'],
@@ -108,7 +113,7 @@ function sound(t){
  else if(t==='hit'||t==='heavy'){if(t==='hit'){tone(245,70,.105,.21);tone(810,130,.05,.04,'square')}else{tone(158,29,.27,.38);tone(510,47,.1,.08,'square');tone(91,37,.2,.12)}}
  else if(t==='guard'||t==='parry'){if(t==='guard')tone(335,118,.14,.13);else{tone(1140,760,.31,.093);tone(1610,1500,.43,.07)}}
  else if(t.startsWith('seal')){
-  const f=[147,294,98,220][+t.at(-1)];tone(f*.5,f*3,.38,.13);tone(f*2,f*6,.32,.07,'sine')
+  const f=[147,294,98,220,440,330,82,660,247,110][+t.at(-1)];tone(f*.5,f*3,.38,.13);tone(f*2,f*6,.32,.07,'sine')
  }
  else if(t==='ultimate'){tone(182,35,.68,.26,'triangle');tone(1080,95,.35,.055,'sawtooth');tone(72,29,.86,.18,'sine')}
  else tone(t==='dust'?175:560,63,.125,.048)
@@ -127,7 +132,7 @@ let squads=null,trial=null;
 // 每方四个装备槽。只在确认开战后提交选择，取消时不改变当前对局。
 try{
  const e=JSON.parse(localStorage.getItem('maoScrolls36'));
- if(Array.isArray(e)&&e.length===2&&e.every(r=>Array.isArray(r)&&r.length===4&&r.every(v=>Number.isInteger(v)&&v>=0&&v<scrolls.length)))equipped=e
+ if(Array.isArray(e)&&e.length===2&&e.every(r=>Array.isArray(r)&&r.length>=4&&r.length<=names.length&&r.every(v=>Number.isInteger(v)&&v>=0&&v<scrolls.length)))equipped=e.map((r,i)=>r.concat(equipped[i].slice(r.length)))
 }catch{}
 function chooseScroll(draft,back,side=0,k=0){
  const paint=()=>{
@@ -139,7 +144,7 @@ function chooseScroll(draft,back,side=0,k=0){
     '<div class="manuals">'+scrolls.map(([name,tip,cd],i)=>button('<svg viewBox="0 0 24 24"><path d="'+schoolIcons[i]+'"/></svg><b>'+name+'</b><br>'+tip+' · '+cd+' 秒','book'+i,i===n?'selected':'')).join('')+'</div>'+
     '<p>'+describeBook(n)+'</p>'+row(button('返回选人','bookDone','primary')))
  };
- for(let i=0;i<4;i++){
+ for(let i=0;i<names.length;i++){
    actions['owner'+i]=()=>{side=i;paint()};
    actions['hero'+i]=()=>{k=i;paint()};
  }
@@ -151,24 +156,24 @@ function chooseScroll(draft,back,side=0,k=0){
 function equip(draft){equipped=draft;try{localStorage.setItem('maoScrolls36',JSON.stringify(equipped))}catch{}}
 function party(){
  const draft=equipped.map(r=>r.slice());
- const rows=(squads||[[0,1,3,2],[2,3,0,1]]).map(r=>r.slice());
+ const rows=(squads||[[0,1,3,2],[2,3,0,1]]).map(r=>r.concat(names.map((_,i)=>i).filter(k=>!r.includes(k))));
  let mode=G.rows?G.mode:0,side=0;
  const paint=()=>{
  const team=rows[side],bond=bonds[bondKey(team)];
  dialog('party','同袍 · 队伍战',
  row(...['练习','人机','本地双人'].map((n,i)=>button(n,'pm'+i,mode===i?'selected':'')))+
  '<div class="rosters">'+rows.map((r,i)=>button('<b>'+(i?mode===1?'CPU':mode?'2P':'陪练':'1P')+'</b>　'+r.slice(0,3).map(n=>names[n]).join(' · '),'ps'+i,side===i?'selected':'')).join('')+'</div>'+
- '<p>首发 · '+['夜无痕　穿身突进，觉醒后二段普攻追加影击','白藏锋　格挡积雪意，听雪追加回斩','赤九　近身护甲，推掌震地，远招为短程扇形','雷千绝　远招挂雷标，逐电追标，奥义引爆'][team[0]]+'</p>'+
+ '<p>首发 · '+(roster[team[0]]?.tip||['夜无痕　穿身突进，觉醒后二段普攻追加影击','白藏锋　格挡积雪意，听雪追加回斩','赤九　近身护甲，推掌震地，远招为短程扇形','雷千绝　远招挂雷标，逐电追标，奥义引爆' ][team[0]])+'</p>'+
  ['首发','后备','援助'].map((role,j)=>row(role,...names.map((n,k)=>button('<img src="'+avatars[side][k]+'">'+n,'pc'+j+k,team[j]===k?'selected':'')))).join('')+
  '<div class="bond">'+bond[0]+'　·　'+bond[2]+'　│　合击「'+bond[1]+'」</div>'+
- '<p>援助 · '+['背后突袭','雪幕抵挡一次远招','近身震退','延迟落雷'][team[2]]+'　│　换人 6 秒　援助 12 秒　合击 25 秒　满红条觉醒<br>'+
+ '<p>援助 · '+(['背后突袭','雪幕抵挡一次远招','近身震退','延迟落雷'][team[2]]||'近身协击')+'　│　换人 6 秒　援助 12 秒　合击 25 秒　满红条觉醒<br>'+
  [0,1].map(i=>(i+1)+'P　'+teamKeys.map((_,j)=>keyName(bind[i][10+j])+' '+labels[10+j]).join('　')).join('<br>')+'</p>'+
  row(button('返回','close'),button('配置门派技与秘籍','books'),button('进入'+['练习','人机对决','双人对战'][mode],'pg','primary')))
  };
  for(let i=0;i<3;i++){
  actions['pm'+i]=()=>{mode=i;paint()};
  actions['ps'+i]=()=>{side=i;paint()};
- for(let j=0;j<4;j++)actions['pc'+i+j]=()=>{let r=rows[side],n=r.indexOf(j);[r[i],r[n]]=[r[n],r[i]];paint()}
+ for(let j=0;j<names.length;j++)actions['pc'+i+j]=()=>{let r=rows[side],n=r.indexOf(j);[r[i],r[n]]=[r[n],r[i]];paint()}
  }
  actions.books=()=>chooseScroll(draft,paint,side,rows[side][0]);actions.pg=()=>{equip(draft);squads=rows;newGame(mode)};paint()
 }
@@ -212,11 +217,11 @@ const schoolIcons=sigils.slice(4,8).concat([
 ]);
 function skillBar(p,i){
  const k=p.kind;
- return '<div class="skills">'+[k,p.scroll+4,8,9].map((n,j)=>'<div class="ability" id="ab'+i+j+'"><svg viewBox="0 0 24 24"><path d="'+(j===1?schoolIcons[p.scroll]:sigils[n])+'"/></svg><strong></strong><span></span></div>').join('')+
+ return '<div class="skills">'+[k,p.scroll+4,8,9].map((n,j)=>'<div class="ability" id="ab'+i+j+'"><svg viewBox="0 0 24 24"><path d="'+(j===1?schoolIcons[p.scroll]:j===0&&roster[k]?schoolIcons[roster[k].book]:sigils[n])+'"/></svg><strong></strong><span></span></div>').join('')+
  '<div class="points"><div>'+('<i></i>'.repeat(4))+'</div><small id="charge'+i+'"></small></div></div>'
 }
 function resources(p,i){
- const k=p.kind,keys=[8,14,15,9],nameset=[p.phase3?extraSkills[k][6]:p.phase2?arts[k][0][6]:moves[openers[k]][6],scrolls[p.scroll][0],'替身',['月缺','雪满庭','炉火照江','惊蛰'][k]];
+ const k=p.kind,keys=[8,14,15,9],nameset=[p.phase3?extraSkills[k][6]:p.phase2?arts[k][0][6]:moves[openers[k]][6],scrolls[p.scroll][0],'替身',moves[finishers[k]][6]];
  const seconds=v=>(Math.ceil(v/6)/10).toFixed(1);
  [p.phase2||p.phase3?0:p.cd,p.extraCD,p.escapeCD,0].forEach((v,j)=>{
   const el=$('ab'+i+j),lock=j===2&&!p.beans||j===3&&p.beans<4;
@@ -265,8 +270,8 @@ function reset(){
 function select(mode){
  let picks=G.kinds.slice(),draft=equipped.map(r=>r.slice());
  function draw(){
- dialog('select',modeNames[mode]+' · 选择猫侠',[0,1].map(i=>row(i?mode===1?'人机':mode===0?'陪练':'2P':'1P',...[0,1,2,3].map(k=>button('<img alt="" src="'+avatars[i][k]+'">'+names[k],'pick'+i+k,picks[i]===k?'selected':'')))).join('')+
- '<p>'+picks.map((k,i)=>(i+1)+'P　'+styles[k].title+'　·　'+(draft[i][k]>=8?'秘籍 ':'门派技 ')+scrolls[draft[i][k]][0]).join('<br>')+'<br>'+(mode===2?'2P 移动与方向　'+bind[1].slice(0,4).map(keyName).join(' / ')+'<br>普攻、跳跃、冲刺、远招、三段技、奥义　'+bind[1].slice(4,10).map(keyName).join(' / '):mode?'三局两胜，每局 90 秒。':'可切换站立、格挡和双人陪练。')+'</p>'+row(button('返回','close'),button('配置门派技与秘籍','books'),button('开始'+(mode?'对决':'训练'),'go','primary')));
+ dialog('select',modeNames[mode]+' · 选择猫侠',[0,1].map(i=>row(...names.map((_,k)=>button('<img alt="" src="'+avatars[i][k]+'">'+names[k],'pick'+i+k,picks[i]===k?'selected':'')))).join('')+
+ '<p>'+picks.map((k,i)=>(i+1)+'P　'+styles[k].title+(roster[k]?'　'+roster[k].tip:'')+'　·　'+(draft[i][k]>=8?'秘籍 ':'门派技 ')+scrolls[draft[i][k]][0]).join('<br>')+'<br>'+(mode===2?'2P 移动与方向　'+bind[1].slice(0,4).map(keyName).join(' / ')+'<br>普攻、跳跃、冲刺、远招、三段技、奥义　'+bind[1].slice(4,10).map(keyName).join(' / '):mode?'三局两胜，每局 90 秒。':'可切换站立、格挡和双人陪练。')+'</p>'+row(button('返回','close'),button('配置门派技与秘籍','books'),button('开始'+(mode?'对决':'训练'),'go','primary')));
  }
  actions.books=()=>chooseScroll(draft,draw,0,picks[0]);actions.pick=s=>{picks[+s[4]]=+s[5];draw()};actions.go=()=>{equip(draft);squads=null;kinds=picks;newGame(mode)};draw()
 }
@@ -339,7 +344,7 @@ function routes(){
  ['逐影',l+' → 按住 '+j,'冲刺途中出招'],
  ['挑空追击',j+' → '+j+' → '+key(2)+' ＋ 按住 '+j,'挑飞后自动追打三击并下砸'],
  ['坠星','空中 '+key(3)+' ＋ '+j,'空中任一击命中后可提前下砸'],
- [moves[finishers[G.p[0].kind]][6],key(9)+'　四豆',['前方月斩','双侧冰阵','双侧火浪','雷标全场追击'][G.p[0].kind]],
+ [moves[finishers[G.p[0].kind]][6],key(9)+'　四豆','范围 '+moves[finishers[G.p[0].kind]][5]],
  [moveOf(G.p[0].kind,'shot')[6],key(7),styles[G.p[0].kind].tip]
  ];
  dialog('routes','连招表','<div class="routes">'+list.map(([name,keys,note])=>'<b>'+name+'</b><span>'+keys+'</span><small>'+note+'</small>').join('')+'</div><p>'+chainText(G.p[0].kind)+'<br>受击按 '+key(15)+' 替身　·　按住下方向普通格挡，主动防反需装备镜返式。</p>'+
