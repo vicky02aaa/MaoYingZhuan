@@ -3,6 +3,8 @@
 136 passed
 164 passed
 manuals passed
+eight manuals passed
+v0.4.6 passed
 152 passed
 0 0 false [[["j1",0],["j2",11],["j3",29]],[["air",15],["air2",26],["air3",44]]]
 0 0 true [[["j1",0],["j2",11],["j3",29]],[["air",15],["air2",26],["air3",44]]]
@@ -40,5 +42,3 @@ CPU 7 210 956
 241 passed
 24 passed
 78 checks passed
-manuals passed
-eight manuals passed

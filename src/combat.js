@@ -70,16 +70,16 @@ const scrolls=[
 ];
 scrolls.forEach(([title,tip,cd,...m],n)=>moves['scroll'+n]=[...m,title]);
 // 共用装备编号与冷却，秘籍不生成攻击判定框。
-scrolls.push(['归元诀','立即回两豆',22],['镜返式','架势防反',12],['虚影步','虚化闪避',18],['金刚身','五秒霸体',24]);
-scrolls.push(['截脉指','封去一豆',18],['飞燕环','三刃护身',16],['归墟阵','牵引聚敌',19],['移形诀','闪身绕背',14]);
+scrolls.push(['归元诀','立即回两豆',22],['镜返式','时缓背袭',12],['虚影步','虚化闪避',18],['金刚身','五秒霸体',24]);
+scrolls.push(['截脉指','封去一豆',12],['飞燕环','三刃护身',15],['归墟阵','牵引聚敌',16],['移形诀','闪身绕背',12]);
 moves.drainPalm=[0,1,0,34,15,0,'截脉'];
 moves.swallowWing=[0,1,0,18,9,0,'飞燕'];
 moves.vortexEnd=[0,1,0,42,20,0,'归墟'];
 const bookInfo=[
  '丹霞阁 · 立即获得 2 豆，上限 4 豆。满豆时不消耗冷却。',
- '明镜台 · 0.6 秒内抵消首次普通攻击或技能，震退反伤。抓投和奥义可破。',
- '无相宗 · 无敌 1.5 秒。前 0.25 秒避开攻击则延至 3 秒，移速提升 40%。',
- '铁衣门 · 5 秒内受伤但免疫普通硬直、击飞和冻结。抓投和奥义可破。',
+ '明镜台 · 0.6 秒内抵消首次普通攻击或技能，时缓后瞬身背袭。抓投和奥义可破。',
+ '无相宗 · 无敌 1.5 秒。前 0.25 秒避开攻击触发时缓，延至 3 秒，移速提升 40%。',
+ '铁衣门 · 5 秒内受伤但免疫普通硬直和击飞。冻结、抓投和奥义可破。',
  '点星门 · 向前打出封印，命中扣对方 1 豆。可格挡或跳过，不会转给自己。',
  '燕回庄 · 三枚环刃随身 3 秒，近敌每隔 0.5 秒最多触发一枚，可格挡。',
  '沧澜宗 · 前方布阵牵引 2 秒，收阵震起中心敌人。起跳或冲刺可脱身。',
@@ -124,7 +124,7 @@ const links=['j1','j2','j3','j4','heel','rush'];
 const follow={j1:'j2',rush:'j2',j2:'j3',j3:'j4',j4:'j5',heel:'j5'};
 const breakRange=52;
 function actor(i,kind,x){
- return {phaseTime:0,perfect:false,iron:0,mirror:0,restore:0,ice:0,i,kind,x,y:310,d:i?-1:1,life:1000,scroll:equipped[i][kind],power:0,phase3:0,qi:100,empty:0,gasTick:0,beans:1,extraCD:0,duoCD:0,kickOff:0,guard:100,vx:0,vy:0,ground:true,jumps:0,airDash:false,walk:0,
+ return {strike:0,phaseTime:0,perfect:false,iron:0,mirror:0,restore:0,ice:0,i,kind,x,y:310,d:i?-1:1,life:1000,scroll:equipped[i][kind],power:0,phase3:0,qi:100,empty:0,gasTick:0,beans:1,extraCD:0,duoCD:0,kickOff:0,guard:100,vx:0,vy:0,ground:true,jumps:0,airDash:false,walk:0,
  a:'',f:0,hit:false,cancel:0,stun:0,block:0,hold:false,parry:0,lock:0,regen:0,inv:0,cd:0,dash:0,dc:0,dd:1,slip:0,dodgeCD:0,dodge:false,
  pursue:0,pin:0,phase2:0,toss:0,rebound:0,bounced:false,escapeCD:0,reply:0,retry:false,landing:0,guardAge:0,runFrame:0,prevMove:'',prevF:0,closeFrames:0,broken:0,chain:0,damage:0,lifts:0,combo:0,sum:0,show:0,skip:-1,down:0,tech:0,buf:[],keys:{},trail:[],flash:0,wasHit:0,evaded:false,wall:0}
 }
@@ -133,7 +133,7 @@ class Arena{
  this.mode=mode;this.kinds=kinds;this.flat=flat;this.wins=[0,0];this.round=1;this.dummy=0;this.seed=19;this.reset();
  }
  reset(){
- this.p=this.kinds.map((k,i)=>actor(i,k,i?416:224));this.t=0;this.left=5400;this.freeze=0;this.seed=19;this.fields=[];this.shots=[];this.effects=[];this.shake=0;this.end=null;this.intro=this.mode?55:0;this.ai={};this.plan=0;this.feed=[];this.aiHold=0;
+ this.p=this.kinds.map((k,i)=>actor(i,k,i?416:224));this.t=0;this.left=5400;this.slow=0;this.slowOwner=null;this.reversal=null;this.freeze=0;this.seed=19;this.fields=[];this.shots=[];this.effects=[];this.shake=0;this.end=null;this.intro=this.mode?55:0;this.ai={};this.plan=0;this.feed=[];this.aiHold=0;
  }
  next(){if(this.end.match){this.round=1;this.wins=[0,0]}else this.round++;this.reset()}
  rand(){this.seed=(this.seed*1664525+1013904223)>>>0;return this.seed/4294967296}
@@ -222,6 +222,7 @@ class Arena{
  }
  action(p,b){
  const k=b.key,a=p.a;
+ if(k==='extra'&&p.scroll===11&&(p.ice||p.toss))return true;
  if(k==='escape'){
    if(!p.beans||!p.stun||!p.chain||p.escapeCD||p.broken||p.down||!p.life)return true;
    const foe=this.p[1-p.i],side=foe.d||1;
@@ -344,6 +345,7 @@ class Arena{
  return false
  }
  step(p,o,k){
+ if(this.reversal?.actor===p){p.buf=[];return}
  const x=p.kickOff?p.wall:+!!k.r- +!!k.l,wasGround=p.ground;
  // 长按仅补发一次。松手、主动切换招式或已完成一串普攻就取消等待。
  if(!k.j)p.retry=false;
@@ -617,11 +619,13 @@ class Arena{
  for(const p of this.p){
 
    if(p.ice&&this.freeze){p.ice--;p.stun=Math.max(0,p.stun-1)}
-   for(const key of ['phaseTime','iron','mirror','restore','escapeCD','extraCD','cd','duoCD'])if(p[key])p[key]--;
+   for(const key of ['strike','phaseTime','iron','mirror','restore','escapeCD','extraCD','cd','duoCD'])if(p[key])p[key]--;
    if(p.bench)for(const key of ['cd','extraCD'])if(p.bench[key])p.bench[key]--;
    if(p.empty)p.empty--;
    else if(p.qi<100&&!p.dash&&++p.gasTick>=(p.awake||(p.i===0&&this.trial?.has('breath'))?4:6)){p.gasTick=0;p.qi++}
  }
+ // 时缓只降战斗逻辑速率，秘籍时长及冷却继续按 60 Hz 计。
+ if(this.slow>0&&--this.slow%4!==0)return;
  if(this.freeze){this.freeze--;return}
  if(this.events)this.partyTick();
  let [l,r]=this.p,other=p=>p===l?r:l;
@@ -653,9 +657,11 @@ class Arena{
  let hits=[];
  const add=(p,a,d,source=p.kind)=>{
  let o=other(p);
+ if(this.reversal?.actor===o)return true;
  if(o.phaseTime){
    if(!o.perfect&&o.phaseTime>75){
      o.perfect=true;o.phaseTime+=90;
+     this.slow=12;this.slowOwner=o;
      this.fx('notice',o.x,o.y-74,o.d,o.kind,'完美虚化',38)
    }
    return true
@@ -664,7 +670,9 @@ class Arena{
  const pierce=a==='grab'||finishers.includes(a);
  if(o.mirror&&!pierce){
    o.mirror=0;this.fx('parry',o.x,o.y-30,o.d,o.kind,'镜返');
-   if(!p.inv&&!p.down&&!p.phaseTime)hits.push([o,p,'mirrorHit',Math.sign(p.x-o.x)||o.d,'',o.kind]);
+   this.slow=12;this.slowOwner=o;
+   this.reversal={actor:o,target:p,face:p.d};
+   Object.assign(o,{a:'',dash:0,hold:false,block:0,cancel:0,vx:0,buf:[]});
    return true
  }
  if(finishers.includes(a))d=Math.sign(o.x-p.x)||d;
@@ -727,9 +735,22 @@ class Arena{
      add(e.p,e.arc?'spark':e.echo?'echo':'aidHit',e.dir,e.kind);
    return false
  });
+ if(this.reversal&&!this.slow){
+   const {actor:p,target:o,face}=this.reversal;this.reversal=null;
+   if(p.life&&o.life&&!p.stun&&!p.down){
+     const start=p.x;
+     // 靠墙时只挪出背袭所需的身位，防止穿出场地。
+     o.x=cap(o.x,face>0?52:14,face<0?588:626);
+     p.x=o.x-face*38;p.y=o.y;p.ground=o.ground;p.vy=0;p.d=face;
+     p.strike=14;
+     this.fields.push({n:15,p,x:start,y:p.y,d:face,age:0,end:p.x});
+     this.fx('notice',p.x,p.y-70,face,p.kind,'镜返 · 破影',25);
+     if(!o.inv&&!o.down&&!o.phaseTime)hits.push([p,o,'mirrorHit',face,'',p.kind])
+   }
+ }
  for(const h of hits){
    const [p,o,a,d,def,source]=h;
-   if(o.iron&&!def&&a!=='grab'&&!finishers.includes(a)){
+   if(o.iron&&!def&&a!=='scroll6'&&a!=='grab'&&!finishers.includes(a)){
      // 单独结算伤害，完全跳过位移、冰封、拉扯和断招。
      let dmg=combatMove(source,a,p.a===a&&p.boost)[3];
      if(a==='scroll2'&&p.f<=moves.scroll2[0]+12)dmg=12;

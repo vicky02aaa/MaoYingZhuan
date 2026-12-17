@@ -38,6 +38,7 @@ class Squad extends Arena{
   this.events.push({p,kind,x:cap(x,14,626),y,wait,radius,dir,echo})
  }
  switchIn(p,dead=false){
+  if(this.reversal)this.reversal=null;
   this.fields=this.fields.filter(e=>e.target!==p);p.ice=0;this.fields=this.fields.filter(e=>e.p!==p||e.n!==13);
   let old=Object.fromEntries(fields.map(k=>[k,p[k]])),next=p.bench;
   const saved={beans:p.beans,qi:p.qi,empty:p.empty,gasTick:p.gasTick,duoCD:p.duoCD,escapeCD:p.escapeCD,x:p.x,y:p.y,d:p.d,ground:p.ground,jumps:p.jumps,airDash:p.airDash,combo:p.combo,sum:p.sum,show:p.show,buf:dead?[]:p.buf};
@@ -135,7 +136,7 @@ class Squad extends Arena{
    return
   }
   o.tagging=0;
-  if(armor&&!o.inv){Object.assign(o,pose);o.armor=0;o.palmGuard=false;this.note(o,'护身')}
+  if(armor&&!o.inv&&a!=='scroll6'){Object.assign(o,pose);o.armor=0;o.palmGuard=false;this.note(o,'护身')}
   if(p.kind===0&&p.bonus&&source===0&&!p.awake&&!['echo','duo','aidHit','moon'].includes(a)){p.bonus=0;p.guard=Math.min(100,p.guard+5)}
   if(source===p.kind&&p.kind===2&&!['echo','aidHit'].includes(a)&&Math.abs(p.x-o.x)<70&&++p.count%3===0)p.armor=1;
   if(source===3&&a==='shot'){

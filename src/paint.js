@@ -736,6 +736,19 @@ function render(g,debug,shake){
     if(p.awake)burstRing(p.x,p.y-27,37,.45,false)
   }
  }
+ if(g.slow&&display.effects){
+   const p=g.slowOwner,x=p.x,y=p.y-31,r=39+g.slow*3;
+   const tint=g.reversal?'#ff90aa':'#76ffe7';
+   rect(0,0,640,360,'#070c2590');
+   skyRing(x,y,r,r,tint,1.5);
+   for(let i=0;i<48;i++){
+     const a=i*rad/48,dx=Math.cos(a),dy=Math.sin(a),h=i%4?4:12;
+     line(x+dx*r,y+dy*r,x+dx*(r-h),y+dy*(r-h),tint,i%4?1:2);
+     if(i%3===0)line(x+dx*(r+18+i),y+dy*(r+18+i),x+dx*400,y+dy*400,tint+'47',1)
+   }
+   const a=-1.57+(12-g.slow)*.18;
+   line(x,y,x+r*Math.cos(a),y+r*Math.sin(a),'#fffddd',2)
+ }
  for(const p of g.p)if(p.a.startsWith('scroll'))drawSchool(p);
  for(const p of g.p)if(finishers.includes(p.a))drawHeavens(p,g.p[1-p.i],t);
  const order=g.p[0].a&&!g.p[1].a?[g.p[1],g.p[0]]:g.p;
@@ -749,7 +762,15 @@ function render(g,debug,shake){
    c.restore()
  }
  c.save();if(p.phaseTime)c.globalAlpha=.56;
- cat(p,t,false,g.p[0].kind===g.p[1].kind&&p.i===1);c.restore();
+ cat(p.strike>7&&!p.a&&!p.stun?{...p,a:'j3',f:moveOf(p.kind,'j3')[0]+1}:p,t,false,g.p[0].kind===g.p[1].kind&&p.i===1);c.restore();
+ if(p.strike&&display.effects){
+   c.save();c.globalAlpha=p.strike/14;c.translate(p.x,p.y-32);c.scale(p.d,1);
+   for(const sign of [-1,1]){
+     const path=[-8,sign*36,38,0,98,-sign*47];
+     skyStroke(path,'#ff3777aa',10);skyStroke(path,'#fff8ec',2)
+   }
+   glow(38,0,35,'#ff8ab6bb');c.restore()
+ }
  drawManualState(p,t);
  let x=p.x,Y=p.y-67;
  if(!p.a&&!p.stun&&!p.down&&p.life&&p.y>130){let k=p.i?'#88ffff':'#ff845c';poly(k,x-4,Y,x+4,Y,x,Y+4);glyph(p.i?g.mode===1?'CPU':!g.mode&&g.dummy!==2?'木人':'2P':'1P',x,Y-2,k,8)}
