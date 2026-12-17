@@ -269,3 +269,4 @@ function heroImpact(g,p,o,a,d){
    p.meter=0
  }
 }
+registerHero({name:'绯月姬',title:'双刃幻影',resource:'绯印',tip:'花影穿身留分身，三段消耗绯印附流血',color:'#ff5486',hair:'#f8dfed',fur:'#fff4ed',cloth:'#9b183d',width:9,rest:.58,lean:8,tempo:.17,pace:1.12,angles:[-.45,.45,-.7,.2,-.08],book:15,pitch:740,velocity:13,wind:6,step:[4,5,4,5,6],damage:[52,48,65],reach:[78,81,112],range:306,rear:150,ult:374,chain:'裁樱 追霞 飞花 燕剪 绯刃',combo:[[3,31,52],[10,33,57],[11,37,64],[10,40,60],[7,79,80]],moves:'花影步 乱樱舞 血月追命 樱吹雪 逆绯 绯轮摔 樱刃 红月千樱杀'});
