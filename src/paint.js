@@ -397,6 +397,13 @@ function cat(p,t,ghost=false,alt=false){
   pose=pose.map((n,i)=>n+(n-idlePose[i])*([0,1,12].includes(i)?.48:[2,4,8,10].includes(i)?.31:.24))
  }
  if(!a&&p.broken)pose=[-9,5,-16,-3,13,-3,17,-11,5,-43,-22,-25,-.24];
+ const bStrike=strikePose(p,m);
+ if(bStrike&&pose){
+   const {x,y,q,i,a}=bStrike;pose=pose.slice();pose[0]=x;pose[1]=y;pose[12]=a*q*.35;
+   pose[2]-=q*(k===2?9:4);
+   if(k===3){pose[4]=14+q*29;pose[5]=-3-q*[11,32,47,27,18][i];pose[6]=pose[4]*.6;pose[7]=pose[5]-5}
+   else{pose[8]+=q*(k===0?9:3);pose[9]+=q*a*12}
+ }
  if(pose)[dx,v]=pose;
  if(hit&&a==='dive'){dx=-12;v=-4}
  if(dash&&p.dd!==p.d)dx=-9;
@@ -407,6 +414,8 @@ function cat(p,t,ghost=false,alt=false){
  if(p.flash&&!ghost&&display.flash){
    col='#fff7d8';shadow=k?'#92c7d3':'#ae7569';fur='#fff3dc';bright='#fffef9'
  }
+ regalia(k,t,dx,-41+v,bStrike?.q||0);
+ if(!ghost)strikeTrail(p,m,bStrike);
  let tailY=-25+Math.round(Math.sin(t*.11)*4+v*.55+(a==='j3'?-15:0));
  limb(-5,-20+v,-19,-13+v,4,shadow,col);limb(-19,-13+v,-28,tailY,4,fur,bright);limb(-28,tailY,-26,tailY-6,4,fur,bright);
  let back=-12+step,front=12-step,fy=p.ground?-3:-10,by=p.ground?-3:-6;
@@ -814,14 +823,23 @@ function render(g,debug,shake){
  }
  for(let s of g.shots){
  let d=Math.sign(s.v),col=scar[s.source];
+ if(display.effects&&s.trail?.length){
+   c.save();const path=[s.x,s.y,...s.trail.flat()];skyStroke(path,col+'38',10);skyStroke(path,col,2);
+   s.trail.forEach(([x,y],i)=>{for(let j of [-1,1])rect(x,y+j*(3+i*Math.sin(i+t)),2,2,col)});c.restore()
+ }
  c.save();c.translate(s.x,s.y);c.scale(d,1);c.rotate(Math.atan2(s.vy,Math.abs(s.v)));
  glow(-5,0,27,col+'cc');
  if(s.source>=4){
-   for(let j=1;j<6;j++)rect(-j*6,-1,5,2,col+'aa');
-   if(s.source===7)skySeal(0,0,10,t*.22,col,6);
-   else if(s.source===9)skyRing(0,0,7,7,col,4);
-   else if(s.source===4){c.rotate(t*.3);for(let j=0;j<5;j++){c.rotate(rad/5);poly(col,0,0,6,-4,12,0,6,4)}}
-   else poly(col,-16,-4,14,0,-16,4,-10,0)
+   if(s.source===7){
+     c.rotate(Math.atan2(s.y-(s.trail?.[0]?.[1]??s.y),Math.abs(s.v)));
+     poly('#dfedff',-22,-6,15,0,-22,6,-12,0);poly(col,-20,5,15,0,-10,0)
+   }else if(s.source===9){
+     const r=Math.min(23,6+s.age*.55);skyRing(0,0,r,r,col,2);
+     for(let j=0;j<10;j++)dot(r*Math.cos(j*rad/10+t*.15),r*Math.sin(j*rad/10+t*.15),3,'#ffec96')
+   }else if(s.source===4){c.rotate(t*.3);for(let j=0;j<5;j++){c.rotate(rad/5);poly(col,0,0,6,-4,14,0,6,4)}dot(0,0,3,'#fff')}
+   else if(s.source===5){poly(col,-12,-21,6,-6,9,0,6,6,-12,21,1,0);skyStroke([-9,-17,6,0,-9,17],'#fff',2)}
+   else if(s.source===6){c.rotate(t*.42);poly('#552325',-11,-6,1,-11,10,-4,8,8,-5,10);skyStroke([-9,-6,1,-2,-2,4,6,8],col,3)}
+   else for(let j=-1;j<=1;j++)poly(j?col:'#fff',-20,j*5-2,12,j*3,-20,j*5+2)
  }else if(s.source===1){
    c.rotate(t*.28);
    for(let i=0;i<4;i++){
@@ -1288,7 +1306,8 @@ function legendBody(p,t,ghost,alt){
  const hit=m?Math.max(0,1-Math.abs(f-2)/(f<2?m[0]+2:9)):0;
  const t0=t*h.tempo,run=p.walk||p.dash,step=run?Math.sin(t0*2.8)*11:0;
  const pose=h.angles[index],swing=pose+(index%2?1:-1)*cap(f,-6,6)*.14;
- const lean=p.stun?-8:p.hold?-4:run?6:hit*h.lean;
+ const beat=strikePose(p,m);
+ const lean=beat?beat.x:p.stun?-8:p.hold?-4:run?6:hit*h.lean;
  c.save();c.translate(p.x,p.y);c.scale(p.d,1);
  if(ghost)c.globalAlpha*=.33;
  if(p.veil)c.globalAlpha*=.48;
@@ -1298,16 +1317,19 @@ function legendBody(p,t,ghost,alt){
    const a=t*.06+j*rad/7;glyph(['✿','斬','鬼','❄','毒','禅'][k-4],Math.cos(a)*37,-31+Math.sin(a)*28,col,10)
  }glow(0,-27,59,col+'88');skySeal(0,-27,33,t*.08,col,9)}
  if(display.effects&&p.charge&&a===openers[k])skyRing(0,-27,33-p.charge*.5,33-p.charge*.5,col,2);
- const Y=-22+(run?Math.abs(step)*.25:Math.sin(t0)*1.5)+hit*2;
+ regalia(k,t,lean,-41+(beat?.y||0),beat?.q||0);
+ if(!ghost)strikeTrail(p,m,beat);
+ const Y=-22+(beat?beat.y:0)+(run?Math.abs(step)*.25:Math.sin(t0)*1.5)+hit*2;
  // 尾巴从腰后起弧。
  for(const [width,color] of [[6,ink],[3,h.fur]]){
    c.beginPath();c.moveTo(-5,Y);c.bezierCurveTo(-22,Y+15,-35,Y+7,-29,Y-6+5*Math.sin(t0));c.lineWidth=width;c.strokeStyle=color;c.stroke()
  }
  for(const d of [-1,1]){
-   const x=d*(h.width+step),y=p.ground?-3:-9+d*5;
+   const q=beat?.q||0,lift=beat?Math.max(0,-beat.y):0;
+   const x=d*(h.width+step+q*(k===6?9:5))+q*(k===5?6:0),y=p.ground?-3-lift*(d<0?1.4:.45):-9+d*5;
    line(0,Y,x,y,ink,8);line(x-2,y,x+6,y,h.cloth,5);line(x,y-6,x+3,y-6,col,2)
  }
- c.translate(lean,Y);
+ c.translate(lean,Y);if(beat)c.rotate(beat.q*beat.a*.23);
  const w=h.width;
  if([4,7,8].includes(k)){
    poly(h.hair,-8,-31,-3,-23,-16,3,-36-run*9,9+Math.sin(t0)*5,-28,0,-42,-4,-18,-12);
@@ -1322,14 +1344,17 @@ function legendBody(p,t,ghost,alt){
  c.save();c.translate(0,-23);c.rotate(lean*.023);legendHead(k,alt,t%210<4||p.stun>0);c.restore();
  if(p.flash&&display.flash)glow(0,-12,29,'#fffbdcaf');
  for(const d of [-1,1]){
-   const x=d<0?-14+hit*10:14+hit*(k===9?24:9),y=-10+d*5+Math.sin(t0)*2-hit*8;
+   const lead=beat&&(k===4||k===9)&&index%2?-1:1;
+   const extend=beat?beat.q*(d===lead?1:k===4||index===4&&k===9?.8:0):0;
+   const x=beat?(d<0?-14:12)+extend*(d<0?30:0)+extend*[12,8,7,13,6,24][k-4]-beat.w*7:d<0?-14+hit*10:14+hit*(k===9?24:9);
+   const y=beat?-9+d*6+extend*beat.a*12-beat.w*(k===6?29:10):-10+d*5+Math.sin(t0)*2-hit*8;
    line(d*w*.7,-14,x,y,ink,9);line(d*w*.7,-14,x,y,h.cloth,6);
    dot(x,y,k===9?6:3,h.fur);
    if(d<0&&k!==4||k===9)continue;
    c.save();c.translate(x,y);
    const rest=h.rest+.07*Math.sin(t0)+(d<0?2:0);
    const blend=m?Math.min(1,p.f/Math.max(1,m[0]),Math.max(0,1-(f-m[1])/m[2])):0;
-   const angle=rest+(swing+(d<0?1.14:0)-rest)*blend;
+   const angle=beat?rest+((d<0?-beat.a:beat.a)-(k===7?1.15:0)-rest)*blend:rest+(swing+(d<0?1.14:0)-rest)*blend;
    c.rotate(angle);
    if(k===7){
      for(let i=-4;i<=4;i++){
@@ -1337,7 +1362,7 @@ function legendBody(p,t,ghost,alt){
        line(0,0,27,3,'#294264',1)
      }
    }else if(k===8){
-     const len=hit*(a==='second'?89:40)+19;
+     const len=beat?14+beat.q*(m[5]-46):hit*(a==='second'?89:40)+19;
      for(let j=0;j<len;j+=5)skyRing(j,Math.sin(j*.15)*2,3,1.5,'#d5c5f5',1);
      poly('#fff2fa',len-4,-8,len+9,-11,len+19,8,len+4,0,len,9)
    }else{
@@ -1348,7 +1373,7 @@ function legendBody(p,t,ghost,alt){
    }
    c.restore()
  }
- if(display.effects&&m&&f>=-1&&f<=m[1]+5&&a!=='shot'&&!a.startsWith('scroll')&&!finishers.includes(a)){
+ if(!beat&&display.effects&&m&&f>=-1&&f<=m[1]+5&&a!=='shot'&&!a.startsWith('scroll')&&!finishers.includes(a)){
    c.globalAlpha*=cap(1-(f-m[1])/6,0,1);
    const r=cap(m[5],36,140);
    if(k===9){skyRing(33,-9,12+hit*23,11+hit*20,col,3);glow(36,-10,27,col+'aa')}
@@ -1381,9 +1406,13 @@ function legendField(e,t){
 }
 function legendSky(p,o,t){
  const k=p.kind,m=moves[p.a],f=p.f-m[0],q=cap(p.f/m[0],0,1),col=scar[k];
- const x=p.skyAim??cap(o.x,p.x-m[5],p.x+m[5]),y=o.y-36;
+ const [left,top,width,height]=p.skyBox||field(p,o);
+ const x=p.skyAim??cap(o.x,left,left+width),y=o.y-36;
  c.save();
  if(display.flash)rect(-50,0,740,360,k===5?'#0a1217e0':'#070418de');
+ rect(left,top,width,height,col+'18');line(left,p.y-1,left+width,p.y-1,col,2);
+ for(const edge of [left,left+width])line(edge,top,edge,top+height,col,2);
+ if(f>=0&&f<m[1])skyStroke([p.x,p.y-30,x,y],col+'88',9);
  if(!display.effects){skyRing(x,y,46,46,col,2);c.restore();return}
  c.globalAlpha=cap((m[1]+m[2]-f)/19,0,1);
  const pulse=Math.sin(p.f*.13);
@@ -1456,5 +1485,98 @@ function legendSky(p,o,t){
    }
    skyRing(x,y,150*z,150*z,col,3);glow(x,y,61+20*pulse,'#fffbd999')
  }
+ c.restore()
+}
+
+// 每一式的腰位、重心、刀锋方向独立采样。正值下沉，负值腾身。
+const strikes=[
+ [[8,3,-.4],[10,-3,.45],[15,8,.1],[5,-9,-1],[16,1,-.35]],
+ [[-3,-2,.6],[6,0,-.5],[2,-5,-1],[8,-7,.4],[1,-4,0]],
+ [[4,4,.7],[10,1,0],[-3,-3,-.9],[9,4,-1],[8,9,1.3]],
+ [[4,1,0],[-6,-3,-.6],[-8,-7,-1],[3,-13,0],[8,-8,.5]],
+ [[11,5,-.6],[13,1,.65],[5,-10,-.3],[14,7,.1],[9,-6,-.75]],
+ [[7,6,0],[15,3,-.5],[5,-4,-.9],[-3,3,.45],[19,5,-.08]],
+ [[5,4,.35],[9,5,-.1],[8,-4,-.9],[3,1,.7],[11,9,1.14]],
+ [[-4,-4,-.7],[3,-7,.22],[0,-12,-.55],[6,-6,.35],[-4,-9,0]],
+ [[12,8,.23],[7,-1,-.45],[14,6,.12],[-5,-8,-.7],[6,-11,.48]],
+ [[7,1,0],[12,4,.2],[4,-4,-.8],[8,6,0],[13,3,-.1]]
+];
+function strikePose(p,m){
+ if(!/^j[1-5]$/.test(p.a))return;
+ const k=p.kind,i=+p.a[1]-1,[x,y,a]=strikes[k][i],f=p.f-m[0];
+ const w=Math.sin(Math.PI*cap(p.f/m[0],0,1)),q=cap((f+2)/3,0,1)*cap(1-(f-m[1])/m[2],0,1);
+ return {x:x*q-5*w,y:y*q+3*w,a:a+(i%2?1:-1)*(w*1.7-cap(f-1,0,5)*.12),q,w,i,f}
+}
+function strikeTrail(p,m,b){
+ if(!b||b.f<0||b.f>m[1]+6||!display.effects)return;
+ const {i,f}=b,k=p.kind,r=m[5],col=scar[k],a=strikes[k][i][2],z=cap((f+1)/4,0,1);
+ c.save();c.translate(0,-30);c.globalAlpha*=cap(1-(f-m[1])/7,0,1);
+ const shine=(path,w=4)=>{skyStroke(path,col+'55',w*3);skyStroke(path,col,w);skyStroke(path,'#fffde2',1.4)};
+ const arc=(angle,scale,side)=>{
+  let path=[];
+  for(let j=0;j<=24;j++){
+   const u=(j/24-.5)*2.6*side,ang=u+angle;
+   path.push(Math.cos(ang)*scale,Math.sin(ang)*scale*.55)
+  }shine(path,i===4?6:3)
+ };
+ if(k===0)for(let j=-1;j<=1;j++)shine([8,j*6+13,r*.55,j*6+2,r,j*6-17],2);
+ if(k===1||k===3||k===7){
+   if(k===1)arc(a*.42,r,1);
+   if(k===7)for(let j=-2;j<=2;j++){
+     let x=r-6*Math.abs(j),y=j*14;
+     poly('#94eeffad',19,0,x-14,y-5,x+5,y,x-13,y+5);
+     line(x-14,y-5,x+5,y,'#fff',1.5)
+   }
+   for(let j=-2;j<=2;j++){
+    const x=r*Math.cos(j*.48),y=r*.52*Math.sin(j*.48);
+    if(k===7)poly('#d2ffff',x-14,y-3,x+5,y+j*3,x-12,y+4);
+    else if(k===3)shine([8,4,x*.52,y-6,x*.6,y+5,x,y],2);
+    else skyRing(x,y,6,2,col,1,j)
+   }
+ }
+ if(k===6){
+   shine([r*.62,-55,r*.8,-15,r,29],9);
+   for(let j=0;j<5;j++){
+     let x=r*.5+j*10;poly('#612531',x-7,30,x+6,10-j*4,x+7,30);line(x-7,30,x+6,10-j*4,col,3)
+   }
+   skyRing(r*.68,28,r*.54,6,col,3)
+ }
+ if(k===2){
+   shine([5,-29,r*.68,-22,r,21],k===6?9:6);
+   for(let j=-3;j<=3;j++)poly(j%2?col:'#ffe693',r+j*7,29,r+j*11,16-14*Math.cos(j*2+f*.3),r+j*7+5,29)
+ }
+ if(k===4){for(let sign of [-1,1])shine([4,sign*24,r*.45,sign*11,r,-sign*26],4)}
+ if(k===5){shine([-22,-a*28,r+8,a*28],3);skyRing(14,0,13,4,col,2,-a)}
+ if(k===8){skyRing(r*.46,0,r*.54,18,col,3,a*.5);for(let j=0;j<14;j++)skyRing(r*j/14,9*Math.sin(j*.42+f*.4),4,2,'#f9dfff',1,j)}
+ if(k===9)for(let j=0;j<3;j++)skyRing(r*z-j*12,0,6+j*2,11+f*1.5+j*2,j===0?'#fff7c3':col,3);
+ // 无随机数，停帧时粒子与刀光同时定格。
+ for(let j=0;j<(i===4?42:23);j++){
+   const u=j*2.4+i,v=(f+2)*(1+j%6)*.88,x=r*.82+v*Math.cos(u),y=v*Math.sin(u)+f*f*.14;
+   if(k===4||k===7||k===8)poly(j%3?col:'#fff',x-3,y,x,y-2,x+4,y+2,x,y+2);
+   else line(x,y,x-6*Math.cos(u),y-5*Math.sin(u),j%3?col:'#fffde1',1.4)
+ }
+ c.restore()
+}
+
+// 服饰跟随身体重心，在攻击时向后扬起。
+function regalia(k,t,x,y,q){
+ const col=scar[k],wave=4*Math.sin(.14*t+k)-10*q;
+ c.save();c.translate(x-7,y);
+ function silk(l,h,r,color){
+  poly(color,2,h,-l*.56,h+r+wave*.4,-l,h+r+wave,-l+9,h+r+wave+3,-l+1,h+r+wave+7,-l*.5,h+r+6,1,h+5);
+  line(-l*.55,h+r+wave*.4,-l,h+r+wave,'#ffebba',1)
+ }
+ if(k===0){silk(37,4,-3,col);silk(28,4,7,'#9e2634')}
+ if(k===1)for(let j=0;j<5;j++){
+   const x=-j*5-6,y=10-j*6+wave*.3;poly(j%2?'#dafbfa':col,4,9,x-10,y-6,x,y+6)
+ }
+ if(k===2){line(-10,-11,-10,24,'#573024',3);silk(24,-10,1,'#bb3920');rect(-14,-14,8,5,'#ffd477')}
+ if(k===3)for(let j=0;j<3;j++)skyStroke([0,2,-22,4+j*5,-15,-3+j*6,-36+wave,-9+j*7],j===1?'#eeeaff':col,2);
+ if(k===4){silk(53,7,6,'#be2148');silk(37,5,16,'#ff83ae');poly('#ee3a60',1,-9,-18,-18,-14,-5,-25,-1,-6,1)}
+ if(k===5){line(-8,29,-39,7,'#142039',6);line(-8,29,-39,7,'#4b7a93',2);line(-39,7,-44,19+wave*.6,'#efab5f',2)}
+ if(k===6){silk(33,-6,-7,'#dc3820');for(let i=0;i<3;i++)poly('#843026',-5,1+i*6,-24,4+i*6,-28,10+i*6,-4,9+i*6)}
+ if(k===7){silk(47,9,13,'#9af5ffc9');for(let j=0;j<3;j++)skySeal(-22-j*9,-10+j*9+wave*.6,4,t*.04,col,6)}
+ if(k===8){silk(57,7,-7,'#7032ad');for(let j=0;j<4;j++)poly('#e3c6fa',-20-j*4,12+j*3,-29-j*4,8+j*3,-23-j*4,16+j*3)}
+ if(k===9){for(let j=0;j<12;j++)dot(-6-14*Math.sin(j*.28),4+j*2+wave*.2,3,j%3?'#7f3b19':col);silk(23,14,9,'#d57528')}
  c.restore()
 }

@@ -145,14 +145,11 @@ const moonX=t=>314*(1-Math.abs(t-16)/16);
 const finishers=['moon','storm','blaze','thunder'];
 // 预警、攻击判定和场景特效共用同一范围。
 function field(p,o){
- const id=finishers.indexOf(p.a),r=moves[p.a][5],h=[120,166,148,260][id],below=[36,62,36,78][id];
- if(id>=4){
-   const rear=roster[id].rear;
-   return [p.x-(p.d===1?rear:r),p.y-179,r+rear,225]
- }
- if(id===3&&o.mark)return [o.x-52,0,104,320];
- const rear=[24,r,r,36][id];
- return [p.x-(p.d===1?rear:r),p.y-h,r+rear,h+below]
+ const id=finishers.indexOf(p.a);
+ if(id===3&&o.mark)return [o.x-65,0,130,320];
+ const reach=[550,500,495,560,530,565,500,515,535,490][id];
+ const rear=[110,500,495,120,255,110,325,515,280,340][id];
+ return [p.x-(p.d===1?rear:reach),p.y-260,reach+rear,405]
 }
 const links=['j1','j2','j3','j4','heel','rush'];
 const follow={j1:'j2',rush:'j2',j2:'j3',j3:'j4',j4:'j5',heel:'j5'};
@@ -481,7 +478,8 @@ class Arena{
    // 出手时锁定直线，之后可跳开。投射物只在碰撞或飞出擂台时消失。
    const v=p.kind>=4?roster[p.kind].velocity:[12.8,8.9,9.1,10.2][p.kind],x0=p.x+20*p.d,y0=p.y-30;
    const vy=cap((o.y-p.y)*v/Math.max(40,Math.abs(o.x-x0)),-4.8,4.8);
-   this.shots.push({owner:p,source:p.kind,x:x0,y:y0,v:p.d*v,vy,age:0})
+   const duration=Math.max(4,Math.abs(o.x-x0)/v);
+   this.shots.push({owner:p,source:p.kind,x:x0,y:y0,v:p.d*v,vy,age:0,duration,trail:[]})
  }
  if(a==='rise'||a==='fan'){p.vy=-6;p.ground=false;p.jumps=1}
  if(this.sound)this.sound(({j1:'claw',j2:'turn',j3:'sweep',j4:'knee',j5:'finish',breach:'crush',wheel:'turn',heel:'finish',dive:'finish',rush:'finish',shot:'wave'})[a]||'swish')}
@@ -803,12 +801,28 @@ class Arena{
    return e.age<90
  });
  this.shots=this.shots.filter(s=>{
- s.x+=s.v;s.y+=s.vy;s.age++;
+ // 轨迹在出手时定下，反弹后重新计时。保留八帧真实轨迹供绘制。
+ if(s.trail){
+   s.trail.unshift([s.x,s.y]);if(s.trail.length>8)s.trail.pop();
+   const u=Math.min(1,(s.age+1)/s.duration),arc=Math.sin(Math.PI*u);
+   let offset=0,scale=1;
+   switch(s.source){
+    case 3:offset=[0,-8,0,8][s.age%4]*arc;break;
+    case 4:offset=19*Math.sin(u*2*Math.PI)*arc;break;
+    case 5:scale=s.age<5?.24:1.65;break;
+    case 6:offset=24*Math.min(1,s.age/4)-16*Math.abs(Math.sin(s.age*.34));break;
+    case 7:offset=-Math.min(86,s.duration*2.8)*arc;break;
+    case 8:offset=16*arc;scale=1.25-.5*Math.cos(2*Math.PI*u);break;
+    case 9:scale=.62+Math.min(1,s.age/24);break;
+   }
+   s.y+=offset-(s.offset||0);s.offset=offset;s.x+=s.v*scale;s.y+=s.vy*scale
+ }else{s.x+=s.v;s.y+=s.vy}
+ s.age++;
  const wall=other(s.owner);
  const shield=this.fields.find(e=>e.heroField==='frostwall'&&e.p===wall&&Math.abs(s.x-e.x)<37&&Math.abs(s.y-e.y+36)<48);
  if(shield){shield.life=0;shield.wait=999;this.fx('guard',s.x,s.y,wall.d,wall.kind,'碎冰');return false}
  if(wall.a==='scroll0'&&wall.f>4&&wall.f<=32&&Math.abs(s.x-wall.x)<=168&&Math.abs(s.y-wall.y+50)<60){
-   s.owner=wall;s.v*=-1;s.vy*=-1;s.back=false;s.age=0;
+   s.owner=wall;s.v*=-1;s.vy*=-1;s.back=false;s.age=0;s.offset=0;s.duration=Math.max(4,Math.abs(other(wall).x-s.x)/Math.abs(s.v));
    this.fx('parry',s.x,s.y,wall.d,wall.kind,'返风')
  }
  if(s.source===1){
@@ -819,7 +833,8 @@ class Arena{
      s.v=cap(dx,-10,10);s.vy=cap(dy,-5,5)
    }
  }
- return s.y>=0&&s.y<311&&s.x>=0&&s.x<=640&&!(this.contact(other(s.owner),[s.x-8,s.y-5,16,10])&&add(s.owner,'shot',Math.sign(s.v),s.source))
+ const radius=s.source===9?Math.min(23,6+s.age*.55):s.source===5?18:s.source===6?10:5;
+ return s.y>=-100&&s.y<311&&s.x>=0&&s.x<=640&&!(this.contact(other(s.owner),[s.x-8,s.y-radius,16,radius*2])&&add(s.owner,'shot',Math.sign(s.v),s.source))
  });
  if(this.events)this.events=this.events.filter(e=>{
    if(--e.wait>0)return true;
