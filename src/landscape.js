@@ -61,6 +61,33 @@ function panorama(m){
   }
   if(id===3)for(let j=0;j<11;j++)house(68+j*72,334,36+R()*30,2+(j*3)%5);
   // more motifs
+  if(id===4){
+   for(let i=0;i<32;i++){
+    c.save();c.translate(96+i*21,209+R()*74);c.rotate(R()-.5);const w=i%8?2:6,h=w*19;
+    poly(H,-w,0,-w,-h,w,-h,w,0);stroke60('#fff2c3',1,0,0,0,-h);rect(-w*3,-h,6*w,4,H);rect(-w*.54,-h-w*5,w,5*w,H);
+    stroke60('#be4337',2,0,-h-w*4,w*4,-h-w*5,w*7,-h-w*4);c.restore()
+   }
+   for(let j=0;j<7;j++)cliff(j*140,191+R()*55,118,320,H)
+  }
+  if(id===5){
+   for(let x of [110,262,495,705]){
+    const y=98+R()*64;cliff(x,y,106,301,H+'aa');
+    poly('#e1f5f6',x-55,y+88,x-30,y+31,x,y-3,x+51,y+72,x+18,y+49,x+13,y+79,x-6,y+42)
+   }
+   for(let j=0;j<76;j++){
+    let x=R()*840,y=216+R()*65,h=12+R()*51;
+    for(let a=0;a<4;a++){const b=y+a*h*.2;poly(H,x,b-h*.62,x-h*.25,b,x+h*.25,b);stroke60('#f1fffc',1,x-h*.25,b,x,b-5,x+h*.25,b)}
+   }
+  }
+  if(id===6){
+   poly(H,140,297,343,145,460,145,752,305);
+   for(let j=0;j<42;j++){
+    let x=343+R()*117,d=(x-400)*2;
+    stroke60(j%3?S:'#ffc66a',R()*4,x,145,x+d*.34,184,x+d*.43,213,x+d,304)
+   }
+   for(let i=0;i<64;i++){const x=R()*840;poly(H,x-30,0,x+R()*24,55+R()*80,x+27,0)}
+   for(let i=0;i<8;i++)cliff(i*125,214+R()*56,103,333,H)
+  }
   for(let j=0;j<84;j++)oval60(R()*840,252+R()*57,R()*152,R()*7,sky+'24')
  })
 }
