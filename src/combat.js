@@ -163,10 +163,10 @@ function actor(i,kind,x){
 }
 class Arena{
  constructor(mode=0,kinds=[0,1],flat=false){
- this.mode=mode;this.kinds=kinds;this.flat=flat;this.wins=[0,0];this.round=1;this.dummy=0;this.seed=19;this.reset();
+ this.width=640;this.mode=mode;this.kinds=kinds;this.flat=flat;this.wins=[0,0];this.round=1;this.dummy=0;this.seed=19;this.reset();
  }
  reset(){
- this.p=this.kinds.map((k,i)=>actor(i,k,i?416:224));this.finalCut=null;this.t=0;this.left=5400;this.slow=0;this.slowOwner=null;this.reversal=null;this.freeze=0;this.seed=19;this.fields=[];this.shots=[];this.effects=[];this.shake=0;this.end=null;this.intro=this.mode?55:0;this.ai={};this.plan=0;this.feed=[];this.aiHold=0;
+ this.p=this.kinds.map((k,i)=>actor(i,k,i?416:224));this.finalCut=null;this.t=0;this.left=5400;this.slow=0;this.slowOwner=null;this.reversal=null;this.freeze=0;this.seed=19;this.fields=[];this.shots=[];this.effects=[];this.shake=0;this.end=null;this.intro=this.mode?55:0;this.ai={};this.plan=0;this.feed=[];this.aiHold=0;if(this.stage)useStage(this,this.mapId,this.chaos);
  }
  next(){if(this.end.match){this.round=1;this.wins=[0,0]}else this.round++;this.reset()}
  rand(){this.seed=(this.seed*1664525+1013904223)>>>0;return this.seed/4294967296}
@@ -246,7 +246,7 @@ class Arena{
    if(!p.kind&&Math.abs(o.x-p.x)<148){
      this.fx('dash',p.x,p.y,p.d,0,'',10);
      const to=o.x+p.d*38;
-     if(to>=14&&to<=626)p.x=to
+     if(to>=14&&to<=(this.width-14))p.x=to
    }
    p.d=Math.sign(o.x-p.x)||p.d;
    this.fx('notice',p.x,p.y-63,p.d,p.kind,arts[p.kind][0][6],22)
@@ -260,7 +260,7 @@ class Arena{
    if(!p.beans||!p.stun||!p.chain||p.escapeCD||p.broken||p.down||!p.life)return true;
    const foe=this.p[1-p.i],side=foe.d||1;
    let x=foe.x-48*side;
-   if(x<14||x>626)x=foe.x+60*side;
+   if(x<14||x>(this.width-14))x=foe.x+60*side;
    if(p.kind===4&&b.s&&p.meter){p.meter--;bloodEcho(this,p,p.x,p.y,p.d,10,83)}
    this.fx('decoy',p.x,p.y,p.d,p.kind,'',26);
    Object.assign(p,{x,y:foe.y,d:Math.sign(foe.x-x),vx:0,vy:0,ground:foe.ground,jumps:foe.ground?0:1,
@@ -308,13 +308,13 @@ class Arena{
  if(p.states.root&&(k==='k'||k==='lDash'))return true;
  if(k==='k'){
  if(b.s&&p.ground){
- if(p.y<310){p.skip=pads.findIndex(q=>q[2]===p.y&&q[0]<=p.x&&p.x<=q[1]);p.ground=false;p.y+=2;p.vy=1}
+ if(p.y<310){p.skip=(this.tiles||pads).findIndex(q=>q[2]===p.y&&q[0]<=p.x&&p.x<=q[1]);if(this.tiles?.[p.skip]?.[3]==="rock")return true;p.coyote=0;p.ground=false;p.y+=2;p.vy=1}
  return true
  }
- let wall=!p.ground&&(p.x<=30||p.x>=610)?p.x<320?1:-1:0;
+ let wall=!p.ground&&(p.x<=30||p.x>=this.width-30)?p.x<this.width/2?1:-1:0;
  if(wall&&p.jumps<2){p.vx=wall*12;p.wall=wall;p.vy=-10;p.jumps=2;p.kickOff=9;
   this.fx('dash',p.x,p.y-12,wall,p.kind,'',14);this.fx('notice',p.x,p.y-52,wall,p.kind,'蹬墙',18)}
- else {if(p.jumps>=2)return false;p.vy=p.jumps?-8.52:-9.55;p.jumps++}
+ else {if(p.coyote)p.jumps=0;p.coyote=0;if(p.jumps>=2)return false;p.vy=p.jumps?-8.52:-9.55;if(p.ground&&this.stage){p.vx+=p.ride||0;p.vy+=p.rise||0}p.jumps++}
  if(inDash){if(!p.kickOff)p.vx=p.dd*3.8;p.dash=0;p.inv=0}
  p.ground=false;p.a='';p.cancel=0;p.hold=false;p.slip=0;this.fx('dust',p.x,p.y,p.d,p.kind,'',12);return true
  }
@@ -358,12 +358,12 @@ class Arena{
    if(n===11)p.iron=300;
    if(n>=12){
      const e={p,n,x:p.x,y:p.y,d:p.d,age:0,blades:3,delay:0};
-     if(n===14)e.x=cap(p.x+p.d*125,20,620);
+     if(n===14)e.x=cap(p.x+p.d*125,20,(this.width-20));
      if(n===15){
        applyState(p,"ambush",90);
        const d=Math.sign(o.x-p.x)||p.d;
        const behind=o.x+42*d;
-       p.x=cap(dist<=240?(behind<14||behind>626?o.x-d*42:behind):p.x+d*150,14,626);
+       p.x=cap(dist<=240?(behind<14||behind>(this.width-14)?o.x-d*42:behind):p.x+d*150,14,(this.width-14));
        p.d=Math.sign(o.x-p.x)||d;p.vx=0;e.end=p.x
      }
      this.fields.push(e)
@@ -510,9 +510,9 @@ class Arena{
  if(p.ice&&p.stun)return;
  if(p.pin&&p.stun){p.pin--;return}
  const old=p.y;
- p.x=cap(p.x+speed+p.vx,14,626);
+ p.x=cap(p.x+speed+p.vx,14,(this.width-14));
  // 只有被击飞并触墙才反弹。一次连段限一次，触发后给出追击时间。
- if(p.rebound&&!p.bounced&&p.stun&&!p.inv&&((p.x===14&&p.vx<0)||(p.x===626&&p.vx>0))){
+ if(p.rebound&&!p.bounced&&p.stun&&!p.inv&&((p.x===14&&p.vx<0)||(p.x===(this.width-14)&&p.vx>0))){
    const type=p.rebound-1,d=p.x===14?1:-1;
    o.pursue=22;p.pin=type===2?6:0;p.rebound=0;p.bounced=true;p.fall=false;p.ground=false;
    p.vx=d*[9,16,5,8][type];p.vy=[-4,-5,-6,-8][type];p.stun=[30,34,40,38][type];
@@ -520,9 +520,10 @@ class Arena{
  }else p.vx*=p.rebound ? .91 : .76;
  p.vy+=.56;p.y+=p.vy;p.ground=false;
  const land=y=>{p.y=y;p.ground=true;p.vy=0;p.jumps=0;p.airDash=false;p.wall=p.kickOff=0;p.skip=-1};
- if(!this.flat)pads.forEach(([l,r,h],i)=>{if(p.skip!==i&&p.x>=l&&p.x<=r&&old<=h&&p.y>=h)land(h)});
+ if(this.stage)touchDown(this,p,old,land);else if(!this.flat)pads.forEach(([l,r,h],i)=>{if(p.skip!==i&&p.x>=l&&p.x<=r&&old<=h&&p.y>=h)land(h)});
  if(p.y>=310)land(310);if(p.y<59){p.y=59;p.vy=0}
  if(p.y<150&&p.vy<0&&p.y<110)p.vy=Math.max(p.vy,-3);
+ if(this.stage){if(p.ground)p.coyote=0;else if(wasGround&&!p.jumps&&p.skip===-1)p.coyote=6;p.ride=p.rise=0}
  if(!p.ground&&p.jumps===0)p.jumps=1;
  if(!wasGround&&p.ground){p.landing=5;if(!p.fall)this.fx('dust',p.x,p.y,p.d,p.kind,'',9)}
  if(!wasGround&&p.ground&&p.a==='dive'){this.shake=5;this.fx('dust',p.x,p.y,p.d,p.kind,'',14)}
@@ -632,7 +633,7 @@ class Arena{
  if(p.kind===2&&a==='j4'){o.vy=-2.5;o.ground=false}
  if(p.kind===2&&a==='j5'){o.vy=-3;o.ground=false;o.vx=dir*4;o.fall=true}
  if(p.kind===3&&(a==='j3'||a==='j4')){o.vy=a==='j3'?-5:-2;o.ground=false}
- if(p.kind===3&&a==='j5'){const edge=(dir>0?626-o.x:o.x-14)<80;o.vy=edge?-2:9;o.vx=dir*(edge?14:4);o.fall=true}
+ if(p.kind===3&&a==='j5'){const edge=(dir>0?(this.width-14)-o.x:o.x-14)<80;o.vy=edge?-2:9;o.vx=dir*(edge?14:4);o.fall=true}
  if(p.kind===0&&a==='j5'&&!o.ground)o.vy=2.4;
  if(['lift','rise','fan'].includes(a)){o.lifts++;o.vy=-8.4;o.ground=false}
  if(airborne.includes(a)){
@@ -736,7 +737,7 @@ class Arena{
  // 时缓只降战斗逻辑速率，秘籍时长及冷却继续按 60 Hz 计。
  if(this.slow>0&&--this.slow%4!==0)return;
  if(this.freeze){this.freeze--;return}
- if(this.events)this.partyTick();
+ if(this.events)this.partyTick();if(this.stage)terrainTick(this);
  let [l,r]=this.p,other=p=>p===l?r:l;
  // 双方按同一帧开始的位置判断贴身，避免后更新的一方提前看到对手跳起。
  // 后退起手允许短暂容错，超过实际攻击范围则失效。
@@ -748,7 +749,7 @@ class Arena{
    const owner=other(target),k=owner.kind,d=owner.d;
    if(owner.a!=='grab'||!target.stun||target.inv){target.toss=0;continue}
    const t=(10-target.toss)/9;
-   target.x=cap(owner.x+d*(k===0||k===9?34-68*t:32-16*Math.sin(t*Math.PI)),14,626);
+   target.x=cap(owner.x+d*(k===0||k===9?34-68*t:32-16*Math.sin(t*Math.PI)),14,(this.width-14));
    target.y=owner.y-[48,22,62,40,55,28,72,50,31,84][k]*Math.sin(t*2.8);
    target.ground=false;target.vx=target.vy=0;
    if(!--target.toss){
@@ -761,7 +762,7 @@ class Arena{
  }
  if(!l.toss&&!r.toss&&Math.abs(l.x-r.x)<25&&Math.abs(l.y-r.y)<44&&!this.p.some(p=>p.dash||p.a==='pierce'||p.a==='scroll3'||p.a==='moon')){
  const d=Math.sign(r.x-l.x)||1,mid=(r.x+l.x)/2;
- l.x=cap(mid-d*12.5,14,626);r.x=cap(mid+d*12.5,14,626)
+ l.x=cap(mid-d*12.5,14,(this.width-14));r.x=cap(mid+d*12.5,14,(this.width-14))
  }
  let hits=[];
  const add=(p,a,d,source=p.kind,bolt)=>{
@@ -814,7 +815,7 @@ class Arena{
    if(e.n===12){
      e.x+=e.d*10;
      if(this.contact(o,[e.x-12,e.y-45,24,30])&&add(e.p,'drainPalm',e.d))return false;
-     return e.age<23&&e.x>0&&e.x<640
+     return e.age<23&&e.x>0&&e.x<this.width
    }
    if(e.n===13){
      e.x=e.p.x;e.y=e.p.y;
@@ -867,7 +868,7 @@ class Arena{
    this.fx('parry',s.x,s.y,wall.d,wall.kind,'返风')
  }
  if(s.source===1){
-   if(!s.back&&(s.x<=5||s.x>=635||s.age>=70)){s.x=cap(s.x,5,635);s.back=true;s.v*=-1}
+   if(!s.back&&(s.x<=5||s.x>=(this.width-5)||s.age>=70)){s.x=cap(s.x,5,(this.width-5));s.back=true;s.v*=-1}
    if(s.back){
      const dx=s.owner.x-s.x,dy=s.owner.y-30-s.y;
      if(Math.hypot(dx,dy)<16||s.age>152)return false;
@@ -876,7 +877,7 @@ class Arena{
  }
  const radius=s.lane===1?(s.empowered?45:32):s.lane===-1?14:s.source===9?Math.min(33,12+s.age*.85):[8,12,9,10,17,19,14,11,12][s.source];
  const w=s.source===9?radius:s.source===4?19:11;
- return s.y>=-100&&s.y<311&&s.x>=0&&s.x<=640&&!(this.contact(other(s.owner),[s.x-w,s.y-radius,w*2,radius*2])&&add(s.owner,'shot',Math.sign(s.v),s.source,s))
+ return s.y>=-100&&s.y<311&&s.x>=0&&s.x<=this.width&&!(this.contact(other(s.owner),[s.x-w,s.y-radius,w*2,radius*2])&&add(s.owner,'shot',Math.sign(s.v),s.source,s))
  });
  if(this.events)this.events=this.events.filter(e=>{
    if(--e.wait>0)return true;
@@ -890,7 +891,7 @@ class Arena{
    if(p.life&&o.life&&!p.stun&&!p.down){
      const start=p.x;
      // 靠墙时只挪出背袭所需的身位，防止穿出场地。
-     o.x=cap(o.x,face>0?52:14,face<0?588:626);
+     o.x=cap(o.x,face>0?52:14,face<0?this.width-52:(this.width-14));
      p.x=o.x-face*38;p.y=o.y;p.ground=o.ground;p.vy=0;p.d=face;
      p.strike=14;
      this.fields.push({n:15,p,x:start,y:p.y,d:face,age:0,end:p.x});
@@ -920,6 +921,7 @@ class Arena{
    }
    this.hit(...h)
  }
+ if(this.stage){for(const p of this.p)solid(this,p,p.origin);track(this)}
  if(this.rows)for(let p of this.p)if(!p.life&&p.bench.life)this.switchIn(p,true);
  if(this.mode){
  if(--this.left<=0||!l.life||!r.life){

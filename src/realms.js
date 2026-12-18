@@ -1,0 +1,66 @@
+'use strict';
+// [左端,右端,高度,运动方式,振幅,相位]。所有位置均为世界坐标，物理帧独立于绘制。
+const realms=[];
+function useStage(g,id,chaos=false){
+ g.stage=realms[id];g.mapId=id;g.chaos=chaos;g.width=g.stage.width;g.flat=false;
+ g.clock=0;g.broken={};g.cam={x:g.width/2,y:216,z:1};g.tiles=positions(g);
+ g.p.forEach((p,i)=>p.x=g.width/2+(i?96:-96));track(g)
+}
+function positions(g){
+ return g.stage.layout.map(([l,r,h,type='wood',a=0,b=0],i)=>{
+  const t=g.clock+b,s=Math.sin(t/58),x=type==='raft'||type==='swing'?s*a:0;
+  let y=type==='lift'?s*a:type==='swing'?a*.38*(1-Math.cos(s)):type==='ice'?4*Math.cos(t/36):0;
+  const cycle=t%300,ttl=type==='mist'?205-cycle:type==='sprout'?cycle-105:1;
+  return [l+x,r+x,h+y,type,!g.chaos||(!(g.broken[i]>g.clock)&&ttl>0),type==='mist'?ttl:type==='sprout'?300-cycle:999]
+ })
+}
+function track(g){
+ const [p,q]=g.p,m=g.cam,dx=Math.abs(p.x-q.x),dy=Math.abs(p.y-q.y),top=Math.min(p.y,q.y),foot=Math.max(p.y,q.y);
+ const z=Math.min(1.09,540/(dx+90),203/(dy+93))*(g.effects.some(e=>e.type==='ultimate'&&e.n>10)?.94:1);
+ m.z=Math.min(m.z+(z-m.z)*.12,570/(dx+40),219/(dy+76));
+ const a=300/m.z,b=111/m.z;
+ m.x=cap(m.x+((p.x+q.x)/2-m.x)*.14,Math.max(p.x,q.x)-a,Math.min(p.x,q.x)+a);
+ m.y=cap(m.y+((top+foot)/2-72-m.y)*.13,foot-b,top-70+b)
+}
+function solid(g,p,prev){
+ for(const [l,r,h,type] of g.tiles)if(type==='rock'&&p.y>h&&p.x>l-9&&p.x<r+9){
+  p.x=prev<=l?l-9:prev>=r?r+9:p.x<(l+r)/2?l-9:r+9;p.vx=0
+ }
+ p.x=cap(p.x,14,g.width-14)
+}
+function terrainTick(g){
+ const old=g.tiles;g.clock++;
+ if(g.chaos)for(const p of g.p){
+  const box=g.box(p);if(!box||moveOf(p.kind,p.a)[3]<55)continue;
+  old.forEach(([l,r,h,type,on],i)=>{
+   if(on&&type==='fragile'&&box[0]<r&&box[0]+box[2]>l&&box[1]<=h&&box[1]+box[3]>=h-6){
+    g.broken[i]=g.clock+210;g.fx('dust',(l+r)/2,h,p.d,p.kind,'',22)
+   }
+  })
+ }
+ g.previous=old;g.tiles=positions(g);
+ for(const p of g.p){
+  p.origin=p.x;p.coyote=Math.max(0,(p.coyote||0)-1);
+  if(!p.ground)continue;
+  const i=old.findIndex(([l,r,h,,on])=>on&&p.x>=l&&p.x<=r&&p.y===h);
+  if(i<0)continue;
+  const [l,,h,,on]=g.tiles[i];
+  if(!on){p.ground=false;p.coyote=6;continue}
+  p.ride=l-old[i][0];p.rise=h-p.y;p.x+=p.ride;p.y=h;solid(g,p,p.origin)
+ }
+}
+function touchDown(g,p,old,land){
+ solid(g,p,p.origin);let best=Infinity;
+ g.tiles.forEach(([l,r,h,,on],i)=>{
+  const before=g.previous[i];
+  if(!on||i===p.skip||p.y<h||old>Math.max(h,before[2])||p.vy<0)return;
+  const ratio=cap((before[2]-old)/Math.max(.001,p.y-old+before[2]-h),0,1);
+  const x=p.origin+(p.x-p.origin)*ratio;
+  if(p.x>=l&&p.x<=r||p.vy>10&&x>=l&&x<=r)best=Math.min(best,h)
+ });
+ if(best<Infinity)land(best)
+}
+function realm(name,width,note,layout,sky,hue,sun,hz){
+ realms.push({name,width,note,layout,sky,hue,sun,hz,id:realms.length})
+}
+realm('映山台',760,'演武台 · 左右升降，中台往返',[[85,210,222,'lift',38],[311,449,249,'raft',62],[552,690,223,'lift',38,182]],'#839891','#263d3f','#c44d32',196)

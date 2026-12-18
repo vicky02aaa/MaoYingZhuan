@@ -725,7 +725,7 @@ function render(g,debug,shake){
  const pan=display.depth?Math.round(cameraX):0;
  const ultimate=display.effects&&display.flash&&g.effects.some(e=>e.type==='ultimate'&&e.n>10);
  if(ultimate)c.filter='grayscale(100%) brightness(52%)';
- if(display.wash){inkStage(g,t,pan);c.filter="none"}else{
+ if(g.stage){backdrop(g);c.filter="none";c.save();c.translate(320,220);c.scale(g.cam.z,g.cam.z);c.translate(-g.cam.x,-g.cam.y);platforms(g)}else if(display.wash){inkStage(g,t,pan);c.filter="none"}else{
  c.drawImage(scene,-6+Math.round(pan*.18),0,652,360);
  c.drawImage(forest,-15+Math.round(pan*.45),0,670,360);
  c.drawImage(bridge,0,0);
@@ -776,7 +776,7 @@ function render(g,debug,shake){
  for(const p of g.p)if(finishers.includes(p.a))drawHeavens(p,g.p[1-p.i],t);
  const order=g.p[0].a&&!g.p[1].a?[g.p[1],g.p[0]]:g.p;
  for(let p of order){
- let y=310;if(!g.flat)for(let [l,r,h] of pads)if(p.x>=l&&p.x<=r&&p.y<=h)y=h;
+ let y=310;if(!g.flat)for(let [l,r,h] of (g.tiles||pads))if(p.x>=l&&p.x<=r&&p.y<=h)y=h;
  dot(p.x,y+1,18,'#070b179a',3);
  if(display.effects)for(let v of p.trail)if(v.t%2===0)cat({...p,...v},t,true,g.p[0].kind===g.p[1].kind&&p.i===1);
  if(p.phaseTime&&display.effects){
@@ -794,7 +794,7 @@ function render(g,debug,shake){
    }
    glow(38,0,35,'#ff8ab6bb');c.restore()
  }
- drawManualState(p,t);drawStatus(p,t);if(p.kind>=4)legendGauge(p,g.rows);
+ drawManualState(p,t);drawStatus(p,t);
  let x=p.x,Y=p.y-67;
  if(!p.a&&!p.stun&&!p.down&&p.life&&p.y>130){let k=p.i?'#88ffff':'#ff845c';poly(k,x-4,Y,x+4,Y,x,Y+4);glyph(p.i?g.mode===1?'CPU':!g.mode&&g.dummy!==2?'木人':'2P':'1P',x,Y-2,k,8)}
  if(p.broken&&!p.a){for(let j=0;j<3;j++){
@@ -938,11 +938,13 @@ function render(g,debug,shake){
  let a=j*2.4,h=(14+f*(j%3?29:87)),u=Math.cos(a),v=Math.sin(a);
  line(x+u*h*f,y+v*h*f,x+u*h,y+v*h,j%2?'#fffbd9':tint,j%3?1:2)
  }
- glyph(e.txt,cap(x+e.d*12,32,608),y-18-f*28,tint,e.finishing?16:12)
+ glyph(e.txt,cap(x+e.d*12,32,g.width-32),y-18-f*28,tint,e.finishing?16:12)
  }
  }
  c.restore()
  }
+ if(g.stage){foreground(g);c.restore()}
+ for(const p of g.p)if(p.kind>=4)legendGauge(p,g.rows);
  for(const p of g.p)if(finishers.includes(p.a))skyBanner(p);
  c.restore()
 }

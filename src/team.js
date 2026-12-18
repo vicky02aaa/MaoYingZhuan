@@ -35,7 +35,7 @@ class Squad extends Arena{
  }
  note(p,txt){this.fx('notice',p.x,p.y-57,p.d,p.kind,txt,36)}
  schedule(p,kind,x,y,wait,radius,dir,echo=false){
-  this.events.push({p,kind,x:cap(x,14,626),y,wait,radius,dir,echo})
+  this.events.push({p,kind,x:cap(x,14,this.width-14),y,wait,radius,dir,echo})
  }
  switchIn(p,dead=false){
   if(this.reversal)this.reversal=null;
@@ -95,7 +95,7 @@ class Squad extends Arena{
   if(p.tagging&&p.stun)p.tagging=0;
   if(p.tagging&&!--p.tagging)this.switchIn(p);
   if(p.tagging)k={};
-  if(p.a==='zip'&&p.f<5)p.x=cap(p.x+cap(p.target-p.x-26*p.d,-40,40),14,626);
+  if(p.a==='zip'&&p.f<5)p.x=cap(p.x+cap(p.target-p.x-26*p.d,-40,40),14,this.width-14);
   if(p.a==='pierce'&&(o.x-p.x)*p.before<0&&!p.crossed){p.crossed=true;p.bonus=1}
   if(p.ground){p.turned=false;p.canTurn=false;p.extra=false}
   if(p.kind===3&&p.extra&&p.airDash&&!p.dash&&!p.ground){p.airDash=false;p.extra=false}
@@ -230,18 +230,18 @@ function heroMotion(g,p,o,speed){
    if(k===4&&p.boost&&a==='second')bloodEcho(g,p,p.x-p.d*62,p.y,p.d,16,98);
    if(k===4&&a===openers[k]){
      plant('phantom',p.x+p.d*46,76,12,21);p.veil=5;
-     if(Math.abs(o.x-p.x)<(p.boost?190:132)){p.x=cap(o.x+p.d*34,14,626);p.d=Math.sign(o.x-p.x)||-p.d}
+     if(Math.abs(o.x-p.x)<(p.boost?190:132)){p.x=cap(o.x+p.d*34,14,g.width-14);p.d=Math.sign(o.x-p.x)||-p.d}
    }
    if(k===7&&a==='second')plant('frostwall',p.x+p.d*83,41,14,95);
    if(k===8&&a===openers[k])plant('snare',p.x+p.d*91,76,17,144);
-   if(k===8&&a==='down8'){p.x=cap(p.x-p.d*94,14,626);plant('snare',p.x+p.d*94,56,4,85)}
+   if(k===8&&a==='down8'){p.x=cap(p.x-p.d*94,14,g.width-14);plant('snare',p.x+p.d*94,56,4,85)}
    if(k===5&&[openers[k],'second','extra','down5'].includes(a)&&(a!=='down5'||p.returnCut)){
      p.iai=a===openers[5]&&p.charge>=18&&p.charge<=26;
      if(p.iai){p.meter=Math.min(3,p.meter+1);g.note(p,'一闪 · 正时')}
 
      const stage=a==='second'||a==='down5'?1:a==='extra'?2:0;
      const from=p.x,dir=Math.sign(o.x-from)||p.d,gap=Math.abs(o.x-from);
-     const max=(p.returnCut?300:[218+p.charge+16*p.meter,248,291][stage])+(p.boost?48:0),end=cap(from+dir*Math.min(max,gap+[72,91,106][stage]),14,626);
+     const max=(p.returnCut?300:[218+p.charge+16*p.meter,248,291][stage])+(p.boost?48:0),end=cap(from+dir*Math.min(max,gap+[72,91,106][stage]),14,g.width-14);
      p.cut={from,end,dir,stage};p.d=dir;p.vx=0;
      // 出刀瞬间沿整条路径判定一次，在终点收刀，下一段重新朝向对手。
      for(let j=1;j<=4;j++)p.trail.push({x:from+(end-from)*j/5,y:p.y,t:11-j,d:dir,a,f:p.f});
@@ -252,7 +252,7 @@ function heroMotion(g,p,o,speed){
      }
    }
    if(k===4&&a==='second')plant('phantom',p.x+p.d*68,86,9,16);
-   if(k===9&&a==='second'&&Math.abs(p.x-o.x)<98){p.x=cap(o.x+p.d*33,14,626);p.d=Math.sign(o.x-p.x)||-p.d}
+   if(k===9&&a==='second'&&Math.abs(p.x-o.x)<98){p.x=cap(o.x+p.d*33,14,g.width-14);p.d=Math.sign(o.x-p.x)||-p.d}
  }
  if(k===5&&p.cut){
    if(f===5)p.d=Math.sign(o.x-p.x)||p.d;
@@ -378,7 +378,7 @@ function branchImpact(p,o,a,d,k,bolt){
 // 绯月姬。印记挂在目标身上，分身仅作一次独立判定，不能触发新的分身。
 const moonDirect=a=>/^(j[1-5]|air[23]?|dive|lift|low|shot|art4|up4|down4|second|extra|grab|rush|wheel|heel|sky4)$/.test(a);
 function bloodEcho(g,p,x,y,d,wait,range){
- g.fields.push({p,kind:4,heroField:'phantom',x:cap(x,14,626),y,d,wait,r:range,life:wait+4,age:0})
+ g.fields.push({p,kind:4,heroField:'phantom',x:cap(x,14,g.width-14),y,d,wait,r:range,life:wait+4,age:0})
 }
 function moonHit(g,p,o,a,amount,bolt){
  const blood=bolt?bolt.blood:p.boost;
@@ -409,7 +409,7 @@ function moonStep(g,p,o,b){
  const d=Math.sign(o.x-p.x)||p.d;
  p.meter--;p.qi-=20;p.gasTick=0;p.dc=stride.length;p.evaded=true;if(!p.qi)p.empty=180;
  bloodEcho(g,p,p.x,p.y,d,8,66);
- p.x=cap(o.x-d*36,14,626);p.vx=0;p.d=d;
+ p.x=cap(o.x-d*36,14,g.width-14);p.vx=0;p.d=d;
  g.start(p,'rush');g.note(p,'踏樱');return true
 }
 

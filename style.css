@@ -201,3 +201,10 @@ body:not(.night) #stats{background:linear-gradient(90deg,#182826ea,#182826d9 70%
 .hp{position:relative}.hp:after{content:"";position:absolute;inset:-12% auto -12% 25%;width:.25cqw;background:#ef4937;box-shadow:0 0 0 1px #321318}
 .ability.execute{border-color:#ff6e54;background:#822717;box-shadow:0 0 .8cqw #ed4439}
 .ability.execute:before{content:"斩";position:absolute;right:-.2em;top:-.5em;color:#fff5bc;background:#bf3326;border-radius:50%;padding:.08em .35em}
+#card:has(.atlas){width:89cqw;padding:1cqw 2cqw}
+.atlas{display:grid;grid-template-columns:repeat(5,1fr);gap:.6cqw}
+.atlas button{background:#0e1b25;border:1px solid #52626a;padding:.35cqw;color:#f8ddad;font-size:1.16cqw}
+#card .atlas img{width:100%;height:7.6cqw;object-fit:cover;display:block;margin:0 0 .3cqw}
+.atlas small{display:block;font-size:.9cqw;color:#d9e2df;margin-top:.2cqw}
+.atlas button:hover,.atlas .selected{outline:2px solid #ffc780}
+#options button{white-space:nowrap}

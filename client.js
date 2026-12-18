@@ -258,11 +258,18 @@ function guide(){
  $('guide').innerHTML='<span>'+kb(0)+kb(1)+' 移动</span>'+[4,5,6,3,7,14,9].map(i=>'<span>'+kb(i)+' '+labels[i]+'</span>').join('');
  if(G.rows)$('guide').innerHTML=[4,5,6,10,11,12,13].map(i=>'<span>'+kb(i)+' '+labels[i]+'</span>').join('');
  $('options').innerHTML=trial?button('试炼详情','trial')+button('暂停','trialPause'):G.mode?button('选择角色','select')+button('重新对决','reset'):button('贴身','near')+button('破防练习','shield')+button('拉远','far')+button('复位 T','reset')+button('连招表','routes')+button('训练设置','training')
+ if(!trial)$('options').insertAdjacentHTML('afterbegin',button('地图 · '+(G.stage?.name||(G.flat?'平地':'竹台')),'atlas'))
 }
 function clearReplay(){tape=[];record=loop=false;cursor=0;events=[]}
+let locationId=-2,brawl=false,returnMap=null;
+function atlas(back=null){
+ returnMap=back;
+ dialog('atlas','江湖万境 · 择地交锋',row(...['标准竞技','江湖乱斗'].map((n,i)=>button(n,'rule'+i,brawl===!!i?'selected':'')),button('随机战场','place-3'),button('经典竹台','place-2'),button('纯平地','place-1'),button('返回','mapBack'))+
+ '<p>↓ + 跳跃穿台，贴墙跳跃借力。竞技保留运动平台，乱斗开启机关与地形损毁。'+(back?'选定后返回选人。':'选定后重新开始。')+'</p><div class="atlas">'+realms.map((m,i)=>button('<img src="'+thumb(i)+'">'+m.name+'<small>'+m.note+'</small>','place'+i,locationId===i?'selected':'')).join('')+'</div>')
+}
 function newGame(mode){
  trial=null;clearReplay();
- G=squads?new Squad(mode,squads,!mode&&flat):new Duel(mode,kinds.slice(),!mode&&flat);G.sound=sound;debug=false;heads();closePanel()
+ G=squads?new Squad(mode,squads,flat):new Duel(mode,kinds.slice(),flat);if(locationId>=0)useStage(G,locationId,brawl);G.sound=sound;debug=false;heads();closePanel()
 }
 function reset(){
  if(trial){showTrial();return}
@@ -274,9 +281,9 @@ function select(mode){
  let picks=G.kinds.slice(),draft=equipped.map(r=>r.slice());
  function draw(){
  dialog('select',modeNames[mode]+' · 选择猫侠',[0,1].map(i=>row(...names.map((_,k)=>button('<img alt="" src="'+avatars[i][k]+'">'+names[k],'pick'+i+k,picks[i]===k?'selected':'')))).join('')+
- '<p>'+picks.map((k,i)=>(i+1)+'P　'+styles[k].title+(roster[k]?'　'+roster[k].tip:'')+'　·　'+(draft[i][k]>=8?'秘籍 ':'门派技 ')+scrolls[draft[i][k]][0]).join('<br>')+'<br>'+(mode===2?'2P 移动与方向　'+bind[1].slice(0,4).map(keyName).join(' / ')+'<br>普攻、跳跃、冲刺、远招、三段技、奥义　'+bind[1].slice(4,10).map(keyName).join(' / '):mode?'三局两胜，每局 90 秒。':'可切换站立、格挡和双人陪练。')+'</p>'+row(button('返回','close'),button('配置门派技与秘籍','books'),button('开始'+(mode?'对决':'训练'),'go','primary')));
+ '<p>'+picks.map((k,i)=>(i+1)+'P　'+styles[k].title+(roster[k]?'　'+roster[k].tip:'')+'　·　'+(draft[i][k]>=8?'秘籍 ':'门派技 ')+scrolls[draft[i][k]][0]).join('<br>')+'<br>'+(mode===2?'2P 移动与方向　'+bind[1].slice(0,4).map(keyName).join(' / ')+'<br>普攻、跳跃、冲刺、远招、三段技、奥义　'+bind[1].slice(4,10).map(keyName).join(' / '):mode?'三局两胜，每局 90 秒。':'可切换站立、格挡和双人陪练。')+'</p>'+row(button('返回','close'),button('配置门派技与秘籍','books'),button('选择地图','mapSelect'),button('开始'+(mode?'对决':'训练'),'go','primary')));
  }
- actions.books=()=>chooseScroll(draft,draw,0,picks[0]);actions.pick=s=>{picks[+s[4]]=+s[5];draw()};actions.go=()=>{equip(draft);squads=null;kinds=picks;newGame(mode)};draw()
+ actions.mapSelect=()=>atlas(draw);actions.books=()=>chooseScroll(draft,draw,0,picks[0]);actions.pick=s=>{picks[+s[4]]=+s[5];draw()};actions.go=()=>{equip(draft);squads=null;kinds=picks;newGame(mode)};draw()
 }
 function chooseTrial(){
  let hero=G.p[0].kind,scroll=equipped[0][hero];
@@ -363,14 +370,14 @@ function routes(){
 function training(){
  dialog('train','训练设置','<p>陪练行为</p>'+row(...['原地站立','正面格挡','2P 接管'].map((s,i)=>button(s,'dummy'+i,G.dummy===i?'selected':'')))+
  row(button('墙边练习','corner'),button('替身与格挡练习','defend'),button(record?'结束录制':'录制 2P','record'),tape.length?button(loop?'停止回放':'循环回放','loop'):'')+
- row(button(flat?'地形 · 平地':'地形 · 竹台','flat'),button('判定框 '+(debug?'开':'关'),'debug'),button('补满气血','fill'))+
+ row(button(flat?'地形 · 平地':'地形 · '+(G.stage?.name||'竹台'),'flat'),button('判定框 '+(debug?'开':'关'),'debug'),button('补满气血','fill'))+
  '<p>用 2P 键位录制，最多 8 秒，回放时由 1P 对练。<br>B 显示判定与帧数　·　F 补满气血　·　T 复位<br>暂停后按句号键逐帧前进，Esc 继续。</p>'+
  row(button('更换角色','select'),button('招式与按键','bind'),button('继续训练','close','primary')))
 }
 function pauseMenu(){
  if(trial){showTrial();return}
  if(G.end)return showEnd();
- dialog('pause','已暂停','<p>'+modeNames[G.mode]+'　·　竹渡'+(!G.mode?'　·　按 . 逐帧检查':'')+'</p>'+
+ dialog('pause','已暂停','<p>'+modeNames[G.mode]+'　·　'+(G.stage?.name||(G.flat?'平地':'竹渡'))+(!G.mode?'　·　按 . 逐帧检查':'')+'</p>'+
  row(button('继续','close','primary'),button('重新开始','reset'),button('选择角色','select'))+
  row(!G.mode?button('训练设置','training'):'',button('按键设置','bind'),button('画面与声音','viewSettings')))
 }
@@ -420,11 +427,18 @@ const actions={
  trialLeave:()=>{squads=null;newGame(0)},
  party,viewSettings,settingsBack:pauseMenu,calm:()=>{shake=false;display.depth=display.effects=display.flash=false;keepView();viewSettings()},reset,training,routes,far:()=>drill('far'),defend:()=>drill('defend'),corner:()=>drill('corner'),near:()=>drill('near'),shield:()=>drill('shield'),
  record:()=>{if(record){record=false;training();return}reset();tape=[];record=true;loop=false;G.dummy=2;heads()},
- loop:()=>{reset();loop=!loop;G.dummy=loop?2:0;heads()},select:()=>trial?showTrial():G.rows?party():select(G.mode),close:()=>trial&&trial.phase!=='fight'?showTrial():G.end?showEnd():closePanel(),debug:()=>{debug=!debug;training()},flat:()=>{flat=!flat;G.flat=flat;reset();training()},fill:()=>{fill();closePanel()},bind:bindings,defaults:()=>{bind=def.map(a=>a.slice());guide();bindings('已恢复默认键位');save()},shake:()=>{shake=!shake;pauseMenu()},next:()=>{G.next();closePanel()},home:()=>newGame(0)};
+ loop:()=>{reset();loop=!loop;G.dummy=loop?2:0;heads()},select:()=>trial?showTrial():G.rows?party():select(G.mode),close:()=>trial&&trial.phase!=='fight'?showTrial():G.end?showEnd():closePanel(),debug:()=>{debug=!debug;training()},flat:()=>{flat=!flat;locationId=flat?-1:-2;newGame(0);training()},fill:()=>{fill();closePanel()},bind:bindings,defaults:()=>{bind=def.map(a=>a.slice());guide();bindings('已恢复默认键位');save()},shake:()=>{shake=!shake;pauseMenu()},next:()=>{G.next();closePanel()},home:()=>newGame(0)};
 document.addEventListener('click',e=>{
  let b=e.target.closest('button');if(!b)return;unlock();b.blur();
  if(b.dataset.mode!=null){let m=+b.dataset.mode;if(!m&&(G.mode||G.rows)){squads=null;newGame(0)}else select(m);return}
  let s=b.dataset.action;
+ if(s==='atlas')return atlas();
+ if(s==='mapBack')return returnMap?returnMap():closePanel();
+ if(s?.startsWith('rule')){brawl=s==='rule1';return atlas(returnMap)}
+ if(s?.startsWith('place')){
+  locationId=+s.slice(5);if(locationId===-3)locationId=Math.floor(Math.random()*realms.length);
+  flat=locationId===-1;return returnMap?returnMap():newGame(G.mode)
+ }
  if(/^hd[1-4]$/.test(s)){display.quality=+s[2];keepView();draw();viewSettings();return}
  if(s?.startsWith('view')&&s!=='viewSettings'){
    const key=s.slice(4);if(key==='shake')shake=!shake;else display[key]=!display[key];keepView();viewSettings();return
