@@ -71,7 +71,7 @@ with sync_playwright() as pw:
     assert run("trial.phase==='done'&&!trial.won")
     click('trialAgain')
     click('trialBegin')
-    assert run('trial.depth===0&&trial.life===1000&&!trial.arts.length')
+    assert run('trial.depth===0&&trial.life===1500&&!trial.arts.length')
     click('trialConfirmLeave')
     click('trialLeave')
     assert run("trial===null")

@@ -124,7 +124,7 @@ class Squad extends Arena{
  hit(p,o,a,d,def,source=p.kind,bolt){
   if(a==='shot'&&o.wallTime){o.wallTime=0;this.note(o,'雪幕');return}
   if(a==='shot'&&source===2&&o.lastEmber&&this.t-o.lastEmber<12){
-   if(o.emberHit&&!def&&o.life){let extra=Math.min(o.emberCount++===0?7:8,o.life);o.life-=extra;o.damage+=extra;p.sum+=extra;this.fx('hit',o.x,o.y-23,d,2,'−'+extra,13)}
+   if(o.emberHit&&!def&&o.life){let extra=Math.min(paceDamage(this,o.emberCount++===0?7:8),o.life);o.life-=extra;o.damage+=extra;p.sum+=extra;this.fx('hit',o.x,o.y-23,d,2,'−'+extra,13)}
    return
   }
   if(a==='shot'&&source===2){o.lastEmber=this.t;o.emberCount=0;o.emberHit=!def}
@@ -150,7 +150,7 @@ class Squad extends Arena{
   if(p.kind===3&&!p.ground&&!p.turned&&source===p.kind)p.canTurn=true;
   if(a==='j2'&&p.kind===0&&p.awake)this.schedule(p,0,p.x,p.y,14,90,d,true);
   if(a==='snow'&&p.snow){p.snow--;this.schedule(p,1,p.x,p.y,10,107,d,true);if(p.bond==='13'&&o.mark)o.mark+=120}
-  if(a==='palm'&&p.bonus){o.life=Math.max(0,o.life-35);p.bonus=0;o.damage+=35;p.sum+=35}
+  if(a==='palm'&&p.bonus){const bonus=paceDamage(this,35);o.life=Math.max(0,o.life-bonus);p.bonus=0;o.damage+=bonus;p.sum+=bonus}
   if((a==='steam'||a==='cloud')&&!o.inv){o.vy=-8;o.ground=false;if(++o.lifts>=3){o.inv=60;o.vy=4;o.fall=true;o.stun=50}}
   if(a==='quake'&&p.bond==='23'&&o.mark)o.vx=-d*6;
   if(a==='aidHit')o.vx=d*5;
@@ -223,7 +223,7 @@ function heroMotion(g,p,o,speed){
  const k=p.kind,a=p.a;
  if(!a)return speed*roster[k].pace;
  const f=p.f-combatMove(k,a,p.boost)[0];
- const plant=(heroField,x,r,wait,life)=>g.fields.push({heroField,x:cap(x,15,625),y:p.y,wait,r,life,p,d:p.d,kind:k,age:0});
+ const plant=(heroField,x,r,wait,life)=>g.fields.push({heroField,x:cap(x,15,g.width-15),y:p.y,wait,r,life,p,d:p.d,kind:k,age:0});
  if(a==='down'+k&&f>=0)p.channel=0;
  if(f===1){
    if(g.sound&&(/^(j[1-5]|art|up|down|sky|extra|second|grab|shot)/.test(a)))g.sound('hero'+k);

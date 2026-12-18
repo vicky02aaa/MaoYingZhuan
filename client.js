@@ -87,6 +87,13 @@ function tone(f,e,d,v,type='triangle'){
  a.connect(b);b.connect(ctx.destination);a.start(t);a.stop(t+d+.01)
 }
 function sound(t){
+ if(t.startsWith('env')){
+  const i=+t.slice(3),hz=realms[i].hz;
+  tone(hz,hz*(i===7?.36:1.01),1.25,.035,[6,7].includes(i)?'sawtooth':'sine');
+  if([2,3,8,9].includes(i))tone(hz*2.01,hz*2,1.9,.018);
+  if([1,5,10].includes(i))for(let j=0;j<4;j++)tone(hz*(2+j),hz*.8,.11+j*.12,.009);
+  return
+ }
  if(t.startsWith('hero')){
    const i=Number(t.slice(4))-4,h=roster[i+4];
    tone(h.pitch,h.pitch*.26,.15,.065,['triangle','sine','sawtooth','sine','triangle','square'][i]);
@@ -261,15 +268,16 @@ function guide(){
  if(!trial)$('options').insertAdjacentHTML('afterbegin',button('地图 · '+(G.stage?.name||(G.flat?'平地':'竹台')),'atlas'))
 }
 function clearReplay(){tape=[];record=loop=false;cursor=0;events=[]}
-let locationId=-2,brawl=false,returnMap=null;
-function atlas(back=null){
+let locationId=null,brawl=false,returnMap=null,previewChaos=false;
+function atlas(back=null,choice=brawl){
+ previewChaos=choice;
  returnMap=back;
- dialog('atlas','江湖万境 · 择地交锋',row(...['标准竞技','江湖乱斗'].map((n,i)=>button(n,'rule'+i,brawl===!!i?'selected':'')),button('随机战场','place-3'),button('经典竹台','place-2'),button('纯平地','place-1'),button('返回','mapBack'))+
- '<p>↓ + 跳跃穿台，贴墙跳跃借力。竞技保留运动平台，乱斗开启机关与地形损毁。'+(back?'选定后返回选人。':'选定后重新开始。')+'</p><div class="atlas">'+realms.map((m,i)=>button('<img src="'+thumb(i)+'">'+m.name+'<small>'+m.note+'</small>','place'+i,locationId===i?'selected':'')).join('')+'</div>')
+ dialog('atlas','江湖万境 · 择地交锋',row(...['标准竞技','江湖乱斗'].map((n,i)=>button(n,'rule'+i,choice===!!i?'selected':'')),button('随机十境','place-3'),button('映山台 · 演武','place0'),button('经典竹台','place-2'),button('纯平地','place-1'),button('返回','mapBack'))+
+ '<p>↓ + 跳跃穿台，贴墙跳跃借力。万境对战非奥义随时间增强（20%→30%→52%），训练固定28%，乱斗另开机关与地形损毁。'+(back?'选定后返回选人。':'选定后重新开始。')+'</p><div class="atlas">'+realms.slice(1).map(m=>button('<img src="'+thumb(m.id)+'">'+m.name+'<small>'+m.note+'</small>','place'+m.id,(locationId??G.mapId)===m.id?'selected':'')).join('')+'</div>')
 }
 function newGame(mode){
  trial=null;clearReplay();
- G=squads?new Squad(mode,squads,flat):new Duel(mode,kinds.slice(),flat);if(locationId>=0)useStage(G,locationId,brawl);G.sound=sound;debug=false;heads();closePanel()
+ G=squads?new Squad(mode,squads,flat):new Duel(mode,kinds.slice(),flat);const map=locationId??(mode?1:-2);if(map>=0)useStage(G,map,brawl);G.sound=sound;debug=false;heads();closePanel()
 }
 function reset(){
  if(trial){showTrial();return}
@@ -319,7 +327,7 @@ function showTrial(){
        if(!fight)return;
        clearReplay();squads=null;debug=false;G=fight;G.sound=sound;heads();closePanel();
      };
-     return button('<b>'+node.name+'</b><small>'+names[node.kind]+' · '+(node.flat?'平地':'竹台')+
+     return button('<b>'+node.name+'</b><small>'+names[node.kind]+' · '+realms[node.mapId].name+
        '<br>敌方气血 '+node.life+'</small>','trialNode'+index,'trialChoice');
    });
    dialog('trialMap',trial.depth===trial.route.length-1?'钟楼前 · 最后一战':'江湖试炼 · 选择路线',info+
@@ -416,9 +424,9 @@ function drill(kind){
  // 离开破防练习时还原陪练方式，保留玩家手动选择的格挡和录制配置。
  reset();G.drill=kind;if(kind==='defend'){G.practice=0;G.dummy=0;loop=false}
  if(kind==='shield'){G.lastDummy=G.dummy;G.lastLoop=loop;G.dummy=1;loop=false}
- if(kind==='corner'){G.p[0].x=548;G.p[1].x=586;G.dummy=0;loop=false}
- else if(kind==='far'){G.p[0].x=G.p[0].kind===2?240:14;G.p[1].x=G.p[0].kind===2?400:626}
- else {G.p[0].x=300;G.p[1].x=338}
+ if(kind==='corner'){G.p[0].x=G.width-92;G.p[1].x=G.width-54;G.dummy=0;loop=false}
+ else if(kind==='far'){G.p[0].x=G.p[0].kind===2?240:14;G.p[1].x=G.p[0].kind===2?400:G.width-14}
+ else {G.p[0].x=G.width/2-20;G.p[1].x=G.width/2+18}
  heads()
 }
 const actions={
@@ -434,9 +442,9 @@ document.addEventListener('click',e=>{
  let s=b.dataset.action;
  if(s==='atlas')return atlas();
  if(s==='mapBack')return returnMap?returnMap():closePanel();
- if(s?.startsWith('rule')){brawl=s==='rule1';return atlas(returnMap)}
+ if(s?.startsWith('rule')){return atlas(returnMap,s==='rule1')}
  if(s?.startsWith('place')){
-  locationId=+s.slice(5);if(locationId===-3)locationId=Math.floor(Math.random()*realms.length);
+  brawl=previewChaos;locationId=+s.slice(5);if(locationId===-3)locationId=1+Math.floor(Math.random()*(realms.length-1));
   flat=locationId===-1;return returnMap?returnMap():newGame(G.mode)
  }
  if(/^hd[1-4]$/.test(s)){display.quality=+s[2];keepView();draw();viewSettings();return}
@@ -538,11 +546,11 @@ function draw(){
  }
  write('time',G.mode?String(Math.ceil(G.left/60)):'∞');write('round',trial?'试炼 '+(trial.depth+1)+' / '+trial.route.length:G.mode?'第 '+G.round+' 回合':'自由训练');
  let a=G.p[0],b=G.p[1],s=G.mode?(G.mode===1?'人机对决　·　三局两胜':'2P　'+bind[1].slice(0,4).map(keyName).join(' ')+'　'+bind[1].slice(4,10).map((c,i)=>keyName(c)+' '+labels[i+4]).join('　')):'陪练 · '+['站立','格挡','双人'][G.dummy]+'　│　'+(debug?[a,b].map(p=>label(p.i)+' '+(p.a?moveOf(p.kind,p.a)[6]+' '+p.f+'F':p.dash?'冲刺 '+(stride.length-p.dash)+'F':'硬直 '+p.stun+'F')+' 防 '+p.guard).join('　'):G.feed.length&&G.t-G.feed.at(-1).t<155?'输入　'+G.feed.map(k=>k.dir+keyName(bind[0][ids.indexOf(k.key)])).join('  '):G.drill==='shield'?'贴身按 '+keyName(bind[0][0])+' 或 '+keyName(bind[0][1])+' ＋ '+keyName(bind[0][4])+'　·　破防后松开方向，按住普攻追击':G.drill==='far'?'按 '+keyName(bind[0][7])+'　'+styles[a.kind].tip+'':'按住 '+keyName(bind[0][4])+' 五连　·　远招 15 气　·　冲刺 20 气　·　替身 1 豆　·　奥义 4 豆　·　贴墙再跳');
- if(trial)s=trialOverview();
+ if(G.stage&&!trial&&!debug)s='非奥义 ×'+Math.round(paceRate(G)*100)+'% · '+s;if(trial)s=trialOverview();
  if(G.rows&&!debug)s=G.mode===2?'2P　'+teamKeys.map((_,i)=>keyName(bind[1][10+i])+' '+labels[10+i]).join('　'):bonds[a.bond][0]+' · '+bonds[a.bond][1]+(!G.mode?'　│　F 补满两人气血　·　点击头像调整阵容':'　│　三局两胜');
  if(!G.mode&&!debug&&a.retry)s+='　│　等候出招';
  if(!G.mode&&!debug&&a.a)s+='　│　'+((a.a==='sky4'||a.a==='sky5')?ultLabel(a):a.a==='shot'&&a.lane?branches[a.kind][a.lane>0?2:3]:moveOf(a.kind,a.a)[6]);
- if(!G.mode&&G.drill==='far')s+='　│　间距 '+Math.round(Math.abs(a.x-b.x))+' / 612';
+ if(!G.mode&&G.drill==='far')s+='　│　间距 '+Math.round(Math.abs(a.x-b.x))+' / '+(G.width-28);
  if(!G.mode&&b.broken)s+='　│　破防 '+b.broken+'F';
  if(!G.mode&&G.drill==='defend')s='每轮自动复位　·　挨打按 '+keyName(bind[0][15])+' 替身　·　来招前按 '+keyName(bind[0][3])+' 普通格挡';
  if(G.drill==='corner')s='墙边　·　'+arts[a.kind][4]+'　│　'+keyName(bind[0][8])+' 可空挥续按　·　'+keyName(bind[0][3])+' ＋ '+keyName(bind[0][7])+' 抓投';

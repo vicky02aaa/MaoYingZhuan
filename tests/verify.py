@@ -21,6 +21,7 @@ with sync_playwright() as pw:
  def ok(k,v):
   assert v,k
   checks[k]={'pass':True};print(k)
+ click('[data-action="atlas"]');click('[data-action="place-2"]')
  go(12)
  p.screenshot(path='test-cover.png',clip=p.locator('#stage').bounding_box())
  for w,h in [(390,844),(844,390),(1280,720),(1440,940),(1280,840)]:
@@ -87,7 +88,7 @@ with sync_playwright() as pw:
  act('routes')
  ok('routes fit',ev("panel==='routes'&&$('card').scrollHeight===$('card').clientHeight"))
  act('far')
- ok('version badge',ev("document.querySelector('.brand span').innerText==='八门 v0.6.2.5'"))
+ ok('version badge',ev("document.querySelector('.brand span').innerText==='八门 v0.6.2.6'"))
  ok('spacing in far drill',ev("G.p[0].x===14&&G.p[1].x===626"))
  key('u',1);go(44)
  ok('wave crosses center',ev("G.shots.length===1&&G.shots[0].x>320"))
@@ -144,7 +145,7 @@ with sync_playwright() as pw:
   ok('preview storage readback',ev("async()=>JSON.stringify(await prefs.getJson('maoBindings2'))===JSON.stringify(bind)"))
   act('close')
  else:
-  p.reload()
+  p.reload();act('atlas');act('place-2')
   ok('save and reload',ev("bind[0][4]==='Mouse0'&&bind[0][3]==='Mouse2'&&bind[1][4]==='Mouse4'"))
  act('shield');go(9);p.keyboard.down('a');mouse('left',True);go(13);mouse('left',False);p.keyboard.up('a')
  ok('custom mouse breach',ev('G.p[1].broken>0&&G.p[1].guard===0'))

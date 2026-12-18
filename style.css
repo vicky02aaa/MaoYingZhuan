@@ -208,3 +208,5 @@ body:not(.night) #stats{background:linear-gradient(90deg,#182826ea,#182826d9 70%
 .atlas small{display:block;font-size:.9cqw;color:#d9e2df;margin-top:.2cqw}
 .atlas button:hover,.atlas .selected{outline:2px solid #ffc780}
 #options button{white-space:nowrap}
+#card .atlas img{height:8.6cqw}
+.atlas button{padding-bottom:.65cqw}

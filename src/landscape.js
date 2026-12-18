@@ -139,6 +139,7 @@ function backdrop(g){
  [...m.name].forEach((v,j)=>c.fillText(v,31,140+15*j));rect(26,188,10,11,'#b03e2a');c.restore()
 }
 function platforms(g){
+ drawSignal(g);
  const {hue,sun}=g.stage,t=g.clock;
  rect(-650,310,g.width+1300,500,hue);rect(0,310,g.width,2,'#ffedbe');
  for(let x=0;x<g.width;x+=30)stroke60('#fff5ca44',1,x,312,x-9,317,x+18,320);
@@ -156,6 +157,8 @@ function platforms(g){
  }
 }
 function foreground(g){
+ scenery(g);
+ fragments(g);
  weather(g);
  for(let x of [5,g.width-5]){rect(x-4,280,8,34,'#212725');rect(x-5,280,10,4,g.stage.sun)}
 }
@@ -170,9 +173,64 @@ function weather(g){
  const t=g.clock,{id,sun:S,hue:H}=g.stage;
  for(let i=0;i<16+display.quality*13;i++){
   const x=(i*317.43+t*(id===1?-.8:.26)+120000+Math.sin(t*.035+i)*13)%g.width,y=(i*37+t*([.18,4,.68,.4,.6,.68,-1.4,6,-.3,.23,3][id]))%340;
-  if(id===1||id===7)stroke60('#e0fcffc0',.75,x,y,x-4,y+14);
+  if(id===4)stroke60('#dde8f2ab',1,x,y,x+10,y-3);else if(id===9)petal(x,y,i,.67,'#ffe18a');else if(id===10)stroke60('#c2ffffbb',1.1,x,y,x-1,y+5);else if(id===1||id===7)stroke60('#e0fcffc0',.75,x,y,x-4,y+14);
   else if(id===2)petal(x,y,Math.sin(i+t*.06),.74,i%2?'#ffcad5':'#e55b80');
   else if(id===3)oval60(x,y,3,1,'#f5b951',t*.03+i);
   else oval60(x,(y+340)%340,1.6,1.5,id===5?'white':S+'b0')
+ }
+}
+function drawSignal(g){
+ if(!g.signal)return;
+ const {x,r,life}=g.signal,{id,sun:S}=g.stage,h=id===6?260:0;
+ const col=[5,6,7].includes(id)?'#ff7142':'#67fce6';
+ rect(x-r,h,r*2,310-h,col+(life>0?'23':'79'));rect(x-r,307,r*2,3,col);
+ const u=Math.max(0,life/60);rect(x-r*u,303,2*r*u,2,'#fffadc');
+ glyph(['','潮涌 →','← 花风','震瓦','剑震','霜冻','灼烧','落雷','潜影','莲升','飞瀑'][id],x,292,'#ffefb8',12);
+ if(life>0)return;
+ if(id===7)for(let i=0;i<4;i++){
+  const path=[];for(let j=0;j<=17;j++)path.push(x+Math.sin(i*12+j*25+life*.3)*r*.84,j*18);
+  stroke60('#9460ff',6,...path);stroke60('#ffffff',1.75,...path)
+ }
+ else for(let j=0;j<19;j++){
+  const a=x+r*Math.cos(j*3),y=310+life*(1+j*.51);
+  stroke60(S,1.5,a,y,a+Math.sin(j)*10,y+24)
+ }
+}
+function fragments(g){
+ if(!display.effects)return;
+ const {id,hue:H,sun:S}=g.stage;
+ for(const e of g.effects){
+  if(!['hit','heavy','dust','wallBurst','ultimate','guard'].includes(e.type))continue;
+  const f=e.max-e.n;if(f>18)continue;
+  const y=Math.min(310,...g.tiles.filter(([l,r,h,,on])=>on&&e.x>=l&&e.x<=r&&h>=e.y-5).map(q=>q[2]));
+  for(let j=0;j<6+display.quality*2;j++){
+   const x=e.x+Math.cos(j*5)*f*2.6,h=y-(1+j%6)*f*.74+f*f*.19;
+   if(h>y)continue;
+   if([1,5,10].includes(id))stroke60('#e9fffc',1.8,x,h,x-j%5,h+4);
+   else if(id===2)petal(x,h,Math.cos(f),.9,'#ff9bb9');
+   else poly(j%2?H:S,x,h,x+3,h-4,x+5,h+2,x+1,h+3)
+  }
+  if(e.finishing)for(let d of [-1,1])stroke60('#100f11',1.8,e.x,y,e.x+18*d,y+6,e.x+34*d,y+2,e.x+52*d,y+8)
+ }
+}
+// 战场边缘的近景只占落脚线下方，避免遮挡起手和身位。
+function scenery(g){
+ const {id,sun:S,hue:H}=g.stage,t=g.clock;
+ for(let j=0;j<42;j++){
+  const x=(j*43.7+Math.sin(t*.023+j)*4)%g.width,y=323+13*Math.sin(j*37+t*.017);
+  switch(id){
+   case 1:case 10:
+    stroke60('#ade3df88',1,x,y,x+26,y-1,x+33,y+1);
+    if(id===1&&j%3===0)oval60(x,y,8,2,'#73997c',-.44);
+    break;
+   case 2:petal(x,y,j,.9,j%3?'#ffbfcc':'#bb505c');break;
+   case 3:case 7:
+    stroke60(id===3?'#d9ac74':'#8394c5',1,x,313,x-7,322,x+7,325,x+17,320);break;
+   case 4:poly('#748585',x,326,x+3,314,x+8,321,x+12,318,x+17,329);break;
+   case 5:poly('#ccefeeaa',x,312,x+8,326+6*Math.cos(j),x+12,312);break;
+   case 6:stroke60('#fe8239',2,x,y,x+8,y-3,x+15,y+1,x+21,y-2);break;
+   case 8:oval60(x,y,6,2,'#fb612950');rect(x,y,3,1,S);break;
+   case 9:for(let i=-1;i<=1;i++)oval60(x+i*4,y,2,5,'#efd08d90',i*.74)
+  }
  }
 }

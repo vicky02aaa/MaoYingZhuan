@@ -761,7 +761,7 @@ function render(g,debug,shake){
  if(g.slow&&display.effects){
    const p=g.slowOwner,x=p.x,y=p.y-31,r=39+g.slow*3;
    const tint=g.reversal?'#ff90aa':'#76ffe7';
-   rect(0,0,640,360,'#070c2590');
+   rect(-640,-400,g.width+1280,1200,'#070c2590');
    skyRing(x,y,r,r,tint,1.5);
    for(let i=0;i<48;i++){
      const a=i*rad/48,dx=Math.cos(a),dy=Math.sin(a),h=i%4?4:12;
@@ -776,7 +776,7 @@ function render(g,debug,shake){
  for(const p of g.p)if(finishers.includes(p.a))drawHeavens(p,g.p[1-p.i],t);
  const order=g.p[0].a&&!g.p[1].a?[g.p[1],g.p[0]]:g.p;
  for(let p of order){
- let y=310;if(!g.flat)for(let [l,r,h] of (g.tiles||pads))if(p.x>=l&&p.x<=r&&p.y<=h)y=h;
+ let y=310;if(!g.flat)for(let [l,r,h,,active] of (g.tiles||pads))if(active!==false&&p.x>=l&&p.x<=r&&p.y<=h)y=Math.min(y,h);
  dot(p.x,y+1,18,'#070b179a',3);
  if(display.effects)for(let v of p.trail)if(v.t%2===0)cat({...p,...v},t,true,g.p[0].kind===g.p[1].kind&&p.i===1);
  if(p.phaseTime&&display.effects){

@@ -12,7 +12,7 @@ const trialArts=[
  {id:'low',name:'沉舟',note:'气血低于 30% 时，受到的伤害降低 12%。'},
  {id:'breath',name:'静息',note:'自然回气从每 6 帧 1 点加快到每 4 帧 1 点。'},
  {id:'scroll',name:'研卷',note:'门派技伤害 +25%。',moves:scrolls.map((_,i)=>'scroll'+i).concat('burn','dashSeal'),bonus:.25},
- {id:'finish',name:'藏锋入鞘',note:'奥义伤害 +20%。',moves:finishers,bonus:.2},
+ {id:'finish',name:'藏锋入鞘',note:'奥义命中时返还 20 点气。'},
  {id:'heal',name:'回春法',note:'立即回复 480 气血。'}
 ];
 function trialSample(items,count,random){
@@ -25,7 +25,7 @@ class TrialRun{
    this.hero=hero;this.scroll=scroll;this.maxHP=BASE_HP;this.life=this.maxHP;this.depth=0;
    this.arts=[];this.path=[];this.phase='map';
    this.route=trialStages.map((stages,depth)=>trialSample(names.map((_,i)=>i).filter(kind=>kind!==hero),stages.length,random)
-     .map((kind,index)=>({...stages[index],kind,life:[390,585,840][depth],damage:[.24,.34,.42][depth]})));
+     .map((kind,index)=>({...stages[index],mapId:1+depth*4+index*2+kind%2,kind,life:[390,585,840][depth],damage:[.24,.34,.42][depth]})));
    this.drafts=this.route.map(()=>trialSample(trialArts,trialArts.length,random).filter(a=>scroll<8||a.id!=='scroll'));
  }
  enter(index){
@@ -33,7 +33,7 @@ class TrialRun{
    const node=this.route[this.depth][index];
    this.path.push(node);this.phase='fight';
    const fight=new Duel(1,[this.hero,node.kind],node.flat);
-   fight.trial=this;
+   fight.trial=this;if(typeof realms!=='undefined')useStage(fight,node.mapId,false);
    fight.p[0].life=this.life;
    fight.p[0].scroll=this.scroll;
    fight.p[1].life=fight.p[1].maxHP=node.life;

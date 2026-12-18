@@ -76,14 +76,17 @@ function controlScale(p){
  p.controlDebt=Math.min(2,p.controlDebt+1);p.controlClock=240;
  return scale
 }
+// 万境场延长交锋，保留原场地和试炼的伤害曲线。
+function paceRate(g){return !g.mode?.28:g.t<1800?.20:g.t<3300?.30:.52}
+function paceDamage(g,n){return g.stage&&!g.trial&&n>0?Math.max(1,Math.round(n*paceRate(g))):n}
 function tickStates(g,p){
  if(p.controlClock&&!--p.controlClock)p.controlDebt=0;
  for(const [id,v] of Object.entries(p.states)){
    if(v.dot&&!--v.interval){
      v.interval=60;
      if(p.life&&!p.phaseTime&&!p.inv){
-       p.life=Math.max(0,p.life-v.dot);
-       g.fx('tickDamage',p.x,p.y-51,p.d,id,'−'+v.dot,24)
+       const dot=paceDamage(g,v.dot);p.life=Math.max(0,p.life-dot);
+       g.fx('tickDamage',p.x,p.y-51,p.d,id,'−'+dot,24)
      }
    }
    if(!--v.time)delete p.states[id]
@@ -172,7 +175,7 @@ class Arena{
  rand(){this.seed=(this.seed*1664525+1013904223)>>>0;return this.seed/4294967296}
  fx(type,x,y,d,color,txt='',n=20){this.effects.push({type,x,y,d,color,txt,n,max:n});if(this.sound)this.sound(type)}
  input(i,key,held={}){
- let p=this.p[i];if(this.end||this.intro)return;
+ let p=this.p[i];if(this.end||this.intro||this.finalCut)return;
  if(!i)this.feed=[...this.feed.slice(-6),{key,dir:held.u?'↑':held.s?'↓':held.l?'←':held.r?'→':'',t:this.t}];
  // 同帧冲刺与普攻按组合技处理，避免按键到达顺序改变结果。
  const cmd={key,side:!!(held.r||held.l),u:!!held.u,s:!!held.s,x:+!!held.r- +!!held.l,ttl:10,frame:this.t};
@@ -207,6 +210,7 @@ class Arena{
  if(--this.plan<=0){
  this.plan=7+Math.floor(this.rand()*9);this.ai={};let k=this.ai,r=this.rand();
  const press=key=>this.input(1,key,k);
+ if(this.stage&&navigate(this,b,a,k,press))return k;
  if(b.phase2||b.phase3)press('i');
  else if(a.hold&&d<42&&r>.64){k.s=true;press('uShot')}
  else if(b.stun&&b.chain>=3&&b.beans&&!b.escapeCD&&r<.58)press('escape')
@@ -596,6 +600,7 @@ class Arena{
  if(bolt?.empowered)dam+=26;
  if(o.states.weak)dam=Math.floor(dam*1.12);
  if(p.states.ambush&&/^j[1-5]$/.test(a)){dam=Math.floor(dam*1.25);delete p.states.ambush}
+ if(fin<0)dam=paceDamage(this,dam);
  if(this.trial)dam=this.trial.damage(p,o,a,dam);
  if(fin>=0){
    const special=p.boost&&ultimateRates[a];
@@ -603,6 +608,7 @@ class Arena{
    dam=special?Math.max(1,Math.round(o.maxHP*(special+bonus/BASE_HP))):Math.ceil(o.maxHP*ultimateRates.normal);
    if(o.life>0&&o.life<=o.maxHP*ultimateRates.normal&&dam>=o.life)
      this.finalCut={frames:48,kind:p.kind,dir,side:p.i};
+   if(this.trial&&p.i===0&&this.trial.has("finish"))p.qi=Math.min(100,p.qi+20);
    dam=Math.min(dam,o.life)
  }
  o.chain++;o.damage+=dam;
@@ -737,7 +743,7 @@ class Arena{
  // 时缓只降战斗逻辑速率，秘籍时长及冷却继续按 60 Hz 计。
  if(this.slow>0&&--this.slow%4!==0)return;
  if(this.freeze){this.freeze--;return}
- if(this.events)this.partyTick();if(this.stage)terrainTick(this);
+ if(this.events)this.partyTick();if(this.stage){terrainTick(this);mechanism(this)}
  let [l,r]=this.p,other=p=>p===l?r:l;
  // 双方按同一帧开始的位置判断贴身，避免后更新的一方提前看到对手跳起。
  // 后退起手允许短暂容错，超过实际攻击范围则失效。
@@ -905,7 +911,7 @@ class Arena{
      // 单独结算伤害，完全跳过位移、冰封、拉扯和断招。
      let dmg=combatMove(source,a,p.a===a&&p.boost)[3];
      if(a==='scroll2'&&p.f<=moves.scroll2[0]+12)dmg=12;
-     if(this.trial)dmg=this.trial.damage(p,o,a,dmg);
+     dmg=paceDamage(this,dmg);if(this.trial)dmg=this.trial.damage(p,o,a,dmg);
      o.life=Math.max(0,o.life-dmg);o.flash=3;
      if(isTechnique(a)){
        const flag=a.startsWith('scroll')?'extraEarned':'earned';
