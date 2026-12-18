@@ -66,6 +66,7 @@ class Squad extends Arena{
    }
   }else if(k==='wake'){
    if(p.power===100&&!p.awake){p.power=0;p.awake=480;
+     p.cd=awakeCD(p,p.cd);p.extraCD=awakeCD(p,p.extraCD);
      if(p.kind===5){p.meter=3;p.inv=Math.max(p.inv,8)}
      if(p.kind===4){p.fury=0;p.meter=3;p.inv=Math.max(8,p.inv);
        if(Math.abs(o.x-p.x)<85&&!o.iron&&!o.ice&&!o.toss&&!o.inv&&!o.phaseTime)o.vx=(Math.sign(o.x-p.x)||p.d)*11

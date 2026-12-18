@@ -31,7 +31,7 @@ for(let k=0;k<4;k++)for(let i=0;i<2;i++){
  }
  for(const key of ['j','uShot']){
    const ratio=pace(false,key)/pace(true,key)
-   ok(ratio>1.10&&ratio<1.20,'speed '+ratio)
+   ok(ratio>1.15&&ratio<1.30,'speed '+ratio)
  }
  for(const mode of ['move','jump','guard']){
    setup();g.input(i,'uShot');for(let t=0;t<18&&!o.stun;t++)step(1,'uShot')

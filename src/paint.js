@@ -779,7 +779,19 @@ function render(g,debug,shake){
  for(let p of order){
  let y=310;if(!g.flat)for(let [l,r,h,,active] of (g.tiles||pads))if(active!==false&&p.x>=l&&p.x<=r&&p.y<=h)y=Math.min(y,h);
  dot(p.x,y+1,18,'#070b179a',3);
- if(display.effects)for(let v of p.trail)if(v.t%2===0)cat({...p,...v},t,true,g.p[0].kind===g.p[1].kind&&p.i===1);
+ if(display.effects)for(const v of p.trail.slice().reverse()){
+   if(!v.echo&&v.t%2||v.echo&&v.t<3)continue;
+   c.save();
+   if(v.echo){
+    c.globalAlpha=v.t/13;
+    const tone=scar[p.kind]||'#ffe6ae';
+    if(Math.abs(v.x-p.x)>6)for(let j of [0,1,2]){
+     const h=18+j*10;
+     stroke60(tone,1.6-j*.4,v.x,v.y-h,(v.x+p.x)/2,(v.y+p.y)/2-h+Math.sin(t*.2+j)*5,p.x,p.y-h)
+    }
+   }
+   cat({...p,...v},t,true,g.p[0].kind===g.p[1].kind&&p.i===1);c.restore()
+  }
  if(p.phaseTime&&display.effects){
    c.save();c.globalAlpha=.28;
    for(let j=1;j<4;j++)cat({...p,x:p.x-p.d*j*10,y:p.y+Math.sin(t*.14+j)*4},t,true);

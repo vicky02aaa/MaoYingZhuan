@@ -143,6 +143,7 @@ function platforms(g){
  const {hue,sun}=g.stage,t=g.clock;
  rect(-650,310,g.width+1300,500,hue);rect(0,310,g.width,2,'#ffedbe');
  for(let x=0;x<g.width;x+=30)stroke60('#fff5ca44',1,x,312,x-9,317,x+18,320);
+ for(const prop of g.props||[])drawProp(g,prop);
  for(let [l,r,h,type,on,ttl] of g.tiles){
   if(!on){stroke60('#fff8d96b',1,l,h,r,h);continue}
   const ice=type==='ice',color=ice?'#a8efef':hue;
@@ -235,30 +236,72 @@ function scenery(g){
  }
 }
 
-// 墙内沿在 x=2，猫侠半宽 12，中心最靠近墙面的位置为 x=14。左右镜像。
+// 空气墙以金色游丝和菱形符印标示。接近时显形，离开后淡去。
 function boundaryWalls(g){
- const id=g.mapId??0,ink=g.stage?.hue||'#233338',trim=g.stage?.sun||'#d19952',cold=id===5||id===10;
+ const t=g.t,glint='#ffe7a4';
  for(const right of [false,true]){
   c.save();if(right){c.translate(g.width,0);c.scale(-1,1)}
-  const edge=wallInset;
-  rect(-640,-300,640+edge,611,ink);
-  for(let j=-6;j<16;j++){
-   const y=310-22*j,w=j%2?33:49;
-   if(y>310)continue;
-   rect(edge-w,y-21,w,21,j%2?'#ffffff0f':'#00000024');
-   stroke60('#091c26',1,edge-w,y-21,edge-w,y,edge,y);
-   stroke60('#efeac844',1,edge-w+1,y-20,edge-2,y-20);
-   stroke60('#00000048',.8,edge-12,y-21,edge-18,y-14,edge-16,y-10,edge-23,y-6);
+  c.translate(wallInset,0);
+  const dist=Math.min(...g.p.map(p=>right?g.width-p.x:p.x));
+  const u=cap(1-(dist-14)/116,0,1),color=g.stage?.sun||'#df8956';
+  const wash=c.createLinearGradient(-45,0,10,0);
+  wash.addColorStop(0,'#16293600');wash.addColorStop(.8,'#13222f99');wash.addColorStop(1,'#18293900');
+  rect(-45,-300,55,610,wash);
+  c.globalAlpha=.52+u*.48;
+  stroke60('#16202aaf',3,0,-80,0,310);stroke60(glint,1.1+u,0,-80,0,310);
+  for(let i=0;i<3;i++){
+   const path=[];for(let y=0;y<=310;y+=5)path.push(-5-i*3+Math.sin(y*.07+t*.035+i*2)*(2+u*4),y);
+   skyStroke(path,i===0?color:glint,.68)
   }
-  rect(edge-7,-70,7,380,'#101e25');rect(edge-2,-70,2,380,cold?'#ade8f4':'#ccb488');
-  for(let y=80;y<310;y+=58){
-   rect(edge-28,y,28,7,'#131d22');rect(edge-26,y+1,26,2,trim);rect(edge-5,y+2,3,3,'#ffe5ab');
+  for(let y=32;y<303;y+=52){
+   const r=3+u*2;
+   poly('#233037',0,y-r*2,-r,y,0,y+2*r,r,y);
+   stroke60(glint,1,0,y-2*r,-r,y,0,y+2*r,r,y,0,y-2*r);oval60(0,y,1.6,2.6,color)
   }
-  const p=g.p.find(a=>(right?g.width-a.x:a.x)<=19);
-  if(p||g.effects.some(e=>e.type==='wallBurst'&&(right?e.x>g.width/2:e.x<g.width/2))){
-   const y=(p?.y??280)-25;rect(edge-2,y-24,2,48,'#ffdb81');
-   for(let j=0;j<3;j++)stroke60('#ffe8ac',1,edge,y+j*8,edge-12,y+j*14-5,edge-19,y+j*16)
+  for(let i=0;i<15;i++){
+   const y=309-(t*.64+i*47)%280;
+   stroke60(glint,1,-4-i%8,y,-4-i%8,y+2+i%4)
   }
+  for(let p of g.p)if((right?g.width-p.x:p.x)<19){
+   const y=p.y-27;stroke60('#fffce4',2,0,y-21,0,y+21);
+   for(let j=0;j<2;j++)skyRing(-2,y,5+j*5,22+j*8,glint,1)
+  }
+  for(const e of g.effects)if(e.type==='wallBurst'&&right===(e.x>g.width/2))skyRing(0,e.y,2*(e.max-e.n),3*(e.max-e.n),glint,1.5);
   c.restore()
  }
+}
+function drawProp(g,s){
+ const t=g.clock,f=Math.sin(t*.06),a='#ffe3a0',k='#24303a',h={bell:'#ffbb59',wind:'#76f6ed',spring:'#a7ffbc',gate:'#ec99ff'}[s.type];
+ c.save();c.translate(s.x,310);
+ if(s.burst){
+  const r=(24-s.burst)/24;
+  skyRing(0,-20,3+r*(s.type==='bell'?158:38),9+r*34,h,2)
+ }
+ c.globalAlpha=s.cd?.36:.9;
+ oval60(0,-2,26,4,k);skyRing(0,-3,26,4,h,1);
+ if(s.type==='bell'){
+  for(const x of [-17,17])stroke60(k,3,x,0,x,-50);
+  stroke60(k,4,-23,-50,23,-50);stroke60(a,1,-23,-52,23,-52);
+  c.save();c.translate(0,-49);c.rotate(Math.sin(s.burst*.8)*s.burst/82);
+  stroke60(a,2,0,0,0,9);oval60(0,29,3,4,k);
+  poly(k,-12,29,-8,10,0,5,8,10,12,29);
+  for(let y of [12,21,26])stroke60(h,2,-y*.4,y,y*.4,y);c.restore()
+ }else if(s.type==='wind'){
+  stroke60(k,2,-9,0,-9,-51);oval60(-9,-51,3,3,a);
+  poly('#184a55',-9,-48,14,-44+f*4,8,-37,14,-27+f*3,-9,-30);
+  stroke60(h,1.6,-9,-48,14,-44+f*4);stroke60(h,1.6,-4,-42,4,-38,-4,-34)
+ }else if(s.type==='gate'){
+  for(let j=0;j<4;j++)skyRing(0,-28,14+j+f,26+j,h,j===0?2:.5);
+  oval60(0,-28,14,26,'#27194585');
+  for(let j=0;j<6;j++)oval60(15*Math.cos(j+t*.04),-28+27*Math.sin(j+t*.04),2,2,a)
+ }else{
+  poly(k,-20,-16,20,-16,12,-5,-12,-5);oval60(0,-16,19,3,h);
+  for(let j=-2;j<=2;j++){const y=-22-(t+110+j*41)%22;oval60(j*5,y,1.6,2,h)}
+  for(let j=-1;j<=1;j++)oval60(j*5,-24+f*3,3,8,a,j*.73);
+  if(Math.max(...s.hold))stroke60(h,3,-22,-5,-22+44*Math.max(...s.hold)/24,-5)
+ }
+ c.globalAlpha=1;
+ const label=s.cd?Math.ceil(s.cd/60)+'s':({bell:'击钟',wind:'冲刺',spring:'格挡',gate:'冲刺'}[s.type]);
+ glyph(label,0,12,s.cd?'#ede4c9':h,10);
+ c.restore()
 }

@@ -21,7 +21,7 @@ for(let k=0;k<4;k++)for(let i of [0,1])for(let team of [false,true]){
    g.switchIn(p);ok(!p.phase2&&p.kind!==k,'tag')
  }
  setup();g.input(i,'i');for(let t=0;t<30;t++)tick({},{s:true})
- ok(p.phase2&&p.beans===1,'blocked continuation')
+ ok(p.phase2&&p.beans===2,'blocked continuation')
  setup();g.input(i,'uShot',{s:true})
  for(let t=0;t<32;t++)tick({},{s:true})
  ok(o.life===1500-arts[k][1][3]&&!o.toss,'throw')

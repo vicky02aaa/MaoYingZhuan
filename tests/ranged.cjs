@@ -34,11 +34,11 @@ for(let k=0;k<4;k++)for(let i=0;i<2;i++){
    if(mode==='guard'){run(36);check(life===o.life,'blocked next')}
  }
  setup(14);g.input(i,'uShot');run(1);check(p.qi===14&&!p.a,'low')
- setup(15);g.input(i,'uShot');keys[i].uShot=true;run(1);check(!p.qi&&p.empty===180,'empty');run(175);check(!p.a&&!p.qi&&p.beans===1,'stop')
+ setup(15);g.input(i,'uShot');keys[i].uShot=true;run(1);check(!p.qi&&p.empty===180,'empty');run(175);check(!p.a&&!p.qi&&p.beans===2,'stop')
  setup(19);g.input(i,'lDash');run(1);check(!p.dash&&p.qi===19,'low dash')
  setup(20);g.input(i,'lDash');run(1);check(p.dash&&!p.qi&&p.empty===180,'dash')
  setup(0);g.input(i,'uShot',{s:true});run(1);check(p.a==='grab'&&!p.qi,'grab')
- setup();g.input(i,'uShot');run(1);check(p.qi===85,'cost');run(35);check(p.qi===90&&p.beans===1,'single')
+ setup();g.input(i,'uShot');run(1);check(p.qi===85,'cost');run(35);check(p.qi===90&&p.beans===2,'single')
  setup();p.beans=0;run(1801);check(!p.beans,'no refill')
 }
 console.log(count+' passed')

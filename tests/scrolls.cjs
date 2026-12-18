@@ -12,13 +12,13 @@ for(let i=0;i<2;i++)for(let k=0;k<4;k++){
  for(let s=0;s<8;s++){
   equipped[i][k]=s;reset()
   run(38,'extra')
-  if(p.beans!==2||o.life===1500)console.log(s,p.beans,o.life,p.a,p.extraCD)
-  ok(p.scroll===s&&o.life<1500&&p.beans===2,'book '+[i,k,s])
+  if(p.beans!==3||o.life===1500)console.log(s,p.beans,o.life,p.a,p.extraCD)
+  ok(p.scroll===s&&o.life<1500&&p.beans===3,'book '+[i,k,s])
   ok(p.extraCD===scrolls[s][2]*60-37&&!p.cd&&p.qi===100,'cd')
   ok(p.power>0&&o.power>0,'power')
  }
  reset();run(8,'i');run(8,'i');run(40,'i')
- ok(p.combo===3&&p.beans===2&&p.cd>0&&!p.extraCD,'triple '+k)
+ ok(p.combo===3&&p.beans===3&&p.cd>0&&!p.extraCD,'triple '+k)
  reset();run(900);ok(!p.power&&!o.power,'idle')
  run(1,'wake');ok(!p.awake,'early')
  for(let j=0;j<20&&p.power<100;j++)g.hit(p,o,'pierce',p.d,'')

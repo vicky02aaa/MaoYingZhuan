@@ -273,7 +273,7 @@ function resources(p,i){
     const left=p.phase3||p.phase2;
     el.style.setProperty('--remain',left/linkFrames);
     el.classList.toggle('lastBeat',!!left&&left<=60);
-    el.title=left?'可立即续按，剩余 '+seconds(left)+' 秒':'三段技 · 冷却 6 秒'
+    el.title=left?'可立即续按，剩余 '+seconds(left)+' 秒':p.awake?'觉醒三段技 · 冷却 4.8 秒':'三段技 · 冷却 6 秒'
   }
   const tag=keyName(bind[i][keys[j]])+' '+nameset[j],txt=v?seconds(v):lock?(j===2?'缺豆':p.beans+'/4'):state==='again'?(p.phase3?'三段 ':'二段 ')+seconds(p.phase3||p.phase2):'';
   if(el.lastChild.textContent!==tag)el.lastChild.textContent=tag;
@@ -305,7 +305,7 @@ function atlas(back=null,choice=brawl){
  previewChaos=choice;
  returnMap=back;
  dialog('atlas','江湖万境 · 择地交锋',row(...['标准竞技','江湖乱斗'].map((n,i)=>button(n,'rule'+i,choice===!!i?'selected':'')),button('随机十境','place-3'),button('映山台 · 演武','place0'),button('经典竹台','place-2'),button('纯平地','place-1'),button('返回','mapBack'))+
- '<p>↓ + 跳跃穿台，贴墙跳跃借力。万境对战非奥义随时间增强（20%→30%→52%），训练固定28%，乱斗另开机关与地形损毁。'+(back?'选定后返回选人。':'选定后重新开始。')+'</p><div class="atlas">'+realms.slice(1).map(m=>button('<img src="'+thumb(m.id)+'">'+m.name+'<small>'+m.note+'</small>','place'+m.id,(locationId??G.mapId)===m.id?'selected':'')).join('')+'</div>')
+ '<p>↓ + 跳跃穿台，贴墙跳跃借力。万境对战非奥义随时间增强（20%→30%→52%），训练固定28%，乱斗开启机关、地形损毁和场景互动。'+(back?'选定后返回选人。':'选定后重新开始。')+'</p><div class="atlas">'+realms.slice(1).map(m=>button('<img src="'+thumb(m.id)+'">'+m.name+'<small>'+(choice?propHint(m.id):m.note)+'</small>','place'+m.id,(locationId??G.mapId)===m.id?'selected':'')).join('')+'</div>')
 }
 function newGame(mode){
  trial=null;clearReplay();
@@ -590,7 +590,8 @@ function draw(){
  if(a.phase2)s='二段 '+(Math.ceil(a.phase2/6)/10).toFixed(1)+' 秒　再按 '+keyName(bind[0][8])+'　'+arts[a.kind][0][6]+'　·　'+arts[a.kind][2];
  if(a.phase3)s='三段 '+(Math.ceil(a.phase3/6)/10).toFixed(1)+' 秒　再按 '+keyName(bind[0][8])+'　第三段 · '+extraSkills[a.kind][6];
  if(a.pursue&&b.stun)s='撞墙追击　·　再按 '+keyName(bind[0][4])+'　'+arts[a.kind][4];
- if(a.awake&&!debug&&!a.phase2&&!a.phase3&&!a.pursue)s+='　│　觉醒 · 回气 +50%　攻速 / 技能距离 / 技能伤害 +15%';
+ if(G.props?.length&&!debug&&!a.a&&!a.phase2&&!a.phase3&&!a.pursue)s='乱斗 · '+propHint(G.mapId);
+ if(a.awake&&!debug&&!a.phase2&&!a.phase3&&!a.pursue)s+='　│　觉醒 · 攻速约 +22%　冷却 −20%　移速 +'+Math.round((awakeRun(a)-1)*100)+'%';
  write('stats',(record?'● 录制 '+(tape.length/60).toFixed(1)+'s　':loop?'循环回放　':'')+(panel==='step'?'逐帧　. 前进　Esc 继续　│　':'')+s);
  let p=a.show>=b.show?a:b;
  let html=p.show?'<span class="total">'+p.combo+'</span> 连击<br>'+p.sum+' 伤害':'';

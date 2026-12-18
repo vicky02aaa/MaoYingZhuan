@@ -1,0 +1,845 @@
+{
+ "outcome": "verified",
+ "checks": [
+  {
+   "name": "ready",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 three hits",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 juggle",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 three hits",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 juggle",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "whiff",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "movement",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "trade",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "guard",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "ordinary guard",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "behind",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "protection",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "platform",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "projectile",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "cooldown",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "ultimate",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "round and restart",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "time draw",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "cpu win and finite",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 five taps at multiple cadences",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 five at wall",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 all flat shot distances",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 shot clears when dodged",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 shot from platform",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 shot holds course",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 breach l",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 breach into five l",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 breach l reversed",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 breach into five l reversed",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 breach r",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 breach into five r",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 breach r reversed",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 breach into five r reversed",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 guard recovers",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 distant attack cannot break guard",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 no side input keeps guard",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 backstep grace",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 lower input priority",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 upper input priority",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 guard break misses jump",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 held whiff once",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 press during stun",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 release cancels pending attack",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 landing anchor",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 held J attacks once",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 forward finisher",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 ranged at 480",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 projectile reaches 560",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 buffered dash J",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 simultaneous J dash reverse order",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 dash cross and turn",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 no idle frame between dashes",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 dash jump",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 single air dash",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 cancel into dash chain",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 air finisher",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 J into shot",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 J into skill",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P1 whiff cannot dash cancel",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 five taps at multiple cadences",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 five at wall",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 all flat shot distances",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 shot clears when dodged",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 shot from platform",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 shot holds course",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 breach l",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 breach into five l",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 breach l reversed",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 breach into five l reversed",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 breach r",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 breach into five r",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 breach r reversed",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 breach into five r reversed",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 guard recovers",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 distant attack cannot break guard",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 no side input keeps guard",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 backstep grace",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 lower input priority",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 upper input priority",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 guard break misses jump",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 held whiff once",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 press during stun",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 release cancels pending attack",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 landing anchor",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 held J attacks once",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 forward finisher",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 ranged at 480",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 projectile reaches 560",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 buffered dash J",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 simultaneous J dash reverse order",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 dash cross and turn",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 no idle frame between dashes",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 dash jump",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 single air dash",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 cancel into dash chain",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 air finisher",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 J into shot",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 J into skill",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "P2 whiff cannot dash cancel",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "ultimate impact only",
+   "pass": true,
+   "detail": "ok"
+  },
+  {
+   "name": "fits 390x844",
+   "pass": true
+  },
+  {
+   "name": "fits 844x390",
+   "pass": true
+  },
+  {
+   "name": "fits 1280x720",
+   "pass": true
+  },
+  {
+   "name": "fits 1440x940",
+   "pass": true
+  },
+  {
+   "name": "fits 1280x840",
+   "pass": true
+  },
+  {
+   "name": "larger labels",
+   "pass": true
+  },
+  {
+   "name": "quiet toggles",
+   "pass": true
+  },
+  {
+   "name": "replay identical for 164 frames",
+   "pass": true
+  },
+  {
+   "name": "guide K",
+   "pass": true
+  },
+  {
+   "name": "cost per shot",
+   "pass": true
+  },
+  {
+   "name": "auto fire",
+   "pass": true
+  },
+  {
+   "name": "dash 20",
+   "pass": true
+  },
+  {
+   "name": "no passive",
+   "pass": true
+  },
+  {
+   "name": "extra skill",
+   "pass": true
+  },
+  {
+   "name": "visible clocks",
+   "pass": true
+  },
+  {
+   "name": "wall jump",
+   "pass": true
+  },
+  {
+   "name": "second keyboard",
+   "pass": true
+  },
+  {
+   "name": "third keyboard",
+   "pass": true
+  },
+  {
+   "name": "solo awakening",
+   "pass": true
+  },
+  {
+   "name": "boosted I",
+   "pass": true
+  },
+  {
+   "name": "boosted U",
+   "pass": true
+  },
+  {
+   "name": "new charge",
+   "pass": true
+  },
+  {
+   "name": "school choice",
+   "pass": true
+  },
+  {
+   "name": "grab keyboard",
+   "pass": true
+  },
+  {
+   "name": "throw crosses",
+   "pass": true
+  },
+  {
+   "name": "wall",
+   "pass": true
+  },
+  {
+   "name": "wall chase",
+   "pass": true
+  },
+  {
+   "name": "keyboard ordinary guard",
+   "pass": true
+  },
+  {
+   "name": "no automatic riposte",
+   "pass": true
+  },
+  {
+   "name": "swap escape",
+   "pass": true
+  },
+  {
+   "name": "drill loops",
+   "pass": true
+  },
+  {
+   "name": "walk then tap combo",
+   "pass": true
+  },
+  {
+   "name": "routes fit",
+   "pass": true
+  },
+  {
+   "name": "version badge",
+   "pass": true
+  },
+  {
+   "name": "spacing in far drill",
+   "pass": true
+  },
+  {
+   "name": "wave crosses center",
+   "pass": true
+  },
+  {
+   "name": "full screen hit",
+   "pass": true
+  },
+  {
+   "name": "keyboard guard break a",
+   "pass": true
+  },
+  {
+   "name": "keyboard follow after break a",
+   "pass": true
+  },
+  {
+   "name": "keyboard guard break d",
+   "pass": true
+  },
+  {
+   "name": "keyboard follow after break d",
+   "pass": true
+  },
+  {
+   "name": "exit guard drill",
+   "pass": true
+  },
+  {
+   "name": "hold once",
+   "pass": true
+  },
+  {
+   "name": "five presses",
+   "pass": true
+  },
+  {
+   "name": "dash attack from spawn",
+   "pass": true
+  },
+  {
+   "name": "held forward branch",
+   "pass": true
+  },
+  {
+   "name": "air slam keyboard",
+   "pass": true
+  },
+  {
+   "name": "seven hits",
+   "pass": true
+  },
+  {
+   "name": "whiff into finisher",
+   "pass": true
+  },
+  {
+   "name": "jump dive",
+   "pass": true
+  },
+  {
+   "name": "dash chain keyboard",
+   "pass": true
+  },
+  {
+   "name": "default space jump",
+   "pass": true
+  },
+  {
+   "name": "capture left",
+   "pass": true
+  },
+  {
+   "name": "capture right",
+   "pass": true
+  },
+  {
+   "name": "capture middle",
+   "pass": true
+  },
+  {
+   "name": "cancel rebind",
+   "pass": true
+  },
+  {
+   "name": "save and reload",
+   "pass": true
+  },
+  {
+   "name": "custom mouse breach",
+   "pass": true
+  },
+  {
+   "name": "left strike",
+   "pass": true
+  },
+  {
+   "name": "hold right guard",
+   "pass": true
+  },
+  {
+   "name": "release outside stage",
+   "pass": true
+  },
+  {
+   "name": "middle ranged",
+   "pass": true
+  },
+  {
+   "name": "back down cancelled",
+   "pass": true
+  },
+  {
+   "name": "back up cancelled",
+   "pass": true
+  },
+  {
+   "name": "back dash",
+   "pass": true
+  },
+  {
+   "name": "forward P2 strike",
+   "pass": true
+  },
+  {
+   "name": "keyboard capture",
+   "pass": true
+  },
+  {
+   "name": "side capture and swap",
+   "pass": true
+  },
+  {
+   "name": "restore space",
+   "pass": true
+  },
+  {
+   "name": "combo through keyboard",
+   "pass": true
+  },
+  {
+   "name": "training fill and release",
+   "pass": true
+  },
+  {
+   "name": "training debug",
+   "pass": true
+  },
+  {
+   "name": "focus loss",
+   "pass": true
+  },
+  {
+   "name": "dummy recording and playback",
+   "pass": true
+  },
+  {
+   "name": "two players trade through keyboard",
+   "pass": true
+  },
+  {
+   "name": "two player jump",
+   "pass": true
+  },
+  {
+   "name": "local round 1",
+   "pass": true
+  },
+  {
+   "name": "local round 2",
+   "pass": true
+  },
+  {
+   "name": "local match",
+   "pass": true
+  },
+  {
+   "name": "rematch",
+   "pass": true
+  },
+  {
+   "name": "CPU round 1",
+   "pass": true
+  },
+  {
+   "name": "CPU round 2",
+   "pass": true
+  },
+  {
+   "name": "CPU match",
+   "pass": true
+  },
+  {
+   "name": "training return",
+   "pass": true
+  },
+  {
+   "name": "console clean",
+   "pass": true
+  }
+ ]
+}

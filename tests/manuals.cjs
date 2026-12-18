@@ -37,7 +37,7 @@ console.log('manuals passed')
 for(const guard of [false,true]){
  const {g,p,o,cast}=setup(12);o.x=390;cast()
  for(let t=0;t<35;t++)g.tick([{}, {s:guard}])
- assert.equal(o.beans,guard?1:0);assert.equal(p.beans,1);assert.equal(o.life,guard?1500:1466)
+ assert.equal(o.beans,guard?2:1);assert.equal(p.beans,2);assert.equal(o.life,guard?1500:1466)
 }
 for(const [n,d,damage] of [[13,45,54],[14,208,42],[13,150,0]]){
  const {p,o,cast,run}=setup(n);o.x=p.x+d;cast();run(210);assert.equal(1500-o.life,damage)

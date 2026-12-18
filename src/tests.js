@@ -21,7 +21,7 @@ function runChecks(){
  check('projectile',()=>sim(new Arena(),58,{0:'uShot'}).p[1].life===1470);
  check('cooldown',()=>sim(pair(),40,{0:'i',36:'i'}).p[0].cd===321&&sim(new Arena(),40,{0:'i',36:'i'}).p[0].cd===321);
  check('ultimate',()=>{let g=pair();g.p[0].beans=4;sim(g,25,{0:'o'});return g.p[1].life===1125&&!g.p[0].beans});
- check('round and restart',()=>{let g=pair(2);g.p[1].life=1;g.wins=[1,0];sim(g,10,{0:'j'});if(!g.end?.match||g.end.win!==0)return false;g.next();return !g.end&&!g.wins[0]&&g.p.every(p=>p.life===1500&&p.qi===100&&p.beans===1&&!p.buf.length)&&g.left===5400});
+ check('round and restart',()=>{let g=pair(2);g.p[1].life=1;g.wins=[1,0];sim(g,10,{0:'j'});if(!g.end?.match||g.end.win!==0)return false;g.next();return !g.end&&!g.wins[0]&&g.p.every(p=>p.life===1500&&p.qi===100&&p.beans===2&&!p.buf.length)&&g.left===5400});
  check('time draw',()=>{let g=pair(2);g.left=1;g.tick();return g.end.win===-1});
  check('cpu win and finite',()=>{let g=new Arena(1);sim(g,7000);return g.end?.win===1&&g.p.every(p=>[p.x,p.y,p.vy,p.life].every(Number.isFinite))});
  // 手感回归：左右两侧、两种投射物和输入时机。

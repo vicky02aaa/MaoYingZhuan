@@ -3,6 +3,7 @@
 const realms=[];
 function useStage(g,id,chaos=false){
  g.stage=realms[id];g.mapId=id;g.chaos=chaos;g.width=g.stage.width;g.flat=false;
+ g.props=chaos&&id?makeProps(g):[];
  g.signal=null;g.clock=0;g.broken={};g.cam={x:g.width/2,y:216,z:1};g.tiles=positions(g);
  g.p.forEach((p,i)=>p.x=g.width/2+(i?96:-96));track(g)
 }
@@ -119,4 +120,51 @@ function navigate(g,b,a,k,press){
   return true
  }
  return false
+}
+
+// 十境按主题分配两处镜像机关。判定只在战斗帧内执行，双方争用时不偏向先更新的一方。
+const propTypes=['','wind','spring','gate','bell','spring','bell','bell','gate','spring','wind'];
+const propNames={wind:'风幡',spring:'灵泉',gate:'影门',bell:'震钟'};
+function propHint(id){
+ return {wind:'风幡 · 冲刺穿过，借风再冲',spring:'灵泉 · 驻守格挡，恢复气防',gate:'影门 · 冲刺过门，穿到对侧',bell:'震钟 · 普攻击钟，震退近敌'}[propTypes[id]]
+}
+function makeProps(g){
+ const type=propTypes[g.mapId],x=Math.round(g.width*.25);
+ return [x,g.width-x].map(x=>({x,type,cd:0,burst:0,hold:[0,0]}))
+}
+function interact(g){
+ for(const s of g.props){if(s.cd)s.cd--;if(s.burst)s.burst--}
+ for(const s of g.props){
+  if(s.cd)continue;
+  const active=g.p.filter(p=>{
+   const near=Math.abs(p.x-s.x)<27,ok=p.life>0&&!p.stun&&!p.down&&!p.ice&&!p.toss;
+   if(s.type==='spring'){
+    s.hold[p.i]=ok&&p.hold&&p.ground&&p.y===310&&near&&(p.qi<100||p.guard<100)?s.hold[p.i]+1:0;
+    return s.hold[p.i]>=24
+   }
+   if(!ok)return false;
+   if(s.type==='bell'){
+    const box=g.box(p);
+    return box&&/^(j[1-5]|low|lift|air[23]?|dive|rush|wheel|heel)$/.test(p.a)&&box[0]<=s.x+12&&box[0]+box[2]>=s.x-12&&box[1]<=294&&box[1]+box[3]>=265
+   }
+   return p.dash>0&&p.y>257&&Math.min(p.origin,p.x)<=s.x+8&&Math.max(p.origin,p.x)>=s.x-8
+  });
+  if(!active.length)continue;
+  s.cd={wind:240,bell:360,spring:480,gate:360}[s.type];s.burst=24;s.hold=[0,0];
+  for(const p of active){
+   const o=g.p[1-p.i];
+   if(s.type==='bell'&&active.length===1&&Math.hypot(o.x-s.x,o.y-310)<=158&&!o.iron&&!o.inv&&!o.phaseTime&&!o.down&&!o.ice&&!o.toss&&!o.hold){
+    o.vx=16*(Math.sign(o.x-s.x)||p.d);o.vy=-4;o.ground=false;o.jumps=1
+   }
+   if(s.type==='spring'){p.qi=Math.min(100,p.qi+35);p.guard=Math.min(100,p.guard+25);p.empty=0}
+   if(s.type==='wind'){p.dc=0;p.airDash=false;p.qi=Math.min(100,p.qi+20);p.empty=0;p.vx=p.dd*8}
+   if(s.type==='gate'){
+    const dest=g.props.find(q=>q!==s);
+    dest.cd=s.cd;dest.burst=s.burst;
+    p.x=dest.x+p.dd*18;p.vx=p.dd*4;p.dash=0;p.inv=0;p.d=Math.sign(o.x-p.x)||p.d
+   }
+   g.fx('notice',p.x,p.y-75,p.d,p.kind,{bell:'震钟',wind:'借风 · 再冲',gate:'移形',spring:'回气 · 固守'}[s.type],28)
+  }
+  if(g.sound)g.sound('env'+({bell:9,wind:1,gate:8,spring:5}[s.type]))
+ }
 }

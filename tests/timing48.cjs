@@ -13,7 +13,7 @@ for(let k=0;k<4;k++)for(let i=0;i<2;i++)for(const spacing of [0,150,178,180]){
    cast();assert.equal(p.a,slot==='phase2'?'second':'extra')
    assert.equal(p.cd,Math.max(0,361-g.t))
  }
- assert.equal(p.beans,1)
+ assert.equal(p.beans,2)
 }
 for(const hit of [true,false]){
  const g=new Duel(2,[0,1],true);g.intro=0

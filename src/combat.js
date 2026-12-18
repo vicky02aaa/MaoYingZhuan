@@ -124,6 +124,9 @@ moves.mirrorHit=[0,1,0,68,30,0,'镜返'];
 // 每次出招锁定当时的觉醒状态，防止中途退觉漏判或重复发射。
 const isTechnique=a=>specials.includes(a)||a==='second'||a==='extra'||a.startsWith('scroll');
 const boostedMoves=new Map();
+const startBeans=2,awakeSpeed=1.22;
+const awakeRun=p=>p.awake?1+.36*(p.awake/480)**1.5:1;
+const awakeCD=(p,n)=>p.awake?Math.ceil(n*.8):n;
 function combatMove(k,a,boost){
  if(airborne.includes(a)){
    const j=combatMove(k,'j'+(airborne.indexOf(a)+1),boost);
@@ -135,10 +138,10 @@ function combatMove(k,a,boost){
  if(boostedMoves.has(key))return boostedMoves.get(key);
  const m=base.slice();
  if(k===4&&/^j[1-5]$/.test(a))m[5]+=16;
- if(a==='shot')m[2]=Math.round((m[0]+m[1]+m[2])/1.15)-m[0]-m[1];
+ if(a==='shot')m[2]=Math.round((m[0]+m[1]+m[2])/awakeSpeed)-m[0]-m[1];
  else if(/^j[1-5]$/.test(a)){
-   m[0]=Math.round((m[0]+7)/1.15)-7;
-   m[2]=Math.round(m[2]/1.15)
+   m[0]=Math.max(1,Math.round((m[0]+7)/awakeSpeed)-7);
+   m[2]=Math.round(m[2]/awakeSpeed)
  }else if(isTechnique(a)){
    m[3]=Math.round(m[3]*1.15);m[5]=Math.round(m[5]*1.15)
  }
@@ -160,7 +163,7 @@ const links=['j1','j2','j3','j4','heel','rush'];
 const follow={j1:'j2',rush:'j2',j2:'j3',j3:'j4',j4:'j5',heel:'j5'};
 const breakRange=52;
 function actor(i,kind,x){
- return {meter:0,stance:false,charge:0,channel:0,veil:0,states:{},controlDebt:0,controlClock:0,strike:0,phaseTime:0,perfect:false,iron:0,mirror:0,restore:0,ice:0,i,kind,x,y:310,d:i?-1:1,life:BASE_HP,maxHP:BASE_HP,scroll:equipped[i][kind],power:0,phase3:0,qi:100,empty:0,gasTick:0,beans:1,extraCD:0,duoCD:0,kickOff:0,guard:100,vx:0,vy:0,ground:true,jumps:0,airDash:false,walk:0,
+ return {meter:0,stance:false,charge:0,channel:0,veil:0,states:{},controlDebt:0,controlClock:0,strike:0,phaseTime:0,perfect:false,iron:0,mirror:0,restore:0,ice:0,i,kind,x,y:310,d:i?-1:1,life:BASE_HP,maxHP:BASE_HP,scroll:equipped[i][kind],power:0,phase3:0,qi:100,empty:0,gasTick:0,beans:startBeans,extraCD:0,duoCD:0,kickOff:0,guard:100,vx:0,vy:0,ground:true,jumps:0,airDash:false,walk:0,
  a:'',f:0,hit:false,cancel:0,stun:0,block:0,hold:false,parry:0,lock:0,regen:0,inv:0,cd:0,dash:0,dc:0,dd:1,slip:0,dodgeCD:0,dodge:false,
  pursue:0,pin:0,phase2:0,toss:0,rebound:0,bounced:false,escapeCD:0,reply:0,landing:0,guardAge:0,runFrame:0,prevMove:'',prevF:0,closeFrames:0,broken:0,chain:0,damage:0,lifts:0,combo:0,sum:0,show:0,skip:-1,down:0,tech:0,buf:[],keys:{},trail:[],flash:0,wasHit:0,evaded:false,wall:0}
 }
@@ -206,7 +209,7 @@ class Arena{
    if(n===46)this.fx('notice',b.x,b.y-58,b.d,b.kind,'出招',16);
    if(n===60)this.input(1,'j');
    if(n>=192&&!a.a&&!b.a&&!a.stun&&!b.stun&&!a.down&&!b.down&&a.ground&&b.ground){
-     this.practice=0;a.x=300;b.x=338;a.life=a.maxHP;b.life=b.maxHP;a.escapeCD=0;a.beans=1
+     this.practice=0;a.x=300;b.x=338;a.life=a.maxHP;b.life=b.maxHP;a.escapeCD=0;a.beans=startBeans
    }
    return {j:n>=60&&n<138}
  }
@@ -243,12 +246,12 @@ class Arena{
  start(p,a){
  Object.assign(p,{skyAt:undefined,skyAim:undefined,skyBox:null,reply:0,prevBoost:p.boost,lane:0,boost:!!p.awake,prevMove:p.a,prevF:p.f,a,f:0,hit:false,cancel:0,inv:0,hold:false,parry:0,walk:0,dash:0,slip:0});
  if(finishers.includes(a)&&this.sound)this.sound('seal'+p.kind);
- if(specials.includes(a)){p.cd=skillCooldown;p.phase2=p.phase3=0;p.earned=false}
+ if(specials.includes(a)){p.cd=awakeCD(p,skillCooldown);p.phase2=p.phase3=0;p.earned=false}
  if(a.startsWith('scroll')){
    // 起手锁定落点，留给对手走位时间。
    p.sealX=this.p[1-p.i].x;
    p.originX=p.x;p.impact=null;
-   p.chill=0;p.bladeHits=0;p.chillScale=0;p.extraCD=scrolls[p.scroll][2]*60;p.extraEarned=false;
+   p.chill=0;p.bladeHits=0;p.chillScale=0;p.extraCD=awakeCD(p,scrolls[p.scroll][2]*60);p.extraEarned=false;
    this.fx('notice',p.x,p.y-61,p.d,p.kind,scrolls[p.scroll][0],22)
  }
  if(a==='extra'){
@@ -365,7 +368,7 @@ class Arena{
  if(k==='extra'&&p.scroll>=8){
    const n=p.scroll;
    if(n===8&&p.beans>=4){this.fx('notice',p.x,p.y-66,p.d,p.kind,'豆已满',25);return true}
-   p.extraCD=scrolls[n][2]*60;
+   p.extraCD=awakeCD(p,scrolls[n][2]*60);
    if(n===8){p.beans=Math.min(4,p.beans+2);p.restore=36}
    if(n===9)p.mirror=36;
    if(n===10){p.phaseTime=90;p.perfect=false}
@@ -438,7 +441,7 @@ class Arena{
  p.walk=free&&!p.hold&&!p.states.root?x:0;
  p.runFrame=p.walk?(p.runFrame+1)%16:0;
  const slow=p.states.cold?.40:p.states.wind?.35:p.states.pull?.30:0;
- let speed=p.walk*(1-slow*(p.iron?.5:1))*(p.phaseTime&&p.perfect?1.4:1)*(p.ground?4.55:3.95);
+ let speed=p.walk*awakeRun(p)*(1-slow*(p.iron?.5:1))*(p.phaseTime&&p.perfect?1.4:1)*(p.ground?4.55:3.95);
  if(p.cancel)p.cancel--;
  if(p.dash){
    const n=stride.length-p.dash;
@@ -502,11 +505,13 @@ class Arena{
  }
  }
  if(p.kind>=4)speed=heroMotion(this,p,o,speed);
- if(p.kind===4&&!p.a&&!p.dash&&(p.awake||p.fury))speed*=1.18;
+ if(p.kind===4&&!p.a&&!p.dash&&p.fury&&!p.awake)speed*=1.18;
  // 普攻随目标跟进，给前伸的手脚留出空间，避免两人重叠。
  if(['j1','j2','j3','j4','j5','wheel','heel','rush'].includes(p.a)&&speed*p.d>0)
    speed=p.d*Math.min(Math.abs(speed),Math.max(0,(o.x-p.x)*p.d-40));
- if(p.dash||p.a==='moon'||p.a==='pierce'||p.a==='rush'&&p.f<8){p.trail.unshift({x:p.x,y:p.y,t:6,d:p.d,dash:p.dash,a:p.a,f:p.f})}
+ if(p.awake&&(p.a||p.dash||Math.abs(speed)+Math.abs(p.vx)>1||Math.abs(p.vy)>2)){
+  if(!(this.t%2))p.trail.unshift({x:p.x,y:p.y,t:12,d:p.d,dash:p.dash,a:p.a,f:p.f,echo:true,walk:p.walk,ground:p.ground,vy:p.vy})
+ }else if(p.dash||p.a==='moon'||p.a==='pierce'||p.a==='rush'&&p.f<8){p.trail.unshift({x:p.x,y:p.y,t:6,d:p.d,dash:p.dash,a:p.a,f:p.f})}
  p.trail=p.trail.filter(t=>--t.t>0);
  if(p.ice&&p.stun)return;
  if(p.pin&&p.stun){p.pin--;return}
@@ -932,7 +937,7 @@ class Arena{
    }
    this.hit(...h)
  }
- if(this.stage){for(const p of this.p)solid(this,p,p.origin);track(this)}
+ if(this.stage){interact(this);for(const p of this.p)solid(this,p,p.origin);track(this)}
  if(this.rows)for(let p of this.p)if(!p.life&&p.bench.life)this.switchIn(p,true);
  if(this.mode){
  if((this.left!==Infinity&&--this.left<=0)||!l.life||!r.life){
