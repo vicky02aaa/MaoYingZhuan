@@ -1,4 +1,5 @@
 'use strict';
+const BASE_HP=1500,ultimateRates={normal:.25,sky4:416/1500,sky5:444/1500};
 const cap=(v,l,h)=>Math.max(l,Math.min(h,v)), names=['夜无痕','白藏锋'];
 // 前摇、有效、收招、伤害、受击硬直、距离、招式名。以 60 Hz 为准。
 const moves={
@@ -156,7 +157,7 @@ const links=['j1','j2','j3','j4','heel','rush'];
 const follow={j1:'j2',rush:'j2',j2:'j3',j3:'j4',j4:'j5',heel:'j5'};
 const breakRange=52;
 function actor(i,kind,x){
- return {meter:0,stance:false,charge:0,channel:0,veil:0,states:{},controlDebt:0,controlClock:0,strike:0,phaseTime:0,perfect:false,iron:0,mirror:0,restore:0,ice:0,i,kind,x,y:310,d:i?-1:1,life:1000,scroll:equipped[i][kind],power:0,phase3:0,qi:100,empty:0,gasTick:0,beans:1,extraCD:0,duoCD:0,kickOff:0,guard:100,vx:0,vy:0,ground:true,jumps:0,airDash:false,walk:0,
+ return {meter:0,stance:false,charge:0,channel:0,veil:0,states:{},controlDebt:0,controlClock:0,strike:0,phaseTime:0,perfect:false,iron:0,mirror:0,restore:0,ice:0,i,kind,x,y:310,d:i?-1:1,life:BASE_HP,maxHP:BASE_HP,scroll:equipped[i][kind],power:0,phase3:0,qi:100,empty:0,gasTick:0,beans:1,extraCD:0,duoCD:0,kickOff:0,guard:100,vx:0,vy:0,ground:true,jumps:0,airDash:false,walk:0,
  a:'',f:0,hit:false,cancel:0,stun:0,block:0,hold:false,parry:0,lock:0,regen:0,inv:0,cd:0,dash:0,dc:0,dd:1,slip:0,dodgeCD:0,dodge:false,
  pursue:0,pin:0,phase2:0,toss:0,rebound:0,bounced:false,escapeCD:0,reply:0,retry:false,landing:0,guardAge:0,runFrame:0,prevMove:'',prevF:0,closeFrames:0,broken:0,chain:0,damage:0,lifts:0,combo:0,sum:0,show:0,skip:-1,down:0,tech:0,buf:[],keys:{},trail:[],flash:0,wasHit:0,evaded:false,wall:0}
 }
@@ -165,7 +166,7 @@ class Arena{
  this.mode=mode;this.kinds=kinds;this.flat=flat;this.wins=[0,0];this.round=1;this.dummy=0;this.seed=19;this.reset();
  }
  reset(){
- this.p=this.kinds.map((k,i)=>actor(i,k,i?416:224));this.t=0;this.left=5400;this.slow=0;this.slowOwner=null;this.reversal=null;this.freeze=0;this.seed=19;this.fields=[];this.shots=[];this.effects=[];this.shake=0;this.end=null;this.intro=this.mode?55:0;this.ai={};this.plan=0;this.feed=[];this.aiHold=0;
+ this.p=this.kinds.map((k,i)=>actor(i,k,i?416:224));this.finalCut=null;this.t=0;this.left=5400;this.slow=0;this.slowOwner=null;this.reversal=null;this.freeze=0;this.seed=19;this.fields=[];this.shots=[];this.effects=[];this.shake=0;this.end=null;this.intro=this.mode?55:0;this.ai={};this.plan=0;this.feed=[];this.aiHold=0;
  }
  next(){if(this.end.match){this.round=1;this.wins=[0,0]}else this.round++;this.reset()}
  rand(){this.seed=(this.seed*1664525+1013904223)>>>0;return this.seed/4294967296}
@@ -197,7 +198,7 @@ class Arena{
    if(n===46)this.fx('notice',b.x,b.y-58,b.d,b.kind,'出招',16);
    if(n===60)this.input(1,'j');
    if(n>=192&&!a.a&&!b.a&&!a.stun&&!b.stun&&!a.down&&!b.down&&a.ground&&b.ground){
-     this.practice=0;a.x=300;b.x=338;a.life=b.life=1000;a.escapeCD=0;a.beans=1
+     this.practice=0;a.x=300;b.x=338;a.life=a.maxHP;b.life=b.maxHP;a.escapeCD=0;a.beans=1
    }
    return {j:n>=60&&n<138}
  }
@@ -595,6 +596,14 @@ class Arena{
  if(o.states.weak)dam=Math.floor(dam*1.12);
  if(p.states.ambush&&/^j[1-5]$/.test(a)){dam=Math.floor(dam*1.25);delete p.states.ambush}
  if(this.trial)dam=this.trial.damage(p,o,a,dam);
+ if(fin>=0){
+   const special=p.boost&&ultimateRates[a];
+   const bonus=a==='sky4'?14*(o.states.bleeding?.petals||0):14*p.meter;
+   dam=special?Math.max(1,Math.round(o.maxHP*(special+bonus/BASE_HP))):Math.ceil(o.maxHP*ultimateRates.normal);
+   if(o.life>0&&o.life<=o.maxHP*ultimateRates.normal&&dam>=o.life)
+     this.finalCut={frames:48,kind:p.kind,dir,side:p.i};
+   dam=Math.min(dam,o.life)
+ }
  o.chain++;o.damage+=dam;
  p.combo=o.chain;p.sum=o.damage;p.show=80;
  if(a!=='shot'&&p.a===a)p.cancel=10;
@@ -706,6 +715,11 @@ class Arena{
  }
  tick(keys=[{},{}]){
  if(this.end)return;
+ if(this.finalCut){
+   if(--this.finalCut.frames>0)return;
+   if(this.finalCut.result){this.end=this.finalCut.result;this.finalCut=null;return}
+   this.finalCut=null
+ }
  this.t++;this.effects=this.effects.filter(e=>--e.n>0);this.shake*=.78;
  if(this.intro){this.intro--;return}
  // 独立资源时钟按 60Hz 对战时间计，暂停和开场均不计时。
@@ -910,8 +924,8 @@ class Arena{
  if(this.mode){
  if(--this.left<=0||!l.life||!r.life){
  const diff=l.life+(this.rows?l.bench.life:0)-r.life-(this.rows?r.bench.life:0),win=!diff?-1:diff>0?0:1;if(win>=0)this.wins[win]++;
- this.end={win,match:this.wins.includes(2)}
+ const result={win,match:this.wins.includes(2)};if(this.finalCut)this.finalCut.result=result;else this.end=result
  }
- }else for(let p of this.p)if(!p.life&&!p.stun&&!p.down){p.life=1000;p.inv=18;p.states={}}
+ }else for(let p of this.p)if(!p.life&&!p.stun&&!p.down){p.life=p.maxHP;p.inv=18;p.states={}}
  }
 }

@@ -8,7 +8,7 @@ for(let k=0;k<4;k++)for(let i=0;i<2;i++){
  let p=g.p[i],o=g.p[1-i];g.p[0].x=300;g.p[1].x=338
  function run(n,key={}){while(n--)g.tick(i?[{},key]:[key,{}])}
  g.input(1-i,'j');run(4);run(1,{s:true})
- ok(!p.reply&&!o.stun&&p.life===1000&&p.guard===90,'ordinary')
+ ok(!p.reply&&!o.stun&&p.life===1500&&p.guard===90,'ordinary')
  g.input(i,'j');run(10,{s:true,j:true})
  ok(p.a!=='riposte'&&!p.reply,'no return '+k)
  run(45)

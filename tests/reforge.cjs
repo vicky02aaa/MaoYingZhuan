@@ -28,7 +28,7 @@ for(let i=0;i<8;i++){
   const g=duel(0,d),[p,o]=g.p;p.scroll=i;g.input(0,'extra')
   let hits=0
   for(let t=0;t<150;t++){let hp=o.life;g.tick();if(o.life<hp)hits++}
-  result.push([1000-o.life,hits])
+  result.push([1500-o.life,hits])
  }
  assert.deepStrictEqual(result.map(v=>v[1]),[[1,1,0,0,0],[1,1,1,1,0],[3,2,1,0,0],[2,2,2,2,0],[1,1,1,1,1],[5,5,3,0,0],[3,3,0,0,0],[3,3,3,1,0]][i])
  console.log(scrolls[i][0],JSON.stringify(result))
@@ -39,7 +39,7 @@ for(let i=0;i<8;i++){
  g.shots.push({source:0,owner:o,x:o.x-40,y:280,v:-8,vy:0,age:1})
  g.tick();assert(g.shots[0].owner===p)
  for(let i=0;i<10;i++)g.tick()
- assert(o.life===970&&p.life===1000)
+ assert(o.life===1470&&p.life===1500)
  const trial=new TrialRun(0,0);trial.arts=trialArts.filter(a=>['air','scroll'].includes(a.id))
  for(const a of [...airborne,'burn','dashSeal',...scrolls.map((_,i)=>'scroll'+i)])assert.equal(trial.damage(p,o,a,40),50)
 }

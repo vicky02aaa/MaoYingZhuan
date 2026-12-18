@@ -12,8 +12,8 @@ for(let i=0;i<2;i++)for(let k=0;k<4;k++){
  for(let s=0;s<8;s++){
   equipped[i][k]=s;reset()
   run(38,'extra')
-  if(p.beans!==2||o.life===1000)console.log(s,p.beans,o.life,p.a,p.extraCD)
-  ok(p.scroll===s&&o.life<1000&&p.beans===2,'book '+[i,k,s])
+  if(p.beans!==2||o.life===1500)console.log(s,p.beans,o.life,p.a,p.extraCD)
+  ok(p.scroll===s&&o.life<1500&&p.beans===2,'book '+[i,k,s])
   ok(p.extraCD===scrolls[s][2]*60-37&&!p.cd&&p.qi===100,'cd')
   ok(p.power>0&&o.power>0,'power')
  }

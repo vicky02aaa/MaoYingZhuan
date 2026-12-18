@@ -15,7 +15,7 @@ for(let i of [0,1]){
   for(let j=0;j<6;j++)g.tick()
   const expected=n>=18&&n<=26
   assert.equal(p.iai,expected);assert.equal(g.fields.some(e=>e.heroField==='rift'),expected)
-  const hp=o.life;assert(hp<1000)
+  const hp=o.life;assert(hp<1500)
   if(n===26)o.x=i?620:20
   for(let j=0;j<30;j++)g.tick()
   assert.equal(o.life<hp,n===18)
@@ -24,13 +24,13 @@ for(let i of [0,1]){
   const {g,p,o}=match(5,i,39)
   g.input(i,'i',{s:true});g.input(1-i,'j')
   for(let j=0;j<24;j++)g.tick()
-  assert(p.returnCut&&p.life===1000&&o.life<1000&&p.meter>0)
+  assert(p.returnCut&&p.life===1500&&o.life<1500&&p.meter>0)
  }
  {
   const {g,p,o}=match(5,i,305)
   p.power=100;g.input(i,'wake');g.tick();g.input(i,'o')
   for(let j=0;j<32;j++)g.tick()
-  assert(!p.beans&&!p.awake&&!p.meter&&o.life===514,[o.life,p.meter])
+  assert(!p.beans&&!p.awake&&!p.meter&&o.life===1014,[o.life,p.meter])
  }
  console.log('ronin checks passed',i)
 }

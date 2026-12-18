@@ -7,7 +7,7 @@ for(let k=0;k<4;k++)for(let dir of [1,-1]){
  let [p,o]=g.p;p.x=320-dir*d/2;o.x=320+dir*d/2;p.dir=dir;o.dir=-dir;g.input(0,key)
  let hits=[]
  for(let t=0;t<110;t++){let n=o.life;g.tick([{j:key==='j'},{}]);if(o.life<n)hits.push(p.a)}
- return [1000-o.life,hits]
+ return [1500-o.life,hits]
  }
  assert.deepStrictEqual(trial(38,'j'),[[200,190,214,178][k],['j1','j2','j3','j4','j5']])
  assert.equal(trial(38,'uShot')[0],[30,30,50,35][k])

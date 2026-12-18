@@ -17,8 +17,8 @@ Object.assign(moves,{
  spark:[0,1,0,16,5,0,'落雷'],aidHit:[0,1,0,46,18,50,'援'],echo:[0,1,0,28,14,48,'影击'],duo:[11,6,30,260,36,120,'合击']
 });
 specials.push('palm','steam','quake','zip','cloud','bolt');
-const fields=['fury','furyUsed','meter','stance','kind','power','life','guard','extraCD','cd','awake','snow','armor','count','snowCD','bonus'];
-function fighter(kind){return {fury:0,furyUsed:false,meter:0,stance:false,kind,power:0,life:1000,guard:100,extraCD:0,cd:0,awake:0,snow:0,armor:0,count:0,snowCD:0,bonus:0}}
+const fields=['maxHP','fury','furyUsed','meter','stance','kind','power','life','guard','extraCD','cd','awake','snow','armor','count','snowCD','bonus'];
+function fighter(kind){return {fury:0,furyUsed:false,meter:0,stance:false,kind,power:0,life:BASE_HP,maxHP:BASE_HP,guard:100,extraCD:0,cd:0,awake:0,snow:0,armor:0,count:0,snowCD:0,bonus:0}}
 class Squad extends Arena{
  constructor(mode,rows,flat){
   super(mode,rows.map(r=>r[0]),flat);this.rows=rows.map(r=>r.slice());this.reset()
@@ -385,7 +385,7 @@ function moonHit(g,p,o,a,amount,bolt){
  if(!moonDirect(a))return;
  const bleed=o.states.bleeding,stacks=bleed?.petals||0;
  if(stacks&&p.life>0){
-   const max=g.trial&&p.i===1?g.trial.path.at(-1).life:1000;
+   const max=p.maxHP;
    const gain=Math.max(0,Math.min(max-p.life,Math.floor(amount*(blood?.23:.13)),blood?22:13));
    if(gain){p.life+=gain;g.fx('notice',p.x,p.y-74,p.d,4,'汲血 +'+gain,19)}
  }
@@ -400,7 +400,7 @@ function moonHit(g,p,o,a,amount,bolt){
  }
  if(blood&&['j5','air3','shot','up4','down4'].includes(a))
    bloodEcho(g,p,o.x+p.d*38,o.y,-p.d,12,68)
- if(p.life<=350&&p.meter===3&&!p.awake&&!p.furyUsed){
+ if(p.life<=p.maxHP*.35&&p.meter===3&&!p.awake&&!p.furyUsed){
    p.furyUsed=true;p.fury=240;g.note(p,'血月暴走')
  }
 }

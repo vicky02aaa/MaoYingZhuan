@@ -9,11 +9,11 @@ const trialArts=[
  {id:'air',name:'扶摇',note:'空中追击与下砸伤害 +25%。',moves:['air','air2','air3','dive'],bonus:.25},
  {id:'shot',name:'鸣弦',note:'远招伤害 +30%。',moves:['shot'],bonus:.3},
  {id:'counter',name:'听钟',note:'正面格挡每击少消耗 4 点防御。'},
- {id:'low',name:'沉舟',note:'气血低于 300 时，受到的伤害降低 12%。'},
+ {id:'low',name:'沉舟',note:'气血低于 30% 时，受到的伤害降低 12%。'},
  {id:'breath',name:'静息',note:'自然回气从每 6 帧 1 点加快到每 4 帧 1 点。'},
  {id:'scroll',name:'研卷',note:'门派技伤害 +25%。',moves:scrolls.map((_,i)=>'scroll'+i).concat('burn','dashSeal'),bonus:.25},
  {id:'finish',name:'藏锋入鞘',note:'奥义伤害 +20%。',moves:finishers,bonus:.2},
- {id:'heal',name:'回春法',note:'立即回复 320 气血。'}
+ {id:'heal',name:'回春法',note:'立即回复 480 气血。'}
 ];
 function trialSample(items,count,random){
  const pool=items.slice();
@@ -22,10 +22,10 @@ function trialSample(items,count,random){
 
 class TrialRun{
  constructor(hero,scroll,random=Math.random){
-   this.hero=hero;this.scroll=scroll;this.life=1000;this.depth=0;
+   this.hero=hero;this.scroll=scroll;this.maxHP=BASE_HP;this.life=this.maxHP;this.depth=0;
    this.arts=[];this.path=[];this.phase='map';
    this.route=trialStages.map((stages,depth)=>trialSample(names.map((_,i)=>i).filter(kind=>kind!==hero),stages.length,random)
-     .map((kind,index)=>({...stages[index],kind,life:[260,390,560][depth],damage:[.24,.34,.42][depth]})));
+     .map((kind,index)=>({...stages[index],kind,life:[390,585,840][depth],damage:[.24,.34,.42][depth]})));
    this.drafts=this.route.map(()=>trialSample(trialArts,trialArts.length,random).filter(a=>scroll<8||a.id!=='scroll'));
  }
  enter(index){
@@ -36,7 +36,7 @@ class TrialRun{
    fight.trial=this;
    fight.p[0].life=this.life;
    fight.p[0].scroll=this.scroll;
-   fight.p[1].life=node.life;
+   fight.p[1].life=fight.p[1].maxHP=node.life;
    fight.left=5400;
    return fight;
  }
@@ -52,7 +52,7 @@ class TrialRun{
    if(this.phase!=='reward'||!this.offer[index])return;
    const art=this.offer[index];
    this.arts.push(art);
-   if(art.id==='heal')this.life=Math.min(1000,this.life+320);
+   if(art.id==='heal')this.life=Math.min(this.maxHP,this.life+480);
    this.depth++;
    this.phase='map';
  }
@@ -63,7 +63,7 @@ class TrialRun{
      if(art)return Math.floor(value*(1+art.bonus));
    }
    if(defender.i===0){
-     const guard=defender.life<300&&this.has('low') ? .88 : 1;
+     const guard=defender.life<defender.maxHP*.3&&this.has('low') ? .88 : 1;
      return Math.max(1,Math.floor(value*this.path.at(-1).damage*guard));
    }
    return value;

@@ -15,7 +15,7 @@ for(let k=4;k<10;k++)for(let i of [0,1]){
  }
  for(let [key,opt] of [['i',{}],['i',{s:true}],['i',{u:true}],['uShot',{}],['uShot',{s:true}],['o',{}],['j',{}]]){
    setup();p.beans=4;g.input(i,key,opt);run(104,key==='j'?{j:true}:opt)
-   assert(o.life<1000,[k,i,key,JSON.stringify(opt)].join())
+   assert(o.life<1500,[k,i,key,JSON.stringify(opt)].join())
    if(key==='o')assert.equal(p.beans,0)
    if(key==='j')assert.equal(p.combo,5)
  }
@@ -23,7 +23,7 @@ for(let k=4;k<10;k++)for(let i of [0,1]){
  run(50);assert.equal(p.meter,0);assert.equal(p.beans,2)
  setup(308);for(let j=0;j<3;j++){g.input(i,'i');run(110)}
  assert(!p.phase2&&!p.phase3&&p.cd>0)
- if(k===5||k===6){setup();g.input(i,'i');run(36,{i:true});assert(p.charge>=30);run(30);assert(o.life<1000)}
+ if(k===5||k===6){setup();g.input(i,'i');run(36,{i:true});assert(p.charge>=30);run(30);assert(o.life<1500)}
  const rows=[[k,0,1],[k,1,0]];g=new Squad(2,rows,true);g.intro=0;p=g.p[i];p.meter=2;g.switchIn(p);assert.equal(p.bench.meter,2);g.switchIn(p);assert.equal(p.meter,2)
  const trial=new TrialRun(k,0);assert.equal(trial.enter(0).p[0].kind,k)
  console.log(names[k],i,'passed')

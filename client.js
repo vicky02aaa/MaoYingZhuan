@@ -297,7 +297,7 @@ function chooseTrial(){
 }
 function trialOverview(){
  const life=trial.phase==='fight'?G.p[0].life:trial.life;
- return '气血 '+life+' / 1000　·　武学 '+(trial.arts.map(art=>art.name).join('、')||'暂无');
+ return '气血 '+life+' / '+trial.maxHP+'　·　武学 '+(trial.arts.map(art=>art.name).join('、')||'暂无');
 }
 function showTrial(){
  const info='<p>'+names[trial.hero]+'　·　'+scrolls[trial.scroll][0]+'<br>'+trialOverview()+'</p>';
@@ -400,7 +400,7 @@ function rebind(code){
  bind[i][j]=code;bindings(note);guide();save()
 }
 
-function fill(){G.p.forEach(p=>{p.states={};p.controlDebt=p.controlClock=0;p.life=1000;p.qi=p.guard=100;p.beans=4;p.power=100;p.phase3=0;p.empty=p.escapeCD=p.extraCD=p.phase2=p.cd=p.duoCD=0;if(G.rows){p.bench.life=1000;p.bench.power=100;p.bench.extraCD=0;p.bench.cd=p.swap=p.assist=0}})}
+function fill(){G.p.forEach(p=>{p.states={};p.controlDebt=p.controlClock=0;p.life=p.maxHP;p.qi=p.guard=100;p.beans=4;p.power=100;p.phase3=0;p.empty=p.escapeCD=p.extraCD=p.phase2=p.cd=p.duoCD=0;if(G.rows){p.bench.life=p.bench.maxHP;p.bench.power=100;p.bench.extraCD=0;p.bench.cd=p.swap=p.assist=0}})}
 function showEnd(){
  if(trial){trial.settle(G);showTrial();return}
  let e=G.end;dialog('end',e.win<0?'平局':label(e.win)+' · '+names[G.p[e.win].kind]+(e.match?' 获胜':' 胜出'),'<h2>'+G.wins.join('　比　')+'</h2><p>'+(e.match?'对决结束':'第 '+G.round+' 回合结束')+'</p>'+row(button(e.match?'再战一场':'下一回合','next','primary'),button('选择角色','select'),button('回训练场','home')))
@@ -513,10 +513,11 @@ for(let b of $('touch').querySelectorAll('button')){
 function write(id,s){if($(id).textContent!==s)$(id).textContent=s}
 function draw(){
  render(G,debug,shake);
+ if(G.finalCut)execution(G);
  if(G.rows&&G.p.some((p,i)=>document.querySelectorAll('.identity')[i].textContent!==names[p.kind]))heads();
  showTeam();
  for(let p of G.p){let i=p.i;
- const maxLife=i&&G.trial?G.trial.path.at(-1).life:1000;
+ const maxLife=p.maxHP,enemy=G.p[1-i];$('ab'+i+'3').classList.toggle('execute',p.beans>=4&&enemy.life>0&&enemy.life<=enemy.maxHP*.25);
  $('life'+i).style.width=p.life/maxLife*100+'%';$('qi'+i).style.width=p.qi+'%';
  write('val'+i,p.life+' / '+maxLife);resources(p,i);
  write('win'+i,G.mode&&!trial?'◆'.repeat(G.wins[i])+'◇'.repeat(2-G.wins[i]):'')

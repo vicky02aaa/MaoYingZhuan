@@ -1747,3 +1747,13 @@ function boltArt(s,t,col){
  if(s.source===9){skySeal(0,0,r*.72,t*.09,'#ffe6a1',8);skyRing(0,0,r,r,col,2)}
  c.restore()
 }
+function execution(g){
+ const z=g.finalCut,v=(48-z.frames)/48,k=z.kind,u=1-(1-v)**3;
+ c.save();rect(0,0,640,360,display.flash&&v<.05?'#fff2d4':'#172420db');
+ brushTrace([0,208,181,184,372,161,640,128],93);
+ stroke60('#ce4434',3,0,214,640*u,214-97*u);
+ c.save();c.translate(z.side?461:179,229);c.scale((z.side?-1:1)*(2.4+u*.44),2.84);
+ const a=['j3','j5','j4','j5','j2','extra','j5','shot','j4','j3'][k];
+ celActor({...actor(z.side,k,0),x:0,y:0,d:1,a,f:moveOf(k,a)[0]+1+Math.floor(v*3)},g.t,false,false);
+ c.restore();glyph('绝  影',320,173,'#fff3d6',36);glyph(names[k]+' · '+moves[finishers[k]][6],320,207,'#ffd084',14);c.restore()
+}

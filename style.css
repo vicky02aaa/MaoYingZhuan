@@ -198,3 +198,6 @@ body:not(.night) .brand i{background:#9a3526;color:#ffefd7}
 .brand b,.brand span{white-space:nowrap}
 .brand span{letter-spacing:.035cqw}
 body:not(.night) #stats{background:linear-gradient(90deg,#182826ea,#182826d9 70%,#182826bf);padding:.32cqw .7cqw;color:#fff5dc;text-shadow:none}
+.hp{position:relative}.hp:after{content:"";position:absolute;inset:-12% auto -12% 25%;width:.25cqw;background:#ef4937;box-shadow:0 0 0 1px #321318}
+.ability.execute{border-color:#ff6e54;background:#822717;box-shadow:0 0 .8cqw #ed4439}
+.ability.execute:before{content:"斩";position:absolute;right:-.2em;top:-.5em;color:#fff5bc;background:#bf3326;border-radius:50%;padding:.08em .35em}

@@ -12,13 +12,13 @@ for(let k=0;k<4;k++)for(let i=0;i<2;i++){
  function step(t,key,def={}){let keys=[{},{}];if(key)keys[i][key]=true;keys[1-i]=def;while(t--)g.tick(keys)}
  for(const active of [false,true]){
   setup(active);p.qi=0;step(60);ok(p.qi===(active?15:10),'gas')
-  setup(active);g.input(i,'uShot');step(45);ok(1000-o.life===[30,30,43,35][k],'damage')
+  setup(active);g.input(i,'uShot');step(45);ok(1500-o.life===[30,30,43,35][k],'damage')
  }
  for(const a of [openers[k],'second','extra','scroll0','scroll1','scroll2','scroll3']){
    setup();g.start(p,a);let m=moveOf(k,a);p.f=m[0]+(a==='scroll0'?25:a==='scroll2'?13:1)
    let b=g.box(p);ok(b&&b[2]*(a==='scroll2'?3:1)>=Math.round(m[5]*1.15),'reach '+a)
    g.hit(p,o,a,p.d,'')
-   ok(1000-o.life===Math.round(m[3]*1.15),'skill damage '+a)
+   ok(1500-o.life===Math.round(m[3]*1.15),'skill damage '+a)
  }
  function pace(active,key){
   setup(active);g.input(i,key)
@@ -43,7 +43,7 @@ for(let k=0;k<4;k++)for(let i=0;i<2;i++){
    ok(mode==='guard'?o.hold:mode==='jump'?o.vy<0:o.walk,'defense')
    if(mode==='guard'){step(35,'uShot',def);ok(o.life===hp,'next guarded')}
  }
- setup();p.awake=3;g.input(i,'uShot');step(46);ok(!p.awake&&1000-o.life===[30,30,43,35][k],'expires')
+ setup();p.awake=3;g.input(i,'uShot');step(46);ok(!p.awake&&1500-o.life===[30,30,43,35][k],'expires')
 }
 console.log(count+' passed')
 `)
