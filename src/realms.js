@@ -17,8 +17,8 @@ function positions(g){
 function track(g){
  const [p,q]=g.p,m=g.cam,dx=Math.abs(p.x-q.x),dy=Math.abs(p.y-q.y),top=Math.min(p.y,q.y),foot=Math.max(p.y,q.y);
  const z=Math.min(1.09,540/(dx+90),203/(dy+93))*(g.effects.some(e=>e.type==='ultimate'&&e.n>10)?.94:1);
- m.z=Math.min(m.z+(z-m.z)*.12,570/(dx+40),219/(dy+76));
- const a=300/m.z,b=111/m.z;
+ m.z=Math.min(m.z+(z-m.z)*.12,548/(dx+40),219/(dy+76));
+ const a=278/m.z,b=111/m.z;
  m.x=cap(m.x+((p.x+q.x)/2-m.x)*.14,Math.max(p.x,q.x)-a,Math.min(p.x,q.x)+a);
  m.y=cap(m.y+((top+foot)/2-72-m.y)*.13,foot-b,top-70+b)
 }
@@ -26,7 +26,7 @@ function solid(g,p,prev,old=p.y){
  for(const [l,r,h,type] of g.tiles)if(type==='rock'&&old>h&&p.y>h&&Math.max(p.x,prev)>l-9&&Math.min(p.x,prev)<r+9){
   p.x=prev<=l?l-9:prev>=r?r+9:p.x<(l+r)/2?l-9:r+9;p.vx=0
  }
- p.x=cap(p.x,14,g.width-14)
+ p.x=cap(p.x,g.wallLeft,g.wallRight)
 }
 function terrainTick(g){
  const old=g.tiles;g.clock++;

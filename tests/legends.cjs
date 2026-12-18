@@ -17,7 +17,7 @@ for(let k=4;k<10;k++)for(let i of [0,1]){
    setup();p.beans=4;g.input(i,key,opt);run(104,key==='j'?{j:true}:opt)
    assert(o.life<1500,[k,i,key,JSON.stringify(opt)].join())
    if(key==='o')assert.equal(p.beans,0)
-   if(key==='j')assert.equal(p.combo,5)
+   if(key==='j')assert.equal(p.combo,1)
  }
  setup();for(let j=0;j<3;j++){g.input(i,'i');run(16)}
  run(50);assert.equal(p.meter,0);assert.equal(p.beans,2)

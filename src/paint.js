@@ -725,6 +725,7 @@ function render(g,debug,shake){
  const pan=display.depth?Math.round(cameraX):0;
  const ultimate=display.effects&&display.flash&&g.effects.some(e=>e.type==='ultimate'&&e.n>10);
  if(ultimate)c.filter='grayscale(100%) brightness(52%)';
+ if(!g.stage){c.save();c.translate(18,0);c.scale(604/640,1)}
  if(g.stage){backdrop(g);c.filter="none";c.save();c.translate(320,220);c.scale(g.cam.z,g.cam.z);c.translate(-g.cam.x,-g.cam.y);platforms(g)}else if(display.wash){inkStage(g,t,pan);c.filter="none"}else{
  c.drawImage(scene,-6+Math.round(pan*.18),0,652,360);
  c.drawImage(forest,-15+Math.round(pan*.45),0,670,360);
@@ -943,7 +944,7 @@ function render(g,debug,shake){
  }
  c.restore()
  }
- if(g.stage){foreground(g);c.restore()}
+ if(g.stage){foreground(g);c.restore()}else {boundaryWalls(g);c.restore()}
  for(const p of g.p)if(p.kind>=4)legendGauge(p,g.rows);
  for(const p of g.p)if(finishers.includes(p.a))skyBanner(p);
  c.restore()

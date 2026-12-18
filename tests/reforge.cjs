@@ -11,7 +11,7 @@ for(let k=0;k<4;k++)for(let awake of [0,200])for(let mash of [false,true]){
    g.input(0,'j',{u:lift})
    let frames=[]
    for(let t=0;t<90;t++){
-     if(mash&&t)g.input(0,'j')
+     if(t&&(mash||t%7===0))g.input(0,'j')
      g.tick([{j:true},{}])
      if(p.f===1&&p.a)frames.push([p.a,t])
    }

@@ -10,7 +10,7 @@ for(let k=0;k<4;k++)for(let i=0;i<2;i++){
  function beats(key){
   setup();keys[i][key]=true;g.input(i,key);let a=[],time=0
   for(let t=0;t<230&&a.length<5;t++){
-   const pre=o.life,q=p.qi,frozen=g.freeze
+   if(key==='j'&&t&&t%8===0&&t<=32)g.input(i,'j');const pre=o.life,q=p.qi,frozen=g.freeze
    run(1);if(frozen)continue
    if(key==='j'?o.life<pre:p.qi<q)a.push(time)
    time++

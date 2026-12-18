@@ -210,3 +210,9 @@ body:not(.night) #stats{background:linear-gradient(90deg,#182826ea,#182826d9 70%
 #options button{white-space:nowrap}
 #card .atlas img{height:8.6cqw}
 .atlas button{padding-bottom:.65cqw}
+#card:has(.custom){width:55cqw}
+.custom{display:grid;gap:.8cqw;margin:1.2cqw 0}
+.custom label{display:grid;grid-template-columns:10cqw 1fr 6cqw;gap:1.5cqw;align-items:center;padding:.9cqw 1.2cqw;background:#0b1924;border:1px solid #425460;color:#f8e7ca;font-size:1.22cqw}
+.custom input{width:100%;accent-color:#f4bb72;cursor:pointer}
+.custom output{text-align:right;font-weight:bold;color:#ffc377;font-variant-numeric:tabular-nums}
+#card #ruleHint{color:#92e1cd}

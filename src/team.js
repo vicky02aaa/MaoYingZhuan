@@ -163,7 +163,7 @@ class Squad extends Arena{
    for(let k of ['fury','awake','snowCD'])if(p.bench[k])p.bench[k]--;
    if(!this.p[1-p.i].stun&&!p.tagging&&!this.events.some(e=>e.p===p)){p.usedQ=p.usedE=false}
    if(p.i&&this.mode===1&&p.power===100&&!p.awake&&!p.stun&&!p.a)this.input(1,'wake');
-   if(this.rows&&p.i&&this.mode===1&&this.t%45===0&&!p.a&&!p.stun){
+   if(this.rows&&p.i&&this.mode===1&&this.t%[150,85,45,35,25][this.tier??2]===0&&!p.a&&!p.stun){
     if(p.bench.life&&!p.duoCD)this.input(1,'duo');
     else if(p.bench.life&&!p.swap&&p.life<p.bench.life-160)this.input(1,'tag');
     else if(!p.assist)this.input(1,'aid')

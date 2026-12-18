@@ -160,7 +160,7 @@ function foreground(g){
  scenery(g);
  fragments(g);
  weather(g);
- for(let x of [5,g.width-5]){rect(x-4,280,8,34,'#212725');rect(x-5,280,10,4,g.stage.sun)}
+ boundaryWalls(g)
 }
 function thumb(id){
  const st=realms[id];return st.thumb??=layer(320,180,()=>{
@@ -232,5 +232,33 @@ function scenery(g){
    case 8:oval60(x,y,6,2,'#fb612950');rect(x,y,3,1,S);break;
    case 9:for(let i=-1;i<=1;i++)oval60(x+i*4,y,2,5,'#efd08d90',i*.74)
   }
+ }
+}
+
+// 墙内沿在 x=2，猫侠半宽 12，中心最靠近墙面的位置为 x=14。左右镜像。
+function boundaryWalls(g){
+ const id=g.mapId??0,ink=g.stage?.hue||'#233338',trim=g.stage?.sun||'#d19952',cold=id===5||id===10;
+ for(const right of [false,true]){
+  c.save();if(right){c.translate(g.width,0);c.scale(-1,1)}
+  const edge=wallInset;
+  rect(-640,-300,640+edge,611,ink);
+  for(let j=-6;j<16;j++){
+   const y=310-22*j,w=j%2?33:49;
+   if(y>310)continue;
+   rect(edge-w,y-21,w,21,j%2?'#ffffff0f':'#00000024');
+   stroke60('#091c26',1,edge-w,y-21,edge-w,y,edge,y);
+   stroke60('#efeac844',1,edge-w+1,y-20,edge-2,y-20);
+   stroke60('#00000048',.8,edge-12,y-21,edge-18,y-14,edge-16,y-10,edge-23,y-6);
+  }
+  rect(edge-7,-70,7,380,'#101e25');rect(edge-2,-70,2,380,cold?'#ade8f4':'#ccb488');
+  for(let y=80;y<310;y+=58){
+   rect(edge-28,y,28,7,'#131d22');rect(edge-26,y+1,26,2,trim);rect(edge-5,y+2,3,3,'#ffe5ab');
+  }
+  const p=g.p.find(a=>(right?g.width-a.x:a.x)<=19);
+  if(p||g.effects.some(e=>e.type==='wallBurst'&&(right?e.x>g.width/2:e.x<g.width/2))){
+   const y=(p?.y??280)-25;rect(edge-2,y-24,2,48,'#ffdb81');
+   for(let j=0;j<3;j++)stroke60('#ffe8ac',1,edge,y+j*8,edge-12,y+j*14-5,edge-19,y+j*16)
+  }
+  c.restore()
  }
 }

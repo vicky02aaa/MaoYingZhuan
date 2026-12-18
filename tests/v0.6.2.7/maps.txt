@@ -1,0 +1,13 @@
+local duel keyboard trade passed
+0 映山台 [39, 33, 57, 77]
+1 烟雨竹渡 [33, 26, 31, 65]
+2 绯月樱庭 [41, 29, 27, 48]
+3 千重楼阁 [30, 18, 20, 33]
+4 断剑峰 [28, 27, 28, 29]
+5 极寒雪境 [59, 28, 37, 45]
+6 焚天熔窟 [32, 20, 26, 40]
+7 雷鸣古刹 [51, 18, 25, 39]
+8 幽影鬼市 [28, 24, 30, 37]
+9 万佛悬寺 [26, 22, 28, 47]
+10 苍龙瀑布 [22, 20, 25, 29]
+11 maps × 4 qualities deterministic (ms per 330 simulation ticks with 8 draws including resize), random, flat, zero page errors

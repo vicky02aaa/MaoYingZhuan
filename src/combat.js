@@ -162,9 +162,14 @@ const breakRange=52;
 function actor(i,kind,x){
  return {meter:0,stance:false,charge:0,channel:0,veil:0,states:{},controlDebt:0,controlClock:0,strike:0,phaseTime:0,perfect:false,iron:0,mirror:0,restore:0,ice:0,i,kind,x,y:310,d:i?-1:1,life:BASE_HP,maxHP:BASE_HP,scroll:equipped[i][kind],power:0,phase3:0,qi:100,empty:0,gasTick:0,beans:1,extraCD:0,duoCD:0,kickOff:0,guard:100,vx:0,vy:0,ground:true,jumps:0,airDash:false,walk:0,
  a:'',f:0,hit:false,cancel:0,stun:0,block:0,hold:false,parry:0,lock:0,regen:0,inv:0,cd:0,dash:0,dc:0,dd:1,slip:0,dodgeCD:0,dodge:false,
- pursue:0,pin:0,phase2:0,toss:0,rebound:0,bounced:false,escapeCD:0,reply:0,retry:false,landing:0,guardAge:0,runFrame:0,prevMove:'',prevF:0,closeFrames:0,broken:0,chain:0,damage:0,lifts:0,combo:0,sum:0,show:0,skip:-1,down:0,tech:0,buf:[],keys:{},trail:[],flash:0,wasHit:0,evaded:false,wall:0}
+ pursue:0,pin:0,phase2:0,toss:0,rebound:0,bounced:false,escapeCD:0,reply:0,landing:0,guardAge:0,runFrame:0,prevMove:'',prevF:0,closeFrames:0,broken:0,chain:0,damage:0,lifts:0,combo:0,sum:0,show:0,skip:-1,down:0,tech:0,buf:[],keys:{},trail:[],flash:0,wasHit:0,evaded:false,wall:0}
 }
+// 猫侠的受击半宽 12。中心限位、墙反、投射物及墙面均以同一条内沿为准。
+const wallInset=2;
 class Arena{
+ get wallLeft(){return wallInset+12}
+ get wallRight(){return this.width-wallInset-12}
+
  constructor(mode=0,kinds=[0,1],flat=false){
  this.width=640;this.mode=mode;this.kinds=kinds;this.flat=flat;this.wins=[0,0];this.round=1;this.dummy=0;this.seed=19;this.reset();
  }
@@ -208,16 +213,21 @@ class Arena{
  if(!this.mode)return {s:this.dummy===1};
  if(this.mode===2)return {};
  if(--this.plan<=0){
- this.plan=7+Math.floor(this.rand()*9);this.ai={};let k=this.ai,r=this.rand();
+ const tier=this.tier??2;this.plan=[24,14,7,6,3][tier]+Math.floor(this.rand()*[17,12,9,8,4][tier]);this.ai={};let k=this.ai,r=this.rand();
  const press=key=>this.input(1,key,k);
  if(this.stage&&navigate(this,b,a,k,press))return k;
+ if(tier<2&&!b.stun&&r<[.66,.36][tier]){if(d<110)k.s=true;return k}
+ if(tier<2&&!b.stun)r=this.rand();
  if(b.phase2||b.phase3)press('i');
  else if(a.hold&&d<42&&r>.64){k.s=true;press('uShot')}
  else if(b.stun&&b.chain>=3&&b.beans&&!b.escapeCD&&r<.58)press('escape')
  else if(a.hold&&b.ground&&!b.a&&d<breakRange&&r<.55){k[dx>0?'r':'l']=true;press('j')}
  else if(b.stun){if(r<.4)press('k')}
  else if(b.a&&b.hit&&b.cancel){if(b.a==='lift')press('k');else if(b.a==='air')press('i');else press('j')}
- else if(a.a&&d<80&&r<.42){k.s=true}
+ else if(a.a&&d<80&&r<([.55,.5,.42,.32,.22][tier])){k.s=true}
+ else if(tier>2&&!b.a&&d<=[0,0,0,140,195][tier]&&Math.abs(dy)<53&&r<(tier===4?.84:.57)){
+   if(b.beans===4)press('o');else if(tier===4&&d<=48&&r<.56)press('j');else if(!b.cd)press('i');else if(d<54)press('j');else if(!b.dc&&b.qi>=20){k[dx>0?'r':'l']=true;press('lDash')}else press('uShot')
+ }
  else if(d>48){
  k[dx>0?'r':'l']=true;
  if(dy < -40&&b.ground)press('k');
@@ -255,7 +265,7 @@ class Arena{
    p.d=Math.sign(o.x-p.x)||p.d;
    this.fx('notice',p.x,p.y-63,p.d,p.kind,arts[p.kind][0][6],22)
  }
- p.retry=false;if(finishers.includes(a)){p.beans=0;if((p.kind===4||p.kind===5)&&p.boost)p.awake=0}
+ if(finishers.includes(a)){p.beans=0;if((p.kind===4||p.kind===5)&&p.boost)p.awake=0}
  }
  action(p,b){
  const k=b.key,a=p.a;
@@ -269,7 +279,7 @@ class Arena{
    this.fx('decoy',p.x,p.y,p.d,p.kind,'',26);
    Object.assign(p,{x,y:foe.y,d:Math.sign(foe.x-x),vx:0,vy:0,ground:foe.ground,jumps:foe.ground?0:1,
     a:'',ice:0,fall:false,stun:0,chain:0,lifts:0,damage:0,wasHit:0,flash:0,inv:16,escapeCD:900,beans:p.beans-1,
-    buf:[],pin:0,toss:0,rebound:0,bounced:false,retry:false,mark:0,hold:false,reply:0,airDash:false,skip:-1,trail:[]});
+    buf:[],pin:0,toss:0,rebound:0,bounced:false,mark:0,hold:false,reply:0,airDash:false,skip:-1,trail:[]});
    foe.pursue=0;foe.combo=foe.sum=foe.show=0;
    this.fx('notice',x,p.y-62,p.d,p.kind,'替身',26);this.shake=3;return true
  }
@@ -295,7 +305,7 @@ class Arena{
  // 空挥仅开放普攻派生，不允许无代价冲刺取消。
  const whiff=links.includes(a)&&!p.hit&&p.f>=combatMove(p.kind,a,p.boost)[0]+combatMove(p.kind,a,p.boost)[1]+1;
  if(k==='j'&&p.cancel>6&&(links.includes(a)||airborne.includes(a)||a==='lift'))return false;
- if(a&&!(whiff&&k==='j')&&!(p.cancel&&(
+ if(a&&!((whiff||links.includes(a)&&p.hit)&&k==='j')&&!(p.cancel&&(
     (basic&&['j','i','extra','uShot'].includes(k))||
     (a==='breach'&&k==='j'&&p.f>=moves.breach[0]+5)||
     (['j','k'].includes(k)&&(a==='lift'||(a==='riposte'||a==='second'||a==='grab')&&p.kind===3)&&o.stun&&!o.ground&&!o.toss)||
@@ -394,9 +404,6 @@ class Arena{
  step(p,o,k){
  if(this.reversal?.actor===p){p.buf=[];return}
  const x=p.kickOff?p.wall:+!!k.r- +!!k.l,wasGround=p.ground;
- // 长按仅补发一次。松手、主动切换招式或已完成一串普攻就取消等待。
- if(!k.j)p.retry=false;
- else if(p.stun||p.down||p.block)p.retry=true;
  if(p.landing)p.landing--;
  for(const f of ['pursue','kickOff','reply','stun','broken','block','slip','dodgeCD','dc','lock','inv','regen','show','flash','tech','down','wasHit'])if(p[f])p[f]--;
  // 点按与长按都必须完成整段收招，不能借下一发提前取消。
@@ -422,16 +429,6 @@ class Arena{
  // 松开、改按抓投或气不足时结束连续远招。其他输入优先。
  if(fired&&k.uShot&&!k.s&&!p.a&&!p.buf.length&&!p.dash&&p.qi>=15)
    this.action(p,{key:'uShot',x:0,u:k.u});
- if(p.retry&&k.j&&!k.s&&!p.a&&!p.dash&&!p.buf.length&&p.ground&&!p.stun&&!p.down&&!p.block&&
-    Math.abs(o.x-p.x)<=moveOf(p.kind,'j1')[5]+12&&Math.abs(o.y-p.y)<49&&!o.down&&!o.inv)
-   this.action(p,{key:'j',x:0,u:k.u,s:false});
- // 按住一次只打一套，手动输入优先。
- const m0=combatMove(p.kind,p.a,p.boost);
- if(k.j&&!p.buf.length&&((links.includes(p.a)&&!p.hit&&p.f===m0[0]+m0[1]+1)||
-   ((p.a==='lift'||['riposte','second','grab'].includes(p.a)&&p.kind===3||airborne.includes(p.a))&&p.cancel===6)))
-   this.action(p,{key:'j',x,u:k.u,s:k.s});
- if(k.j&&!p.buf.length&&(links.includes(p.a)||p.a==='riposte'&&p.kind<2||p.a==='breach')&&p.cancel===6)
-   this.action(p,{key:'j',x,u:k.u,s:k.s});
  p.buf=p.buf.filter(b=>--b.ttl>0);
  const free=!p.stun&&!p.down&&!p.dash&&!p.a&&!p.block;
  if(free&&k.s&&p.ground){p.hold=true}
@@ -514,10 +511,15 @@ class Arena{
  if(p.ice&&p.stun)return;
  if(p.pin&&p.stun){p.pin--;return}
  const old=p.y;
- p.x=cap(p.x+speed+p.vx,14,(this.width-14));
+ const proposed=p.x+speed+p.vx;
+ p.x=cap(proposed,this.wallLeft,this.wallRight);
+ if(proposed!==p.x&&!p.rebound){
+  if(Math.abs(p.vx)>4||p.dash===1)this.fx('dust',p.x,p.y,p.d,p.kind,'',10);
+  p.vx=0
+ }
  // 只有被击飞并触墙才反弹。一次连段限一次，触发后给出追击时间。
- if(p.rebound&&!p.bounced&&p.stun&&!p.inv&&((p.x===14&&p.vx<0)||(p.x===(this.width-14)&&p.vx>0))){
-   const type=p.rebound-1,d=p.x===14?1:-1;
+ if(p.rebound&&!p.bounced&&p.stun&&!p.inv&&((p.x===this.wallLeft&&p.vx<0)||(p.x===this.wallRight&&p.vx>0))){
+   const type=p.rebound-1,d=p.x===this.wallLeft?1:-1;
    o.pursue=22;p.pin=type===2?6:0;p.rebound=0;p.bounced=true;p.fall=false;p.ground=false;
    p.vx=d*[9,16,5,8][type];p.vy=[-4,-5,-6,-8][type];p.stun=[30,34,40,38][type];
    this.shake=6;this.fx('wallBurst',p.x,p.y-28,d,type,arts[type][4],30)
@@ -883,7 +885,10 @@ class Arena{
  }
  const radius=s.lane===1?(s.empowered?45:32):s.lane===-1?14:s.source===9?Math.min(33,12+s.age*.85):[8,12,9,10,17,19,14,11,12][s.source];
  const w=s.source===9?radius:s.source===4?19:11;
- return s.y>=-100&&s.y<311&&s.x>=0&&s.x<=this.width&&!(this.contact(other(s.owner),[s.x-w,s.y-radius,w*2,radius*2])&&add(s.owner,'shot',Math.sign(s.v),s.source,s))
+ if(s.x<wallInset||s.x>this.width-wallInset){
+  this.fx('dust',cap(s.x,wallInset,this.width-wallInset),s.y,Math.sign(s.v),s.source,'',9);return false
+ }
+ return s.y>=-100&&s.y<311&&!(this.contact(other(s.owner),[s.x-w,s.y-radius,w*2,radius*2])&&add(s.owner,'shot',Math.sign(s.v),s.source,s))
  });
  if(this.events)this.events=this.events.filter(e=>{
    if(--e.wait>0)return true;
@@ -930,7 +935,7 @@ class Arena{
  if(this.stage){for(const p of this.p)solid(this,p,p.origin);track(this)}
  if(this.rows)for(let p of this.p)if(!p.life&&p.bench.life)this.switchIn(p,true);
  if(this.mode){
- if(--this.left<=0||!l.life||!r.life){
+ if((this.left!==Infinity&&--this.left<=0)||!l.life||!r.life){
  const diff=l.life+(this.rows?l.bench.life:0)-r.life-(this.rows?r.bench.life:0),win=!diff?-1:diff>0?0:1;if(win>=0)this.wins[win]++;
  const result={win,match:this.wins.includes(2)};if(this.finalCut)this.finalCut.result=result;else this.end=result
  }

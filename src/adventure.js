@@ -13,7 +13,7 @@ const trialArts=[
  {id:'breath',name:'静息',note:'自然回气从每 6 帧 1 点加快到每 4 帧 1 点。'},
  {id:'scroll',name:'研卷',note:'门派技伤害 +25%。',moves:scrolls.map((_,i)=>'scroll'+i).concat('burn','dashSeal'),bonus:.25},
  {id:'finish',name:'藏锋入鞘',note:'奥义命中时返还 20 点气。'},
- {id:'heal',name:'回春法',note:'立即回复 480 气血。'}
+ {id:'heal',name:'回春法',note:'立即回复 32% 最大气血。'}
 ];
 function trialSample(items,count,random){
  const pool=items.slice();
@@ -21,11 +21,11 @@ function trialSample(items,count,random){
 }
 
 class TrialRun{
- constructor(hero,scroll,random=Math.random){
-   this.hero=hero;this.scroll=scroll;this.maxHP=BASE_HP;this.life=this.maxHP;this.depth=0;
+ constructor(hero,scroll,random=Math.random,rules=null){
+   this.rules=rules;this.hero=hero;this.scroll=scroll;this.maxHP=rules?.hp1??BASE_HP;this.life=this.maxHP;this.depth=0;
    this.arts=[];this.path=[];this.phase='map';
    this.route=trialStages.map((stages,depth)=>trialSample(names.map((_,i)=>i).filter(kind=>kind!==hero),stages.length,random)
-     .map((kind,index)=>({...stages[index],mapId:1+depth*4+index*2+kind%2,kind,life:[390,585,840][depth],damage:[.24,.34,.42][depth]})));
+     .map((kind,index)=>({...stages[index],mapId:1+depth*4+index*2+kind%2,kind,life:Math.round([390,585,840][depth]*(rules?.hp2??BASE_HP)/BASE_HP),damage:[.24,.34,.42][depth]})));
    this.drafts=this.route.map(()=>trialSample(trialArts,trialArts.length,random).filter(a=>scroll<8||a.id!=='scroll'));
  }
  enter(index){
@@ -34,10 +34,10 @@ class TrialRun{
    this.path.push(node);this.phase='fight';
    const fight=new Duel(1,[this.hero,node.kind],node.flat);
    fight.trial=this;if(typeof realms!=='undefined')useStage(fight,node.mapId,false);
-   fight.p[0].life=this.life;
+   fight.p[0].maxHP=this.maxHP;fight.p[0].life=this.life;
    fight.p[0].scroll=this.scroll;
    fight.p[1].life=fight.p[1].maxHP=node.life;
-   fight.left=5400;
+   fight.tier=this.rules?.tier??2;fight.left=this.rules?(this.rules.time||Infinity)*60:5400;
    return fight;
  }
  settle(fight){
@@ -52,7 +52,7 @@ class TrialRun{
    if(this.phase!=='reward'||!this.offer[index])return;
    const art=this.offer[index];
    this.arts.push(art);
-   if(art.id==='heal')this.life=Math.min(this.maxHP,this.life+480);
+   if(art.id==='heal')this.life=Math.min(this.maxHP,this.life+Math.round(this.maxHP*.32));
    this.depth++;
    this.phase='map';
  }
