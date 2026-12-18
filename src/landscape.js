@@ -61,6 +61,44 @@ function panorama(m){
   }
   if(id===3)for(let j=0;j<11;j++)house(68+j*72,334,36+R()*30,2+(j*3)%5);
   // more motifs
+  if(id===7){
+   house(412,279,101,3);
+   for(let j=0;j<9;j++){let x=98+R()*630,y=69+R()*59;oval60(x,y,96,24,H+'89')}
+   for(let x of [191,641]){rect(x,127,7,169,H);poly('#b33e34',x,136,x+61,143,x+43,152,x+56,158,x,155)}
+  }
+  if(id===8){
+   for(let i=0;i<13;i++)house(i*70,310,43,2+i%3);
+   for(let j=0;j<3;j++){
+    let y=84+j*47;
+    for(let x=0;x<850;x+=27){
+     let h=y+32*Math.sin(x*.009+j);
+     stroke60(H,1.3,x,h,x+27,y+32*Math.sin((x+27)*.009+j));stroke60(H,1,x,h,x,h+14);
+     oval60(x,h+18,14,15,'#fa4b2638');oval60(x,h+18,6,8,S);rect(x-4,h+10,8,2,H);rect(x-4,h+25,8,2,H);rect(x,h+27,1,6,'#ffb566')
+    }
+   }
+  }
+  if(id===9){
+   for(let x of [190,640]){cliff(x,165,102,335,H);house(x,181,50,4)}
+   oval60(420,156,86,86,'#ffdc8770');for(let i=0;i<54;i++){const a=i*rad/54;stroke60(S,1,420+73*Math.cos(a),156+73*Math.sin(a),420+84*Math.cos(a),156+84*Math.sin(a))}
+   oval60(420,259,95,61,H);oval60(420,151,45,55,H);oval60(420,99,17,15,H);
+   oval60(420,164,36,42,'#b18b55');oval60(420,130,41,17,H);
+   for(let d of [-1,1]){
+    oval60(420+d*39,165,6,20,'#b18b55');stroke60(H,2,420+d*9,169,420+d*17,171,420+d*26,167);
+    for(let j=0;j<7;j++)stroke60('#cf9e60',1,420+d*70,229+j*6,420+d*48,249+j*6,420,265+j*6)
+   }
+   oval60(420,156,2,3,S);stroke60(H,2,412,187,420,189,428,187)
+  }
+  if(id===10){
+   for(let j=0;j<9;j++)cliff(106*j,79+R()*121,122,329,H);
+   for(let x of [195,462,562,684])for(let i=0;i<51;i++){
+    const X=x+R()*55,h=115+x%60;
+    stroke60(i%3?'#badfdf9a':'#fffdebcd',R()*3,X,h,X-4,h+84,X-13,282);
+    oval60(X+R()*45-35,277+R()*15,R()*23,R()*12,'#f6ffff65')
+   }
+   for(let j=0;j<48;j++)oval60(120+j*13,166+39*Math.sin(j*.14),9,7,'#385850bb');
+   stroke60('#d4d8b9',2,113,164,97,157,86,134,81,149,63,121);
+   poly(H,75,190,95,151,138,164,121,182,108,179,88,198);oval60(102,171,4,2,S)
+  }
   if(id===4){
    for(let i=0;i<32;i++){
     c.save();c.translate(96+i*21,209+R()*74);c.rotate(R()-.5);const w=i%8?2:6,h=w*19;
