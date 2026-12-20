@@ -121,7 +121,7 @@ class Squad extends Arena{
    return ['02','13','23'].includes(p.bond)?[p.x-w,p.y-h,2*w,h+(p.bond==='23'?100:0)]:[p.x+(p.d<0?-w:0),p.y-h,w,h]
   }
   if(finishers.includes(a))return b;
-  if(a==='quake'){let w=combatMove(p.kind,a,p.boost)[5];return [p.x-w,p.y-60,w*2,72]}
+  if(a==='quake'){let w=activeMove(p)[5];return [p.x-w,p.y-60,w*2,72]}
   if(a==='steam'||a==='cloud')return [b[0],p.y-93,b[2],110];
   return b
  }
@@ -229,7 +229,7 @@ function heroStart(g,p,o,a){
 function heroMotion(g,p,o,speed){
  const k=p.kind,a=p.a;
  if(!a)return speed*roster[k].pace;
- const f=p.f-combatMove(k,a,p.boost)[0];
+ const f=p.f-activeMove(p)[0];
  const plant=(heroField,x,r,wait,life)=>g.fields.push({heroField,fromSkill:characterSkill(a),x:cap(x,15,g.width-15),y:p.y,wait,r,life,p,d:p.d,kind:k,age:0});
  if(a==='down'+k&&f>=0)p.channel=0;
  if(f===1){
