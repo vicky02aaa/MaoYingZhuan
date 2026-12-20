@@ -1,0 +1,42 @@
+name: Publish verified v0.6.5.7
+on:
+  push:
+    branches: [publish-v0657]
+    paths: [.github/workflows/publish-v0657.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'vicky02aaa/MaoYingZhuan' && github.actor == 'vicky02aaa'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify source and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          base=3d1a3bd1a905bfc10984210c5d4073e3f5e3be6a
+          new=3b023ec4acb53f2daa870bc663bdc1f1839e1596
+          test "$(git rev-parse origin/main)" = "$base"
+          echo '143802559904305c589c6890a76cb52f361fd31751885863cbbe45cf8fa63b8e  archive/versions.bundle' | sha256sum -c
+          git fetch --no-tags archive/versions.bundle refs/tags/v0.6.5.7
+          test "$(git rev-parse FETCH_HEAD)" = "$new"
+          git tag v0.6.5.7 "$new"
+          git archive --format=zip -o "$RUNNER_TEMP/MaoYingZhuan-v0.6.5.7-source.zip" v0.6.5.7
+          mkdir "$RUNNER_TEMP/check"
+          (
+            cd "$RUNNER_TEMP/check"
+            unzip -q ../MaoYingZhuan-v0.6.5.7-source.zip
+            python3 build.py
+            echo '80791f86b3732a684629a571329c6e2338a2ac44eddf60d004f53d11f94d1d7f  猫影传-八门-v0.6.5.7.html' | sha256sum -c
+            node tests/low657.cjs
+            cp 猫影传-八门-v0.6.5.7.html ../MaoYingZhuan-v0.6.5.7-game.html
+          )
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          joined=$(git commit-tree 'v0.6.5.7^{tree}' -p "$base" -p "$new" -m "同步 v0.6.5.7 下段十式")
+          git push --atomic origin "$joined:refs/heads/main" refs/tags/v0.6.5.7
+          gh release create v0.6.5.7 --verify-tag --latest --title '猫影传 · 八门 v0.6.5.7 下段十式' --notes-file "$RUNNER_TEMP/check/更新日志-v0.6.5.7.md" "$RUNNER_TEMP/MaoYingZhuan-v0.6.5.7-game.html" "$RUNNER_TEMP/MaoYingZhuan-v0.6.5.7-source.zip"
