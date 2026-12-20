@@ -17,8 +17,8 @@ Object.assign(moves,{
  spark:[0,1,0,16,5,0,'落雷'],aidHit:[0,1,0,46,18,50,'援'],echo:[0,1,0,28,14,48,'影击'],duo:[11,6,30,260,36,120,'合击']
 });
 specials.push('palm','steam','quake','zip','cloud','bolt');
-const fields=['maxHP','fury','furyUsed','meter','stance','kind','power','life','guard','extraCD','cd','awake','snow','armor','count','snowCD','bonus'];
-function fighter(kind){return {fury:0,furyUsed:false,meter:0,stance:false,kind,power:0,life:BASE_HP,maxHP:BASE_HP,guard:100,extraCD:0,cd:0,awake:0,snow:0,armor:0,count:0,snowCD:0,bonus:0}}
+const fields=['plates','forge','maxHP','fury','furyUsed','meter','stance','kind','power','life','guard','extraCD','cd','awake','snow','armor','count','snowCD','bonus'];
+function fighter(kind){return {plates:3,forge:0,fury:0,furyUsed:false,meter:0,stance:false,kind,power:0,life:BASE_HP,maxHP:BASE_HP,guard:100,extraCD:0,cd:0,awake:0,snow:0,armor:0,count:0,snowCD:0,bonus:0}}
 class Squad extends Arena{
  constructor(mode,rows,flat){
   super(mode,rows.map(r=>r[0]),flat);this.rows=rows.map(r=>r.slice());this.reset()
@@ -67,6 +67,7 @@ class Squad extends Arena{
   }else if(k==='wake'){
    if(p.power===100&&!p.awake){p.power=0;p.awake=480;
      p.cd=awakeCD(p,p.cd);p.extraCD=awakeCD(p,p.extraCD);
+     if(p.kind===6){p.plates=p.meter=3;p.forge=p.fracture=0;p.inv=Math.max(8,p.inv)}
      if(p.kind===7){p.meter=3;p.inv=Math.max(p.inv,8)}
      if(p.kind===9){p.meter=6;p.inv=Math.max(8,p.inv)}
      if(p.kind===5){p.meter=3;p.inv=Math.max(p.inv,8)}
@@ -219,6 +220,7 @@ function heroStart(g,p,o,a){
    if(k===5||k===9)p.channel=1;
    if(k===8)p.veil=22
  }
+ if(k===6&&a==='extra'&&p.ground){p.vy=-4.4;p.ground=false}
  if(k===7&&a==='second'&&p.ground){p.vy=-4;p.ground=false}
  if(k===9&&a==='extra'){p.vy=-5;p.ground=false}
  if(a==='up'+k){p.vy=-7;p.ground=false;p.jumps=1}
@@ -236,6 +238,15 @@ function heroMotion(g,p,o,speed){
    if(k===4&&a===openers[k]){
      plant('phantom',p.x+p.d*46,76,12,21);p.veil=5;
      if(Math.abs(o.x-p.x)<(p.boost?190:132)){p.x=cap(o.x+p.d*34,14,g.width-14);p.d=Math.sign(o.x-p.x)||-p.d}
+   }
+   if(k===6){
+     if(a==='extra')p.vy=14;
+     const slam=a==='art6'&&p.charge>=25;
+     if(slam||a==='extra'&&(p.meter===3||p.boost)||a==='j5'&&p.boost){
+       const r=slam?73:86;
+       plant('fault',p.x+p.d*((slam?183:106)+(p.boost?24:0)),r,15,21);
+       g.fields.at(-1).y=p.y+(a==='extra'?Math.min(16,310-p.y):0)
+     }
    }
    if(k===7&&a==='second')plant('frostwall',p.x+p.d*83,41,14,95);
    if(k===7&&a==='down7')plant('frostwall',p.x+p.d*28,41,18,78);
@@ -261,6 +272,7 @@ function heroMotion(g,p,o,speed){
    if(k===9&&a==='extra')p.vy=12
    if(k===9&&a==='low')plant('quakePalm',p.x+p.d*116,46,8,12)
  }
+ if(k===6&&a==='extra'&&f>=-5&&f<=2)speed=p.d*Math.min(11,Math.max(0,(o.x-p.x)*p.d-48));
  if(k===7&&f>=-3&&f<=5){
    if(a==='art7')speed=p.d*Math.min(p.boost?18:13,Math.max(0,(o.x-p.x)*p.d-42));
    if(a==='down7'&&f>0)speed=-p.d*15;
@@ -301,6 +313,15 @@ function heroDamage(p,o,a,dam){
 }
 function heroImpact(g,p,o,a,d,bolt){
  const k=p.kind;
+ if(k===6){
+   if(a==='second'){o.vx=-d*1.5;o.vy=-6;o.ground=false;o.lifts++}
+   if(a==='fault'){o.vy=-5;o.ground=false;o.fall=true}
+   if(['j5','art6','extra','fault'].includes(a)){
+     g.freeze=Math.max(g.freeze,a==='fault'?4:a==='extra'||a==='art6'&&p.charge>=25?10:7);
+     g.shake=Math.max(g.shake,a==='fault'?4:7);
+     if(g.sound)g.sound('oniSteel')
+   }
+ }
  if(k===9){monkImpact(g,p,o,a,d);return}
  if(!bolt?.empowered&&['shot','second','grab','j3','j5',openers[k],'up'+k,'down'+k].includes(a))p.meter=Math.min(3,p.meter+(p.awake?2:1));
  if(a==='up'+k){o.vy=-8;o.ground=false;o.lifts++}
@@ -316,7 +337,7 @@ function heroImpact(g,p,o,a,d,bolt){
    if(p.meter)g.note(p,roster[k].resource+' ×'+p.meter);
 
    if(k===5){o.vy=9;o.ground=false;o.fall=true}
-   if(k===6){o.vx=d*16;applyState(o,'weak',100)}
+   if(k===6){o.vx=d*9;o.vy=-3;o.ground=false;o.fall=true;applyState(o,'weak',100)}
 
    if(k===8){delete o.states.poison;applyState(o,'seal',120)}
    if(k===9){o.vx=d*9;o.fall=true;o.vy=-6;o.ground=false}
@@ -325,7 +346,7 @@ function heroImpact(g,p,o,a,d,bolt){
 }
 registerHero({name:'绯月姬',title:'双刃幻影',resource:'绯印',tip:'樱痕三层，↑冲刺追击，↓替身留影，血月汲血',color:'#ff5486',hair:'#f8dfed',fur:'#fff4ed',cloth:'#9b183d',width:9,rest:.58,lean:8,tempo:.17,pace:1.12,angles:[-.45,.45,-.7,.2,-.08],book:15,pitch:740,velocity:13,wind:6,step:[4,5,4,5,6],damage:[65,61,84],reach:[113,143,166],range:306,rear:150,ult:374,chain:'裁樱 追霞 飞花 燕剪 绯刃',combo:[[3,31,52],[10,33,57],[11,37,64],[10,40,60],[7,79,80]],moves:'花影步 乱樱舞 血月追命 樱吹雪 逆绯 绯轮摔 樱刃 红月千樱杀'});
 registerHero({name:'无明斋',title:'纳刀浪客',resource:'剑意',tip:'蓄力金闪松手，静心截击，满剑意终斩留痕',color:'#69e8ec',hair:'#253547',fur:'#384557',cloth:'#355579',width:10,rest:2.96,lean:14,tempo:.15,pace:1.32,angles:[.3,-.5,.08,-.8,-.1],book:9,pitch:930,velocity:16,wind:8,hold:true,step:[2,4,4,3,7],damage:[70,49,66],reach:[133,91,125],range:412,rear:40,ult:398,chain:'纳锋 平渡 逆袈裟 斩波 归鞘',combo:[[5,36,73],[12,41,79],[12,45,83],[11,41,79],[9,88,102]],moves:'穿云拔刀 燕返穿刺 无念断空 风切 静心 鞘返 月牙 一刀两断'});
-registerHero({name:'鬼铠丸',title:'赤甲重刃',resource:'气势',tip:'S + I 切换攻守，守势蓄力霸体，满蓄破防',color:'#ff7246',hair:'#762a19',fur:'#77707a',cloth:'#842521',width:15,rest:-1.97,lean:7,tempo:.08,pace:.84,angles:[-.36,.58,-.85,.15,.77],book:11,pitch:105,velocity:9,wind:10,hold:true,step:[2,2,3,3,4],damage:[85,57,70],reach:[99,110,112],range:265,rear:220,ult:410,chain:'压阵 拦腰 碎盔 沉锋 重山',combo:[[7,46,64],[13,46,67],[14,51,70],[12,49,75],[11,95,98]],moves:'铠突 断岳 鬼神架势 挑山 铁阵 折甲投 铁砾 鬼神降临'});
+registerHero({name:'鬼铠丸',title:'修罗鬼神',resource:'鬼气',tip:'↓I 切攻守，重刃拼刀耗甲，长按 I 破防震地，三气末段追震',color:'#ff7246',hair:'#762a19',fur:'#77707a',cloth:'#842521',width:15,rest:-1.97,lean:7,tempo:.08,pace:.84,angles:[-.36,.58,-.85,.15,.77],book:11,pitch:105,velocity:9,wind:10,hold:true,step:[4,2,5,3,7],damage:[85,57,70],reach:[113,130,143],range:265,rear:220,ult:410,chain:'撞钟 腰断 逆鳞 横扫 崩山',combo:[[7,46,64],[13,46,67],[14,51,70],[12,49,75],[11,95,98]],moves:'踏狱冲阵 逆刃挑月 断狱崩山 破军升斩 铁阵 折甲投 裂轮 修罗断界'});
 registerHero({name:'雪见',title:'永夜雪姬',resource:'雪瓣',tip:'霜痕叠缓，五扇碎冰，↑冲刺耗瓣飞渡，奥义冻结三秒',color:'#8aeaff',hair:'#e5fdff',fur:'#fff8fe',cloth:'#467cbe',width:11,rest:-1.45,lean:4,tempo:.115,pace:1.06,angles:[-.3,.11,-.6,.25,-.15],book:6,pitch:1120,velocity:11,wind:8,step:[5,3,6,2,7],damage:[52,48,61],reach:[152,100,156],range:268,rear:268,ult:365,chain:'探梅 回袖 踏雪 旋霜 碎月',combo:[[5,33,72],[11,36,80],[12,36,81],[12,41,86],[8,78,103]],moves:'穿雪流光 镜花冰屏 霜莲绽 天雪回旋 退月留霜 冰棺 飞雪扇 永夜雪葬'});
 registerHero({name:'夜叉绫',title:'毒镰伏击',resource:'毒印',tip:'毒阵定身，二段回拉，S + I 遁走留陷阱',color:'#c387ff',hair:'#57307b',fur:'#43325b',cloth:'#402257',width:9,rest:.8,lean:10,tempo:.2,pace:1.09,angles:[.45,-.6,.37,-.29,-.4],book:10,pitch:510,velocity:12,wind:7,step:[3,3,4,5,3],damage:[48,48,68],reach:[122,154,110],range:291,rear:195,ult:359,chain:'毒牙 挂月 绞丝 影舞 收镰',combo:[[4,31,59],[10,34,64],[12,38,77],[11,40,73],[7,81,94]],moves:'烟瘴 索魂 蚀心 逆镰 蝉蜕 缠身 毒针 百鬼夜行'});
 registerHero({name:'玄藏',title:'不动明王',resource:'佛印',tip:'↓I 换势防反，格挡积印，六印金身，末段耗印追掌',color:'#ffcb61',hair:'#da7e3b',fur:'#ffb85b',cloth:'#bc5c1a',width:14,rest:0,lean:12,tempo:.12,pace:1.07,angles:[.06,-.43,-.73,.09,.34],book:8,pitch:167,velocity:10,wind:6,step:[5,5,6,5,6],damage:[81,77,96],reach:[118,126,161],range:221,rear:190,ult:405,chain:'罗汉冲拳 铁山肘 撞钟膝 伏虎掌 开碑双掌',combo:[[4,38,45],[11,40,51],[13,45,54],[11,44,56],[8,87,70]],moves:'韦驮踏山 金刚锁喉 大地崩拳 佛光普照 不动如山 大摔碑 金刚掌劲 千手镇世'});
@@ -469,4 +490,39 @@ function monkImpact(g,p,o,a,d){
    p.meter-=spend
  }
  if(a==='sky9'&&p.boost)p.meter=0
+}
+
+// 鬼铠丸。只有正在出手的重刃可以拼刀，收刀阶段不受护甲保护。
+moves.fault=[0,6,0,42,17,0,'地裂'];
+function oniClock(p){
+ if(p.fracture)p.fracture--;
+ if(p.clash)p.clash--;
+ if(p.forge&&!--p.forge)p.plates=3
+}
+function oniGuard(p){
+ if(p.kind!==6||!p.plates||!p.a||p.stun||p.ice||p.toss)return false;
+ const m=combatMove(6,p.a,p.boost);
+ if(!m||p.f>m[0]+m[1])return false;
+ if(p.a==='art6')return p.stance||p.boost||p.charge>=25;
+ return ['j5','extra'].includes(p.a)||p.boost&&['j3','second','up6'].includes(p.a)
+}
+function crackPlate(g,p,clash){
+ p.plates--;p.fracture=22;p.meter=Math.min(3,p.meter+(clash?2:1));
+ if(!p.plates)p.forge=360;
+ if(clash)p.clash=20;
+ g.freeze=Math.max(g.freeze,clash?9:4);g.shake=Math.max(g.shake,clash?6:3);
+ if(g.sound)g.sound('oniSteel');
+ g.fx('notice',p.x,p.y-78,p.d,6,!p.plates?'碎甲 · 重铸':clash?'拼刀 · 鬼气+2':'卸力 · 鬼气+1',26)
+}
+function oniCross(g,hits){
+ const melee=hits.filter(([p,o,a,d,def,k])=>!def&&k===p.kind&&p.a===a&&/^(j[1-5]|air[23]?|low|lift|dive|art\d|up\d|second|extra)$/.test(a)&&!(k===7&&frostFrames[a]));
+ if(melee.length!==2||melee[0][0]!==melee[1][1])return;
+ const guards=melee.filter(h=>oniGuard(h[0]));
+ if(!guards.length)return;
+ for(const [p,o] of guards){
+   crackPlate(g,p,true);
+   const denied=melee.find(h=>h[1]===p);
+   hits.splice(hits.indexOf(denied),1);
+   if(guards.length===2){p.vx=-p.d*6;p.cancel=8}
+ }
 }
