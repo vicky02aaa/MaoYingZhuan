@@ -1,0 +1,42 @@
+name: Publish verified v0.6.5
+on:
+  push:
+    branches: [publish-v065]
+    paths: [.github/workflows/publish-v065.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'vicky02aaa/MaoYingZhuan' && github.actor == 'vicky02aaa'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify source and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          base=87885b09234713ea98f94845d027f614232df63a
+          new=5a6affb15ee1cef55e4dbd85c9ba3299a6883bee
+          test "$(git rev-parse origin/main)" = "$base"
+          echo 'b0f258d5187b101b2f8e51f17638abb8a2f0183264c9691b8d5ad512d5a4f6ab  archive/versions.bundle' | sha256sum -c
+          git fetch --no-tags archive/versions.bundle refs/tags/v0.6.5
+          test "$(git rev-parse FETCH_HEAD)" = "$new"
+          git tag v0.6.5 "$new"
+          git archive --format=zip -o "$RUNNER_TEMP/MaoYingZhuan-v0.6.5-source.zip" v0.6.5
+          mkdir "$RUNNER_TEMP/check"
+          (
+            cd "$RUNNER_TEMP/check"
+            unzip -q ../MaoYingZhuan-v0.6.5-source.zip
+            python3 build.py
+            echo '753328162cf912bac443da54aeff3f4184a572db4300bec27259eb0506ee2fae  猫影传-八门-v0.6.5.html' | sha256sum -c
+            node tests/oni65.cjs
+            cp 猫影传-八门-v0.6.5.html ../MaoYingZhuan-v0.6.5-game.html
+          )
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          joined=$(git commit-tree 'v0.6.5^{tree}' -p "$base" -p "$new" -m "同步 v0.6.5 鬼铠丸·修罗鬼神")
+          git push --atomic origin "$joined:refs/heads/main" refs/tags/v0.6.5
+          gh release create v0.6.5 --verify-tag --latest --title '猫影传 · 八门 v0.6.5 鬼铠丸·修罗鬼神' --notes-file "$RUNNER_TEMP/check/更新日志-v0.6.5.md" "$RUNNER_TEMP/MaoYingZhuan-v0.6.5-game.html" "$RUNNER_TEMP/MaoYingZhuan-v0.6.5-source.zip"
