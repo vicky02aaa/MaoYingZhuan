@@ -1,0 +1,18 @@
+name: Normalize PFX2 asset names
+on:
+  push:
+    branches: [maintenance/pfx2-asset-names]
+permissions:
+  contents: write
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Rename verified game and test data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          repo="repos/$GITHUB_REPOSITORY/releases"
+          test "$(gh api "$repo/tags/v0.6.6-pfx.2" --jq .target_commitish)" = "003615cdf4aedc4e5d9ca8820fd6b312af8ad29f"
+          gh api --method PATCH "$repo/assets/912731366" -f name=MaoYingZhuan-v0.6.6-pfx.2.html --jq .name
+          gh api --method PATCH "$repo/assets/912731392" -f name=browser-v0.6.6-pfx.2.json --jq .name
