@@ -435,7 +435,7 @@ function routes(){
 function training(){
  dialog('train','训练设置','<p>陪练行为</p>'+row(...['木人 · 不防御','手动开启格挡','2P 接管'].map((s,i)=>button(s,'dummy'+i,G.dummy===i?'selected':'')))+
  row(button('墙边练习','corner'),button('替身与格挡练习','defend'),button(record?'结束录制':'录制 2P','record'),tape.length?button(loop?'停止回放':'循环回放','loop'):'')+
- row(button(flat?'地形 · 平地':'地形 · '+(G.stage?.name||'竹台'),'flat'),button('判定框 '+(debug?'开':'关'),'debug'),button('补满气血','fill'))+
+ row(button(flat?'地形 · 平地':'地形 · '+(G.stage?.name||'竹台'),'flat'),button('判定框与帧表 '+(debug?'开':'关'),'debug'),button('补满气血','fill'))+
  '<p>用 2P 键位录制，最多 8 秒，回放时由 1P 对练。<br>B 显示判定与帧数　·　F 补满气血　·　T 复位<br>暂停后按句号键逐帧前进，Esc 继续。</p>'+
  row(button('更换角色','select'),button('招式与按键','bind'),button('继续训练','close','primary')))
 }

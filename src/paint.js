@@ -1000,6 +1000,37 @@ function render(g,debug,shake){
  if(g.stage){foreground(g);c.restore()}else {boundaryWalls(g);c.restore()}
  for(const p of g.p)if(p.kind>=4)legendGauge(p,g.rows);
  for(const p of g.p)if(finishers.includes(p.a))skyBanner(p);
+ if(debug&&!g.mode)drawFlowPanel(g);
+ c.restore()
+}
+
+// Training overlay in screen space, after world camera restoration.
+function drawFlowPanel(g){
+ c.save();c.textAlign='left';c.textBaseline='middle';
+ const p=g.p[0],o=g.p[1],t=g.timeline(p),cmd=p.buf[0];
+ const ready=p.floorChase&&p.ground&&o.floorUsed&&o.stun&&!o.inv&&Math.abs(o.x-p.x)<128;
+ const open=[];
+ if(ready)open.push('普攻追挑');
+ if(g.canJumpLink(p))open.push('跳跃');
+ if(g.canDashLink(p)&&!p.dc&&p.qi>=20&&(p.ground||!p.airDash)&&!p.states.root)open.push('冲刺');
+ if(p.a==='air3'&&p.cancel&&p.qi>=15&&!o.floorUsed)open.push('↑普攻弹地');
+ if(links.includes(p.a)&&(p.hit||p.f>t.last))open.push('普攻');
+ if(p.a==='lift'&&p.cancel&&!o.ground&&o.stun)open.push('空追');
+ const name=p.a?activeMove(p)[6]:t.phase;
+ const write=(s,x,y,color,font='bold 11px sans-serif')=>{c.font=font;c.fillStyle=color;c.fillText(s,x,y,278)};
+ c.fillStyle='#0a1422ed';c.fillRect(163,42,314,66);
+ c.fillStyle='#d5a558';c.fillRect(163,42,3,66);
+ write('行云流水  /  '+name+'    '+(t.total?t.phase+'  '+p.f+' / '+t.total+' F':''),175,55,'#fff1ce');
+ const x=175,w=288;
+ c.fillStyle='#344355';c.fillRect(x,66,w,5);
+ if(t.total){
+  for(const [from,to,col] of [[0,t.start,'#f1c069'],[t.start,t.last,'#fe6a52'],[t.last,t.total,'#6996bb']]){
+   c.fillStyle=col;c.fillRect(x+w*from/t.total,66,w*(to-from)/t.total,5)
+  }
+  c.fillStyle='white';c.fillRect(x+w*Math.min(1,p.f/t.total)-1,63,2,11)
+ }
+ write('取消 '+(t.window||0)+'F   '+(open.join(' · ')||'—'),175,82,'#91eed3');
+ write('缓存 '+(cmd?.left?cmd.key+' '+cmd.left+'F':'—')+'     连击 '+o.chain+'    伤害 '+o.damage+'    硬直 '+o.stun+'F',175,98,'#c4d6ed','10px sans-serif');
  c.restore()
 }
 
