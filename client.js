@@ -149,6 +149,7 @@ function sound(t){
  else if(t==='sweep')tone(700,110,.105,.06);
  else if(t==='knee')tone(170,405,.09,.08);
  else if(t==='wave'){tone(780,166,.23,.052);tone(200,490,.145,.04)}
+ else if(t==='oniSteel'){tone(105,27,.32,.32);tone(570,112,.16,.06,'sawtooth');tone(1730,794,.21,.035,'square')}
  else if(t==='crush'){tone(230,34,.18,.14);tone(448,74,.12,.05,'sawtooth')}
  else if(t==='break'){tone(1240,198,.29,.089,'square');tone(2090,786,.34,.038);tone(121,31,.26,.21)}
  else if(t==='finish')tone(340,54,.16,.082,'sawtooth');

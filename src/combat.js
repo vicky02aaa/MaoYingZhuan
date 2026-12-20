@@ -137,6 +137,7 @@ function combatMove(k,a,boost){
  const key=k+':'+a;
  if(boostedMoves.has(key))return boostedMoves.get(key);
  const m=base.slice();
+ if(k===6&&/^(j[1-5]|lift|low)$/.test(a))m[5]+=22;
  if(k===4&&/^j[1-5]$/.test(a))m[5]+=16;
  if(a==='shot')m[2]=Math.round((m[0]+m[1]+m[2])/awakeSpeed)-m[0]-m[1];
  else if(/^j[1-5]$/.test(a)){
@@ -163,7 +164,7 @@ const links=['j1','j2','j3','j4','heel','rush'];
 const follow={j1:'j2',rush:'j2',j2:'j3',j3:'j4',j4:'j5',heel:'j5'};
 const breakRange=52;
 function actor(i,kind,x){
- return {rime:0,thaw:0,shards:0,snowStep:false,meter:0,stance:false,charge:0,channel:0,veil:0,states:{},controlDebt:0,controlClock:0,strike:0,phaseTime:0,perfect:false,iron:0,mirror:0,restore:0,ice:0,i,kind,x,y:310,d:i?-1:1,life:BASE_HP,maxHP:BASE_HP,scroll:equipped[i][kind],power:0,phase3:0,qi:100,empty:0,gasTick:0,beans:startBeans,extraCD:0,duoCD:0,kickOff:0,guard:100,vx:0,vy:0,ground:true,jumps:0,airDash:false,walk:0,
+ return {plates:3,forge:0,fracture:0,clash:0,rime:0,thaw:0,shards:0,snowStep:false,meter:0,stance:false,charge:0,channel:0,veil:0,states:{},controlDebt:0,controlClock:0,strike:0,phaseTime:0,perfect:false,iron:0,mirror:0,restore:0,ice:0,i,kind,x,y:310,d:i?-1:1,life:BASE_HP,maxHP:BASE_HP,scroll:equipped[i][kind],power:0,phase3:0,qi:100,empty:0,gasTick:0,beans:startBeans,extraCD:0,duoCD:0,kickOff:0,guard:100,vx:0,vy:0,ground:true,jumps:0,airDash:false,walk:0,
  a:'',f:0,hit:false,cancel:0,stun:0,block:0,hold:false,parry:0,lock:0,regen:0,inv:0,cd:0,dash:0,dc:0,dd:1,slip:0,dodgeCD:0,dodge:false,
  pursue:0,pin:0,phase2:0,toss:0,rebound:0,bounced:false,escapeCD:0,reply:0,landing:0,guardAge:0,runFrame:0,prevMove:'',prevF:0,closeFrames:0,broken:0,chain:0,damage:0,lifts:0,combo:0,sum:0,show:0,skip:-1,down:0,tech:0,buf:[],keys:{},trail:[],flash:0,wasHit:0,evaded:false,wall:0}
 }
@@ -570,6 +571,7 @@ class Arena{
    const {from,end}=p.cut;
    return [Math.min(from,end)-18,p.y-92,Math.abs(end-from)+36,111]
  }
+ if(p.kind===6&&a==='extra')return [p.x-m[5],p.y-95,m[5]*2,135];
  if(p.kind===7&&(a==='up7'||a==='extra'))return [p.x-m[5],p.y-119,m[5]*2,160];
  if(p.kind===9&&a==='up9')return [p.x-m[5],p.y-105,m[5]*2,130];
  if(p.kind===4&&a==='second')return [p.x-m[5],p.y-99,m[5]*2,111];
@@ -758,6 +760,8 @@ class Arena{
  for(const p of this.p){
 
    tickStates(this,p);
+   if(p.kind===6)oniClock(p);
+   if(p.bench?.kind===6)oniClock(p.bench);
    if(p.ice===1&&this.freeze)meltSnow(p);
    if(p.ice&&this.freeze){p.ice--;p.stun=Math.max(0,p.stun-1)}
    for(const key of ['thaw','shards','veil','phase2','phase3','strike','phaseTime','iron','mirror','restore','escapeCD','extraCD','cd','duoCD'])if(p[key])p[key]--;
@@ -847,6 +851,11 @@ class Arena{
  this.fields=this.fields.filter(e=>{
    const o=other(e.p);e.age++;
    if(e.heroField){
+     if(e.heroField==='fault'){
+       if(e.p.kind!==6)return false;
+       if(e.age>=e.wait&&this.contact(o,[e.x-e.r,e.y-34,e.r*2,39])&&add(e.p,'fault',e.d,6))return false;
+       return e.age<e.life
+     }
      if(e.heroField==='quakePalm'||e.heroField==='echoPalm'){
        if(e.p.kind!==9)return false;
        if(e.age>=e.wait&&this.contact(o,palmBox(e))&&add(e.p,e.heroField,e.d,9))return false;
@@ -947,12 +956,16 @@ class Arena{
      if(!o.inv&&!o.down&&!o.phaseTime)hits.push([p,o,'mirrorHit',face,'',p.kind])
    }
  }
+ oniCross(this,hits);
  for(const h of hits){
    const [p,o,a,d,def,source]=h;
-   if((o.iron||o.kind===9&&o.meter===6&&['art9','extra','j5'].includes(o.a)||o.kind===6&&o.stance&&o.a===openers[6])&&!def&&!(source===7&&frostFrames[a])&&a!=='scroll6'&&a!=='grab'&&!finishers.includes(a)){
+   const steel=oniGuard(o)&&!o.iron;
+   if((o.iron||o.kind===9&&o.meter===6&&['art9','extra','j5'].includes(o.a)||steel)&&!def&&!(source===7&&frostFrames[a])&&a!=='scroll6'&&a!=='grab'&&!finishers.includes(a)){
+     if(steel)crackPlate(this,o,false);
      // 单独结算伤害，完全跳过位移、冰封、拉扯和断招。
      let dmg=combatMove(source,a,p.a===a&&p.boost)[3];
      if(a==='scroll2'&&p.f<=moves.scroll2[0]+12)dmg=12;
+     if(steel)dmg=Math.max(1,Math.round(dmg*.65));
      dmg=paceDamage(this,dmg);if(this.trial)dmg=this.trial.damage(p,o,a,dmg);
      o.life=Math.max(0,o.life-dmg);o.flash=3;
      if(isTechnique(a)){
