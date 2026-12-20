@@ -24,7 +24,7 @@ for(const side of [0,1]){
    const {p,o,hit}=stage()
    hit('sky7');const old=o.life;hit(a)
    assert(!o.ice&&!o.rime&&o.shards&&o.thaw&&!o.states.cold)
-   assert.equal(old-o.life,Math.floor(moveOf(7,a)[3]*.9)+48)
+   assert.equal(old-o.life,Math.round((Math.floor(moveOf(7,a)[3]*.9)+48)*(a==='low'?110:120)/100))
  }
  {
    const {g,p,o,run}=stage(260)

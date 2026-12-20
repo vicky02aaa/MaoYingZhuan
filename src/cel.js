@@ -130,13 +130,14 @@ function celActor(p,t,ghost,alt){
  const ironAngle=oni&&a==='extra'?-1.9+2.93*q:oni?-.42+haul*(oni[0]+.42)*(1-q)+q* (oni[1]+.42):-.42;
  const frost=k===7&&fanSteps[a];
  const monk=k===9&&monkForms[a];
- const form=form654(p,m,beat);
- const lean=(form?.lean||0)+(oni?oni[2]*q-13*haul*(1-q):frost?frost[0]*q-wind*8:monk?monk[0]*q-10*wind:hurt?-8:guard?-3:p.dash?15:run?9:tilt+reach*.58-4*wind);
+ const fist=beat&&fistPose(p,m,beat,tilt),form=beat?null:form654(p,m);
+ const lean=fist?fist.lean:(form?.lean||0)+(oni?oni[2]*q-13*haul*(1-q):frost?frost[0]*q-wind*8:monk?monk[0]*q-10*wind:hurt?-8:guard?-3:p.dash?15:run?9:tilt+reach*.58-4*wind);
  const sheathe=k===5&&(a==='art5'||a==='down5')&&f<=0;
- const y=(form?.y||0)+(oni?oni[3]*q+haul*5*(1-q):0)+(frost?frost[1]*q+wind*3:0)+(monk?monk[1]*q+4*wind:0)+(sheathe?5:0)-24+rest+(air?-3:run?Math.abs(pace)*3:Math.sin(phase)*1.1)+(shift?.y||0)*.55+(p.landing?3:0);
+ const y=fist?-24+rest+fist.hip:(form?.y||0)+(oni?oni[3]*q+haul*5*(1-q):0)+(frost?frost[1]*q+wind*3:0)+(monk?monk[1]*q+4*wind:0)+(sheathe?5:0)-24+rest+(air?-3:run?Math.abs(pace)*3:Math.sin(phase)*1.1)+(shift?.y||0)*.55+(p.landing?3:0);
  const gust=lean*.6+Math.sin(phase)*3+q*6;
  c.save();c.translate(p.x,p.y);c.scale(p.d,1);c.lineCap='round';c.lineJoin='round';
  if(ghost)c.globalAlpha*=display.wash?.38:.25;if(p.veil)c.globalAlpha*=.56;
+ if(p.wasHit&&p.stun&&p.recoilRank&&!p.down&&!p.toss){const h=cap(p.wasHit/10,0,1);c.rotate(p.recoilDir*(.08+.048*p.recoilRank)*h*h)}
  if(p.down||!p.life){c.translate(20,-9);c.rotate(-1.5)}
  else if(p.toss){c.translate(0,-28);c.rotate(p.toss*.55)}
  if(display.effects&&a==='duo'&&m&&f>0&&f<=m[1]){
@@ -147,6 +148,7 @@ function celActor(p,t,ghost,alt){
  if(k===7&&!ghost)winterDance(p,t,q,f,m,frost);
  if(k===9&&!ghost)kingAura(p,t,q,wind,f,m);
  if(!ghost&&m){
+  if(beat&&(monk||frost))strikeTrail(p,m,beat);
   if(!monk&&!frost&&!oni){strikeTrail(p,m,beat);branchArt(p,m);skillArt(p,m,cast)}
   if(display.effects&&p.f===4&&p.charge&&a===openers[k])skyRing(0,-28,36-p.charge*.52,31,trim,2);
   if(display.effects&&f>0&&f<=m[1]+2&&!beat&&!finishers.includes(a)&&a!=='shot'&&a!=='low'&&a!=='lift'){
@@ -165,8 +167,9 @@ function celActor(p,t,ghost,alt){
  const kick=(k===3&&beat)||['dive','heel','wheel','low'].includes(a);
  for(const d of [-1,1]){
   const extend=kick&&d===1?q:0;
-  const x=d*([13,8,12,14,10,15,12,7,14,13][k]*width+(form?.step||0)+pace*stride+q*(k===5?10:k===6?13:5)+p.dash*1.1)+extend*23;
-  const Y= -3-(form?.foot(d)||0)-(air?d===1?6:13:run?Math.max(0,Math.cos(cycle)*d)*10:0)-extend*(a==='low'?3:beat? [14,25,38,31,15][beat.i]:17);
+  let x=d*([13,8,12,14,10,15,12,7,14,13][k]*width+(form?.step||0)+pace*stride+q*(k===5?10:k===6?13:5)+p.dash*1.1)+extend*23;
+  let Y= -3-(form?.foot(d)||0)-(air?d===1?6:13:run?Math.max(0,Math.cos(cycle)*d)*10:0)-extend*(a==='low'?3:beat? [14,25,38,31,15][beat.i]:17);
+  if(fist)[x,Y]=fist.foot(d,x,Y);
   if(k===9&&a==='j3'&&d===1){
    const knee=24*q+8,ky=-14-22*q;
    stroke60(celInk,10,lean*.24,y,knee,ky,knee-8,ky+14);
@@ -247,6 +250,7 @@ function celActor(p,t,ghost,alt){
    if(p.dash){dx-=14;dy-=3}
    if(sheathe){dx=d>0?8:2;dy=-5}
    if(k===5&&p.cut&&f>0){angle=[-.09,-.48,.67][p.cut.stage];dx=d>0?14+9*q:-13;dy=-10+q*angle*14}
+   if(fist)[dx,dy]=fist.wrist(d,dx,dy);
    if(form)[dx,dy,angle]=form.arm(d,dx,dy,angle);
    link60(d*6,-14,dx,dy,(k===7||k===1?8:5)*width,base,light,trim,-d*7);
    oval60(dx,dy,3.3,3.2,celInk);oval60(dx,dy,2.6,2.6,fur);
@@ -254,7 +258,8 @@ function celActor(p,t,ghost,alt){
     c.save();c.translate(dx,dy);
     const ready=[.63,-.78,0,0,d<0?2.8:.69,2.89,-1.06,-.21,.46,0][k];
     const follow=m?Math.sin(cap((f-m[1])/8,0,1)*Math.PI)*.27:0;
-    c.rotate(oni?ironAngle-lean*.024:ready+(angle-ready)*q-wind*.7+follow+(guard?-1.25:0)+.055*Math.sin(phase));
+    if(fist){const drawAngle=d<0?Math.PI-fist.angle:fist.angle;c.rotate(ready+(drawAngle-ready)*Math.max(q,wind*.74)-lean*.024*q)}
+    else c.rotate(oni?ironAngle-lean*.024:ready+(angle-ready)*q-wind*.7+follow+(guard?-1.25:0)+.055*Math.sin(phase));
     if(k===7)c.scale(1+.35*q,1+.24*q);if(queen)c.scale(1.48,1.35);if(!sheathe)weapon60(k,trim,t,p,q,d);c.restore()
    }
  };
@@ -421,6 +426,12 @@ function kingAura(p,t,q,wind,f,m){
      oval60(x+Math.cos(a)*dy*.43,-dy,1.4,3+h,h===1?ink:ivory,Math.cos(a)*.7)
     }
    }
+  }else if(/^j[1-5]$/.test(p.a)){
+   const b=+p.a[1],r=m[5]*q;
+   if(b===2)skyRing(17,-30,14+q*17,25,gold,3,.28);
+   if(b===3)skySeal(29,-51,16*q,t*.05,gold,6);
+   if(b===4)mudra(r*.7,-33,.68,1.12);
+   if(b===5)for(let d of [-1,1])mudra(r*.73,-35+d*15,.77,1.52+d*.25)
   }else if(p.a!=='second'){
    const rise=p.a==='lift',r=m[5]*q;
    for(let j=-3;j<=3;j++)stroke60(j%2?gold:ivory,j?1.2:3,6,-32+j*2,r*.68,-36+j*4,r,-30+j*6-(rise?50:0));
@@ -477,7 +488,12 @@ function winterDance(p,t,q,f,m,pose){
  if(!pose||!m||!q||a==='sky7'||a==='shot')return;
  const r=m[5],z=cap((f+2)/4,0,1);
  c.save();c.globalAlpha*=q;
- if(a==='extra'||a==='up7'){
+ if(/^j[1-5]$/.test(a)){
+  const i=+a[1];
+  if(i===2||i===4)skyRing(r*.43,-32,r*.55,11,'#a9f8ff',2,i===2?.36:-.45);
+  if(i===3)snowStar(r*.69,-56,16,t*.09);
+  if(i===5)for(let j=0;j<5;j++)iceSpear(r*(.36+j*.14),0,6,(55-13*Math.abs(2-j))*z,.2+j*.1)
+ }else if(a==='extra'||a==='up7'){
   skyRing(0,-7,r*z,18,'#c1ffff',2);
   for(let i=-6;i<=6;i++){
    const u=i/6;
@@ -704,21 +720,21 @@ const schoolsOfMotion=[
  [[-6,1,6,13,0,25,-23,-19,-5,-.19,1.6],[10,6,10,0,13,19,-3,-14,-28,.43,-4.6],[-10,0,4,18,0,20,-20,10,-16,-.2,-2.9]],
  [[5,2,6,0,0],[-3,-2,3,16,0],[-4,-3,12,0,10]]
 ];
-function form654(p,m,beat){
+function form654(p,m){
  const a=p.a,k=p.kind,stage=a===openers[k]?0:a==='second'?1:a==='extra'?2:-1;
- if(!m||stage<0&&!beat&&a!=='shot')return;
- const basic=!!beat,shot=a==='shot',i=basic?[0,1,0,1,2][beat.i]:shot?0:stage;
+ if(!m||stage<0&&a!=='shot')return;
+ const shot=a==='shot',i=shot?0:stage;
  const v=schoolsOfMotion[k][i],f=p.f-m[0],s=cap((f+2)/(m[1]+2),0,1),swing=s*s*(3-2*s);
  const wind=Math.sin(Math.PI*cap(p.f/Math.max(m[0],1),0,1));
  const end=cap((f-m[1])/Math.max(1,m[2]),0,1);
  const load=cap((f+3)/4,0,1)*(1-end*end*(3-2*end));
- const strength=basic?(beat.i===4?.7:.46):shot?.56:1;
- const w=load*strength,dir=basic&&beat.i%2?-1:1;
- const turn=(swing-.67)*(v[10]||0)*dir;
+ const strength=shot ? .56 : 1;
+ const w=load*strength;
+ const turn=(swing-.67)*(v[10]||0);
  return {lean:v[0]*w-5*wind*strength,y:v[1]*w+3*wind*strength,
    step:v[2]*w,foot:d=>w*v[d>0?3:4]*(k===3&&i===2?swing:1),
    arm(d,x,y,angle){
-    if(!v[5]||basic||shot)return [x,y,angle];
+    if(!v[5]||shot)return [x,y,angle];
     const n=d===1?5:7,r=d===1?turn:k===4?-turn:turn*.25;
     const X=v[n],Y=v[n+1]+14,l=Math.cos(r),b=Math.sin(r);
     const mix=k===5&&p.cut ? .52 : 1;

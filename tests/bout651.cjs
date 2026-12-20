@@ -17,8 +17,8 @@ for(const [id,ratio] of [[0,1.3],[3,1.2]]){
 }
 {
  const {g,p,o}=make();p.scroll=2;g.input(0,'extra');g.tick()
- g.hit(o,p,'j1',-1,'');assert.equal(p.life,1271)
- g.hit(o,p,'storm',-1,'');assert.equal(p.life,946);assert.equal(g.freeze,3)
+ g.hit(o,p,'j1',-1,'');assert.equal(p.life,1268)
+ g.hit(o,p,'storm',-1,'');assert.equal(p.life,943);assert.equal(g.freeze,3)
 }
 for(const a of ['scroll5','scroll7']){
  const {g,p,o,run}=make(240);g.hit(p,o,a,1,'')

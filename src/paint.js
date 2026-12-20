@@ -903,6 +903,7 @@ function render(g,debug,shake){
  if(!display.effects&&e.type!=='break'&&e.type!=='parry'&&e.type!=='guard')continue;
  let f=1-e.n/e.max,x=e.x,y=e.y;
  c.save();c.globalAlpha=Math.min(1,1.8*(1-f));
+ if(e.rank&&display.effects)hitFlare(e,f);
  if(e.type==='wallBurst'){
    for(let i=-5;i<=5;i++)line(x,y,x+e.d*(1+f*55)*(1-Math.abs(i)*.1),y+i*(4+9*f),'#ffe396')
    glyph(e.txt,x+e.d*56,y-39-f*20,'#fff2a6',13)
@@ -1544,8 +1545,8 @@ const strikes=[
  [[7,1,0],[12,4,.2],[4,-4,-.8],[8,6,0],[13,3,-.1]]
 ];
 function strikePose(p,m){
- if(!/^j[1-5]$/.test(p.a))return;
- const k=p.kind,i=+p.a[1]-1,[x,y,a]=strikes[k][i],f=p.f-m[0];
+ if(!/^j[1-5]$/.test(p.a)&&!airborne.includes(p.a))return;
+ const k=p.kind,i=airborne.includes(p.a)?[0,2,3][airborne.indexOf(p.a)]:+p.a[1]-1,[x,y,a]=strikes[k][i],f=p.f-m[0];
  const w=Math.sin(Math.PI*cap(p.f/m[0],0,1)),q=cap((f+2)/3,0,1)*cap(1-(f-m[1])/m[2],0,1);
  return {x:x*q-5*w,y:y*q+3*w,a:a+(i%2?1:-1)*(w*1.7-cap(f-1,0,5)*.12),q,w,i,f}
 }
@@ -1562,45 +1563,7 @@ function strikeTrail(p,m,b){
      else line(x,y,x+9*Math.cos(ang),y+9*Math.sin(ang),n%2?col:'#fff1ce',2)
    }
  }
- const shine=(path,w=4)=>{if(display.wash){brushTrace(path,w*1.9);skyStroke(path,col,w*.3);return}skyStroke(path,col+'55',w*3);skyStroke(path,col,w);skyStroke(path,'#fffde2',1.4)};
- const arc=(angle,scale,side)=>{
-  let path=[];
-  for(let j=0;j<=24;j++){
-   const u=(j/24-.5)*2.6*side,ang=u+angle;
-   path.push(Math.cos(ang)*scale,Math.sin(ang)*scale*.55)
-  }shine(path,i===4?6:3)
- };
- if(k===0)for(let j=-1;j<=1;j++)shine([8,j*6+13,r*.55,j*6+2,r,j*6-17],2);
- if(k===1||k===3||k===7){
-   if(k===1)arc(a*.42,r,1);
-   if(k===7)for(let j=-2;j<=2;j++){
-     let x=r-6*Math.abs(j),y=j*14;
-     poly('#94eeffad',19,0,x-14,y-5,x+5,y,x-13,y+5);
-     line(x-14,y-5,x+5,y,'#fff',1.5)
-   }
-   for(let j=-2;j<=2;j++){
-    const x=r*Math.cos(j*.48),y=r*.52*Math.sin(j*.48);
-    if(k===7)poly('#d2ffff',x-14,y-3,x+5,y+j*3,x-12,y+4);
-    else if(k===3)shine([8,4,x*.52,y-6,x*.6,y+5,x,y],2);
-    else skyRing(x,y,6,2,col,1,j)
-   }
- }
- if(k===6){
-   shine([r*.62,-55,r*.8,-15,r,29],9);
-   for(let j=0;j<5;j++){
-     let x=r*.5+j*10;poly('#612531',x-7,30,x+6,10-j*4,x+7,30);line(x-7,30,x+6,10-j*4,col,3)
-   }
-   skyRing(r*.68,28,r*.54,6,col,3)
- }
- if(k===2){
-   shine([5,-29,r*.68,-22,r,21],k===6?9:6);
-   for(let j=-3;j<=3;j++)poly(j%2?col:'#ffe693',r+j*7,29,r+j*11,16-14*Math.cos(j*2+f*.3),r+j*7+5,29)
- }
- if(k===4){for(let sign of [-1,1])shine([4,sign*24,r*.45,sign*11,r,-sign*26],4)}
- if(k===5){shine([-22,-a*28,r+8,a*28],3);skyRing(14,0,13,4,col,2,-a)}
- if(k===8){skyRing(r*.46,0,r*.54,18,col,3,a*.5);for(let j=0;j<14;j++)skyRing(r*j/14,9*Math.sin(j*.42+f*.4),4,2,'#f9dfff',1,j)}
- if(k===9&&i>=2)skySeal(r*z,-4,18+f*1.2,f*.2,'#ffe599',9);
- if(k===9)for(let j=0;j<3;j++)skyRing(r*z-j*12,0,6+j*2,11+f*1.5+j*2,j===0?'#fff7c3':col,3);
+ fistSweep(k,i,r,f,m[1]);
  // 无随机数，停帧时粒子与刀光同时定格。
  for(let j=0;j<(i===4?42:23);j++){
    const u=j*2.4+i,v=(f+2)*(1+j%6)*.88,x=r*.82+v*Math.cos(u),y=v*Math.sin(u)+f*f*.14;

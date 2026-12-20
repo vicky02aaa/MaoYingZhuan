@@ -124,6 +124,13 @@ function tone(f,e,d,v,type='triangle'){
  a.connect(b);b.connect(ctx.destination);a.start(t);a.stop(t+d+.01)
 }
 function sound(t){
+ if(t.startsWith('impact')){
+  const stage=+t.slice(6);
+  tone(155-stage*12,32,.065+stage*.025,.045+stage*.016,'sine');
+  tone(1140-stage*95,170,.034,.027,'sawtooth');
+  if(stage===5)tone(68,24,.31,.18,'triangle');
+  return
+ }
  if(t.startsWith('env')){
   const i=+t.slice(3),hz=realms[i].hz;
   tone(hz,hz*(i===7?.36:1.01),1.25,.035,[6,7].includes(i)?'sawtooth':'sine');

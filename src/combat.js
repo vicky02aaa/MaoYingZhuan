@@ -132,6 +132,8 @@ const describeBook=n=>schoolNotes[n]??(n>=8?bookInfo[n-8]:n===6?'命中一、二
 moves.mirrorHit=[0,1,0,68,30,0,'镜返'];
 // 每次出招锁定当时的觉醒状态，防止中途退觉漏判或重复发射。
 const characterSkill=a=>specials.includes(a)||a==='second'||a==='extra';
+const normalRank={j1:1,j2:2,j3:3,j4:4,j5:5,air:1,air2:2,air3:3,dive:5,heel:5,wheel:3,rush:2,low:2,lift:3,breach:3};
+function punchDamage(a,n){const rank=normalRank[a];return rank?Math.round(n*(rank===5?120:110)/100):n}
 const skillDamage=(a,n,field)=>characterSkill(a)||field?.fromSkill?Math.round(n*110/100):n;
 const isTechnique=a=>specials.includes(a)||a==='second'||a==='extra'||a.startsWith('scroll');
 const boostedMoves=new Map();
@@ -518,6 +520,11 @@ class Arena{
  }
  if(p.kind>=4)speed=heroMotion(this,p,o,speed);
  if(p.kind===4&&!p.a&&!p.dash&&p.fury&&!p.awake)speed*=1.18;
+ // 有效帧内踏步追身，空挥不吸附，不改变原有攻击盒。
+ if(/^j[1-5]$/.test(p.a)&&speed*p.d>0&&p.ground&&Math.abs(o.y-p.y)<44&&!p.hit){
+   const gap=(o.x-p.x)*p.d;
+   if(gap>40&&gap<moveOf(p.kind,p.a)[5]+16)speed+=p.d*Math.min([0,1,1.4,1.8,2,3][normalRank[p.a]],(gap-40)*.22)
+ }
  // 普攻随目标跟进，给前伸的手脚留出空间，避免两人重叠。
  if(['j1','j2','j3','j4','j5','wheel','heel','rush'].includes(p.a)&&speed*p.d>0)
    speed=p.d*Math.min(Math.abs(speed),Math.max(0,(o.x-p.x)*p.d-40));
@@ -626,7 +633,7 @@ class Arena{
  if(p.states.ambush&&/^j[1-5]$/.test(a)){dam=Math.floor(dam*1.25);delete p.states.ambush}
  if(fin<0)dam=paceDamage(this,o.states.stone?Math.round(dam*.8):dam);
  if(this.trial)dam=this.trial.damage(p,o,a,dam);
- if(fin<0)dam=awakenedDamage(p,skillDamage(a,dam,bolt),a);
+ if(fin<0)dam=awakenedDamage(p,punchDamage(a,skillDamage(a,dam,bolt)),a);
  if(fin>=0){
    const special=p.boost&&ultimateRates[a];
    const bonus=a==='sky9'?0:a==='sky4'?14*(o.states.bleeding?.petals||0):14*p.meter;
@@ -637,7 +644,7 @@ class Arena{
    if(this.trial&&p.i===0&&this.trial.has("finish"))p.qi=Math.min(100,p.qi+20);
    dam=Math.min(dam,o.life)
  }
- o.chain++;o.damage+=dam;
+ o.recoilRank=0;o.chain++;o.damage+=dam;
  p.combo=o.chain;p.sum=o.damage;p.show=80;
  if(a!=='shot'&&p.a===a)p.cancel=10;
  // 两个技能独立记账。二段沿用门派技的标志，满豆命中也消耗本次回豆资格。
@@ -754,7 +761,13 @@ class Arena{
  if(fin>=0)this.freeze=Math.min(this.freeze,3);
  const element={scroll0:'wind',scroll2:'weak',scroll3:'shock',dashSeal:'shock',scroll4:'daze',scroll5:'burning',burn:'burning',scroll6:'cold',scroll7:'bleeding',mirrorHit:'ambush',drainPalm:'seal',vortexEnd:'pull'}[a];
  this.fx(heavy?'heavy':'hit',o.x-dir*8,o.y-31,dir,p.kind,'−'+dam,23);
- Object.assign(this.effects.at(-1),{element,finishing:a==='extra'||a==='j5'||fin>=0})
+ const rank=normalRank[a];
+ if(rank){
+  this.shake=Math.max(this.shake,[0,1.7,2,2.7,3.2,5.4][rank]);
+  if(this.sound)this.sound('impact'+rank);
+  o.recoilDir=dir*o.d;o.recoilRank=rank
+ }
+ Object.assign(this.effects.at(-1),{rank,element,finishing:a==='extra'||a==='j5'||fin>=0})
  }
  tick(keys=[{},{}]){
  if(this.end)return;
@@ -978,7 +991,7 @@ class Arena{
      if(a==='scroll2'&&p.f<=moves.scroll2[0]+12)dmg=12;
      if(steel)dmg=Math.max(1,Math.round(dmg*.65));
      dmg=paceDamage(this,o.states.stone?Math.round(dmg*.8):dmg);if(this.trial)dmg=this.trial.damage(p,o,a,dmg);
-     dmg=awakenedDamage(p,skillDamage(a,dmg,h[6]),a);o.life=Math.max(0,o.life-dmg);o.flash=3;
+     dmg=awakenedDamage(p,punchDamage(a,skillDamage(a,dmg,h[6])),a);o.life=Math.max(0,o.life-dmg);o.flash=3;
      if(isTechnique(a)){
        const flag=a.startsWith('scroll')?'extraEarned':'earned';
        if(!p[flag]){p[flag]=true;p.beans=Math.min(4,p.beans+1)}

@@ -7,15 +7,15 @@ function runChecks(){
  check('ready',()=>document.querySelector('canvas').width===640*display.quality&&canvas.height===360*display.quality&&G.p.length===2);
  for(let i=0;i<=1;i++){
  let test=i?'P2':'P1';
- check(test+' three hits',()=>sim(pair(2),43,{0:'j',9:'j',24:'j'},[{},{}],i).p[1-i].life===1397);
+ check(test+' three hits',()=>sim(pair(2),43,{0:'j',9:'j',24:'j'},[{},{}],i).p[1-i].life===1386);
  check(test+' juggle',()=>sim(pair(2),66,{0:'j',9:'j',24:'lift',38:'k',43:'j',53:'i'},[{},{}],i).p[i].combo===5);
  }
  check('whiff',()=>sim(new Arena(),30,{0:'j'}).p[1].life===1500);
  check('movement',()=>sim(new Arena(),10,{},[{r:true},{}]).p[0].x>250);
- check('trade',()=>{let g=pair(2);g.input(1,'j');sim(g,8,{0:'j'});return g.p.every(p=>p.life===1464)});
+ check('trade',()=>{let g=pair(2);g.input(1,'j');sim(g,8,{0:'j'});return g.p.every(p=>p.life===1460)});
  check('guard',()=>sim(pair(2),9,{0:'j'},[{}, {s:true}]).p[1].guard===90);
  check('ordinary guard',()=>{let g=sim(pair(2),4,{0:'j'});sim(g,3,{},[{}, {s:true}]);return g.p[1].qi===100&&g.p[0].stun===0&&!g.p[1].reply&&g.p[1].guard===90});
- check('behind',()=>{let g=pair(2);g.p[1].hold=true;g.p[1].d=1;return sim(g,9,{0:'j'},[{}, {s:true}]).p[1].life===1464});
+ check('behind',()=>{let g=pair(2);g.p[1].hold=true;g.p[1].d=1;return sim(g,9,{0:'j'},[{}, {s:true}]).p[1].life===1460});
  check('protection',()=>[0,1].every(v=>{let g=pair();g.p[1].chain=v?0:11;g.p[1].lifts=v?2:0;g.hit(...g.p,v?'lift':'j1',1,'');return g.p[1].inv>0}));
  check('platform',()=>{let g=new Arena(),p=g.p[0];p.x=103;sim(g,37,{0:'k'});if(p.y!==254)return false;g.input(0,'k',{s:true});sim(g,27);g.input(0,'k',{s:true});sim(g,2,{},[{s:true},{}]);return p.y===310});
  check('projectile',()=>sim(new Arena(),58,{0:'uShot'}).p[1].life===1470);
@@ -41,7 +41,7 @@ function runChecks(){
        g.tick();
        if(p.a&&seen.at(-1)!==p.a)seen.push(p.a)
      }
-     return seen.join(',')==='j1,j2,j3,j4,j5'&&p.combo===5&&p.sum===(i?190:200)
+     return seen.join(',')==='j1,j2,j3,j4,j5'&&p.combo===5&&p.sum===(i?215:227)
    }));
    check(title+' five at wall',()=>{let g=at();g.p[i].x=i?52:588;g.p[1-i].x=i?14:626;
      return sim(g,85,{0:'j',16:'j',32:'j',48:'j',64:'j'},keys({}),i).p[i].combo===5
@@ -70,7 +70,7 @@ function runChecks(){
        });
        check(title+' breach into five '+side+(swap?' reversed':''),()=>{
          let [g,h]=setup();sim(g,130,{20:'j',36:'j',52:'j',68:'j',84:'j'},h,i);
-         return g.p[i].combo===5&&g.p[1-i].life===(i?1310:1300)
+         return g.p[i].combo===5&&g.p[1-i].life===(i?1285:1273)
        });
      }
    }
@@ -95,18 +95,18 @@ function runChecks(){
    check(title+' landing anchor',()=>{
      let g=at(192),p=g.p[i];sim(g,36,{0:'k'},keys({}),i);return p.ground&&p.y===310&&p.landing>0
    });
-   check(title+' held J attacks once',()=>{let p=sim(at(),120,{0:'j'},keys({j:true}),i).p[i];return p.combo===1&&p.sum===36&&!p.a});
-   check(title+' forward finisher',()=>{let g=sim(at(),24,{0:'j',9:'j'},keys({}),i);g.input(i,'j',forward);sim(g,30);return g.p[i].a==='heel'&&g.p[i].combo===4&&g.p[i].sum===134});
+   check(title+' held J attacks once',()=>{let p=sim(at(),120,{0:'j'},keys({j:true}),i).p[i];return p.combo===1&&p.sum===40&&!p.a});
+   check(title+' forward finisher',()=>{let g=sim(at(),24,{0:'j',9:'j'},keys({}),i);g.input(i,'j',forward);sim(g,30);return g.p[i].a==='heel'&&g.p[i].combo===4&&g.p[i].sum===151});
    check(title+' ranged at 480',()=>sim(at(480),85,{0:'uShot'},keys({}),i).p[1-i].life===1470);
    check(title+' projectile reaches 560',()=>{let g=sim(at(560),85,{0:'uShot'},keys({}),i);return !g.shots.length&&g.p[1-i].life===1470});
    check(title+' immediate dash J',()=>[0,1,4,9,12,14].every(delay=>{
      let g=at(192);g.input(i,'lDash');sim(g,delay);g.input(i,'j');sim(g,110,{15:'j',31:'j',47:'j',63:'j'},keys({}),i);
-     return g.p[i].combo===5&&g.p[i].sum===(i?195:205)
+     return g.p[i].combo===5&&g.p[i].sum===(i?220:232)
    }));
    check(title+' simultaneous J dash reverse order',()=>{
-     let g=at(192);g.input(i,'j');g.input(i,'lDash');sim(g,22);return g.p[1-i].life===1459
+     let g=at(192);g.input(i,'j');g.input(i,'lDash');sim(g,22);return g.p[1-i].life===1455
    });
-   check(title+' dash cross and turn',()=>{let g=at();sim(g,16,{0:'lDash',6:'j'},keys({}),i);return g.p[i].d===(i?1:-1)&&g.p[1-i].life===1459});
+   check(title+' dash cross and turn',()=>{let g=at();sim(g,16,{0:'lDash',6:'j'},keys({}),i);return g.p[i].d===(i?1:-1)&&g.p[1-i].life===1455});
    check(title+' no idle frame between dashes',()=>{
      let g=at(480),p=g.p[i],start=p.x,prev=start,n=0;
      for(let t=0;t<24;t++){
@@ -118,8 +118,8 @@ function runChecks(){
    });
    check(title+' dash jump',()=>{let p=sim(at(192),6,{0:'lDash',3:'k'},keys({}),i).p[i];return !p.dash&&!p.ground&&p.jumps===1&&p.y<290});
    check(title+' single air dash',()=>{let p=sim(at(480),23,{0:'k',4:'lDash',17:'lDash'},keys({}),i).p[i];return !p.ground&&p.airDash&&!p.dash});
-   check(title+' cancel into dash chain',()=>{let p=sim(at(),90,{0:'j',9:'j',25:'lDash',27:'j',38:'j',55:'j'},keys({}),i).p[i];return p.combo===5&&p.sum===160});
-   check(title+' air finisher',()=>{let g=sim(at(),53,{0:'j',9:'j',24:'lift',38:'k',43:'j'},keys({}),i);g.input(i,'j',{s:true});for(let t=0;t<22&&g.p[i].combo<5;t++)g.tick();return g.p[i].combo===5&&g.p[1-i].fall&&g.p[i].sum===182});
+   check(title+' cancel into dash chain',()=>{let p=sim(at(),90,{0:'j',9:'j',25:'lDash',27:'j',38:'j',55:'j'},keys({}),i).p[i];return p.combo===5&&p.sum===176});
+   check(title+' air finisher',()=>{let g=sim(at(),53,{0:'j',9:'j',24:'lift',38:'k',43:'j'},keys({}),i);g.input(i,'j',{s:true});for(let t=0;t<22&&g.p[i].combo<5;t++)g.tick();return g.p[i].combo===5&&g.p[1-i].fall&&g.p[i].sum===204});
    check(title+' J into shot',()=>sim(at(),28,{0:'j',8:'uShot'},keys({}),i).p[i].combo===2);
    check(title+' J into skill',()=>sim(at(),32,{0:'j',8:'i'},keys({}),i).p[i].combo===2);
    check(title+' whiff cannot dash cancel',()=>{let p=sim(at(192),11,{0:'j',6:'lDash'},keys({}),i).p[i];return p.a==='j1'&&!p.dash});
