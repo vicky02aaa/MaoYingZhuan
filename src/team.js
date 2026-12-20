@@ -67,6 +67,7 @@ class Squad extends Arena{
   }else if(k==='wake'){
    if(p.power===100&&!p.awake){p.power=0;p.awake=480;
      p.cd=awakeCD(p,p.cd);p.extraCD=awakeCD(p,p.extraCD);
+     if(p.kind===9){p.meter=6;p.inv=Math.max(8,p.inv)}
      if(p.kind===5){p.meter=3;p.inv=Math.max(p.inv,8)}
      if(p.kind===4){p.fury=0;p.meter=3;p.inv=Math.max(8,p.inv);
        if(Math.abs(o.x-p.x)<85&&!o.iron&&!o.ice&&!o.toss&&!o.inv&&!o.phaseTime)o.vx=(Math.sign(o.x-p.x)||p.d)*11
@@ -214,9 +215,10 @@ function heroStart(g,p,o,a){
  if(a===openers[k])p.charge=0;
  if(a==='down'+k){
    if(k===6||k===9){p.stance=!p.stance;g.note(p,k===6?(p.stance?'守势':'攻势'):(p.stance?'柔劲':'刚劲'))}
-   if(k===5||k===9&&p.stance)p.channel=1;
+   if(k===5||k===9)p.channel=1;
    if(k===8)p.veil=22
  }
+ if(k===9&&a==='extra'){p.vy=-5;p.ground=false}
  if(a==='up'+k){p.vy=-7;p.ground=false;p.jumps=1}
  if(a===finishers[k])p.inv=9
 }
@@ -253,7 +255,8 @@ function heroMotion(g,p,o,speed){
      }
    }
    if(k===4&&a==='second')plant('phantom',p.x+p.d*68,86,9,16);
-   if(k===9&&a==='second'&&Math.abs(p.x-o.x)<98){p.x=cap(o.x+p.d*33,14,g.width-14);p.d=Math.sign(o.x-p.x)||-p.d}
+   if(k===9&&a==='extra')p.vy=12
+   if(k===9&&a==='low')plant('quakePalm',p.x+p.d*116,46,8,12)
  }
  if(k===5&&p.cut){
    if(f===5)p.d=Math.sign(o.x-p.x)||p.d;
@@ -276,10 +279,10 @@ function heroDamage(p,o,a,dam){
  if(k===5&&a===openers[5])dam+=p.meter*5+(p.iai?19:0);
  if(k===5&&a==='down5'&&p.returnCut)dam+=16;
  if(k===5&&a==='sky5'&&p.boost)dam+=46+p.meter*14;
- if(k===9&&a==='extra')dam+=p.meter*6;
+ if(k===9&&a==='extra')dam+=Math.min(p.meter,3)*14;
  if(k===8&&a==='extra'&&o.states.poison)dam+=Math.floor(o.states.poison.time/60)*6;
  if(k===7&&a==='extra'&&o.states.cold)dam+=14;
- if(a==='extra')dam+=p.meter*[11,12,12,11,10,13][k-4];
+ if(k!==9&&a==='extra')dam+=p.meter*[11,12,12,11,10,13][k-4];
  if(a===openers[k]&&roster[k].hold)dam+=Math.floor(p.charge*.8);
  if(k===6&&!p.stance&&/^j/.test(a))dam+=4;
  if(k===9&&!p.stance&&a==='grab')dam+=12;
@@ -287,6 +290,7 @@ function heroDamage(p,o,a,dam){
 }
 function heroImpact(g,p,o,a,d,bolt){
  const k=p.kind;
+ if(k===9){monkImpact(g,p,o,a,d);return}
  if(!bolt?.empowered&&['shot','second','grab','j3','j5',openers[k],'up'+k,'down'+k].includes(a))p.meter=Math.min(3,p.meter+(p.awake?2:1));
  if(a==='up'+k){o.vy=-8;o.ground=false;o.lifts++}
  if(a==='second'&&k===8)o.vx=-d*10;
@@ -313,7 +317,7 @@ registerHero({name:'无明斋',title:'纳刀浪客',resource:'剑意',tip:'蓄�
 registerHero({name:'鬼铠丸',title:'赤甲重刃',resource:'气势',tip:'S + I 切换攻守，守势蓄力霸体，满蓄破防',color:'#ff7246',hair:'#762a19',fur:'#77707a',cloth:'#842521',width:15,rest:-1.97,lean:7,tempo:.08,pace:.84,angles:[-.36,.58,-.85,.15,.77],book:11,pitch:105,velocity:9,wind:10,hold:true,step:[2,2,3,3,4],damage:[85,57,70],reach:[99,110,112],range:265,rear:220,ult:410,chain:'压阵 拦腰 碎盔 沉锋 重山',combo:[[7,46,64],[13,46,67],[14,51,70],[12,49,75],[11,95,98]],moves:'铠突 断岳 鬼神架势 挑山 铁阵 折甲投 铁砾 鬼神降临'});
 registerHero({name:'雪见',title:'霜扇控场',resource:'寒气',tip:'冰锥与技能冻结减速，奥义冰封 3 秒',color:'#8aeaff',hair:'#e5fdff',fur:'#fff8fe',cloth:'#467cbe',width:11,rest:-1.45,lean:4,tempo:.115,pace:.96,angles:[-.3,.11,-.6,.25,-.15],book:6,pitch:1120,velocity:11,wind:8,step:[2,2,2,2,3],damage:[52,48,61],reach:[152,100,156],range:268,rear:268,ult:365,chain:'拂雪 摇霜 素风 冰簇 霜华',combo:[[5,33,72],[11,36,80],[12,36,81],[12,41,86],[8,78,103]],moves:'凝雪 冰屏 碎玉 霜华升 流冰 冰棺 冰锥 永夜雪葬'});
 registerHero({name:'夜叉绫',title:'毒镰伏击',resource:'毒印',tip:'毒阵定身，二段回拉，S + I 遁走留陷阱',color:'#c387ff',hair:'#57307b',fur:'#43325b',cloth:'#402257',width:9,rest:.8,lean:10,tempo:.2,pace:1.09,angles:[.45,-.6,.37,-.29,-.4],book:10,pitch:510,velocity:12,wind:7,step:[3,3,4,5,3],damage:[48,48,68],reach:[122,154,110],range:291,rear:195,ult:359,chain:'毒牙 挂月 绞丝 影舞 收镰',combo:[[4,31,59],[10,34,64],[12,38,77],[11,40,73],[7,81,94]],moves:'烟瘴 索魂 蚀心 逆镰 蝉蜕 缠身 毒针 百鬼夜行'});
-registerHero({name:'玄藏',title:'刚柔擒拿',resource:'禅劲',tip:'刚劲击退，柔劲吸附回防，下掌定身',color:'#ffcb61',hair:'#da7e3b',fur:'#ffb85b',cloth:'#bc5c1a',width:14,rest:0,lean:12,tempo:.12,pace:1.07,angles:[.06,-.43,-.73,.09,.34],book:8,pitch:167,velocity:10,wind:6,step:[5,5,6,5,6],damage:[81,77,96],reach:[118,126,161],range:221,rear:190,ult:405,chain:'开碑 穿掌 托塔 伏虎 金刚拳',combo:[[4,38,45],[11,40,51],[13,45,54],[11,44,56],[8,87,70]],moves:'伏虎掌 过肩 不动震 升龙拳 截拳 大摔碑 念珠 不动明王'});
+registerHero({name:'玄藏',title:'不动明王',resource:'佛印',tip:'↓I 换势防反，格挡积印，六印金身，末段耗印追掌',color:'#ffcb61',hair:'#da7e3b',fur:'#ffb85b',cloth:'#bc5c1a',width:14,rest:0,lean:12,tempo:.12,pace:1.07,angles:[.06,-.43,-.73,.09,.34],book:8,pitch:167,velocity:10,wind:6,step:[5,5,6,5,6],damage:[81,77,96],reach:[118,126,161],range:221,rear:190,ult:405,chain:'罗汉冲拳 铁山肘 撞钟膝 伏虎掌 开碑双掌',combo:[[4,38,45],[11,40,51],[13,45,54],[11,44,56],[8,87,70]],moves:'韦驮踏山 金刚锁喉 大地崩拳 佛光普照 不动如山 大摔碑 金刚掌劲 千手镇世'});
 
 const frostFrames={shot:30,art7:48,second:54,frostwall:42,extra:72,up7:42,down7:48,sky7:180};
 function snowBind(g,p,o,a){
@@ -334,7 +338,7 @@ const branches=[
  '挑山甲 震岳 破城石 沉铁滚',
  '冰莲升 冰镜舞 流星雪 落霜径',
  '挂月 绊索 毒燕 伏蛇',
- '托天掌 伏地震 梵钟破空 地涌金莲'
+ '升龙佛掌 扫堂震地 千手托天 地藏伏魔'
 ].map(row=>row.split(' '));
 for(let k=0;k<10;k++){
  const kit=styles[k],bonus=[13,15,18,13,24,10,19,12,17,30][k];
@@ -415,3 +419,31 @@ function moonStep(g,p,o,b){
 }
 
 moves.rift=[0,1,0,28,13,0,'余切'];
+
+// 明王的追掌锁定落点，给替身和走位留下窗口。
+moves.echoPalm=[0,3,0,32,13,0,'千手回响'];
+moves.quakePalm=[0,4,0,18,12,0,'地脉'];
+function monkRadius(s){return (s.mudra?9:0)+(s.lane<0?14:s.lane>0?32:Math.min(33,12+s.age*.85))}
+function palmBox(e){const h=e.heroField==='quakePalm'?24:86;return [e.x-e.r,e.y-h,2*e.r,h]}
+function sealGain(g,p,n){
+ const before=p.meter;p.meter=Math.min(6,before+n);
+ if(before<6&&p.meter===6)g.note(p,'六印 · 金身')
+}
+function monkImpact(g,p,o,a,d){
+ if(['j3','j5','grab','lift','low','art9'].includes(a))sealGain(g,p,a==='j5'?2:1);
+ if(a==='second'){
+   o.toss=9;o.vx=o.vy=0;o.fall=false;p.cancel=0
+ }
+ if(a==='up9'){o.vx=12*Math.sign(o.x-p.x||d);o.vy=-8;o.ground=false;o.lifts++}
+ if(a==='extra'){o.vx=d*4;o.fall=true;o.vy=-6;o.ground=false}
+ if(a==='j5'||a==='extra'||a==='down9'||a==='art9'){
+   g.freeze=Math.max(g.freeze,a==='extra'?9:6);g.shake=Math.max(g.shake,a==='extra'?7:5);
+   if(g.sound)g.sound('crush');
+   const spend=a==='extra'?Math.min(3,p.meter):0;
+   if(spend===3||p.boost){
+     g.fields.push({heroField:'echoPalm',kind:9,p,x:cap(o.x+o.vx*4,14,g.width-14),y:o.y,r:42,wait:11,life:14,age:0,d})
+   }
+   p.meter-=spend
+ }
+ if(a==='sky9'&&p.boost)p.meter=0
+}
