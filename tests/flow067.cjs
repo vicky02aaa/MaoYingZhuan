@@ -8,7 +8,7 @@ function exercise(){
 for(let i=0;i<135;i++){
  if(p.a!==last||o.floorUsed&&!bounced){last=p.a}
  if(o.floorUsed)bounced=true;
- if(p.cancel&&p.a!==sent&&['lift','air','air2','air3'].includes(p.a)){sent=p.a;g.input(0,'j',{u:p.a==='air3'})}
+ if(!g.freeze&&p.cancel&&p.a!==sent&&['lift','air','air2','air3'].includes(p.a)){sent=p.a;g.input(0,'j',{u:p.a==='air3'})}
  if(p.floorChase&&p.ground)g.input(0,'j');
  g.tick()
 }
@@ -19,7 +19,10 @@ for(let i=0;i<135;i++){
   const g=pair(kind),[p,o]=g.p;g.input(0,'j');
   for(let i=0;i<25&&!g.freeze;i++)g.tick();
   assert.ok(p.cancel&&g.freeze,'hit '+kind);
-  g.input(0,'j');while(g.freeze)g.tick();g.tick();assert.equal(p.a,'j2','freeze '+kind);
+  for(const key of ['j','lDash','i','k','uShot'])g.input(0,key);
+  assert.equal(p.buf.length,0,'no hitstop input '+kind);
+  while(g.freeze)g.tick();g.tick();assert.equal(p.a,'j1','no delayed attack '+kind);
+  g.input(0,'j');g.tick();assert.equal(p.a,'j2','live press '+kind);
   const m=activeMove(p);for(let f=0;f<=m[0]+m[1]+m[2];f++){
    p.f=f;assert.equal(g.timeline(p).phase,f<=m[0]?'前摇':f<=m[0]+m[1]?'生效':'后摇')
   }
@@ -37,7 +40,7 @@ for(let i=0;i<135;i++){
  assert.equal(p.qi,65);for(let i=0;i<10&&!o.floorUsed;i++)g.step(o,p,{});
  assert(o.floorUsed&&!o.down&&o.vy<0&&p.floorChase);
  g.start(p,'dive');p.reboundDive=true;g.hit(p,o,'dive',1,'');assert.equal(p.qi,65);
- const v=pair(),[a,b]=v.p;v.start(a,'j1');a.f=3;v.input(0,'j');v.tick();assert(a.buf.length);
+ const v=pair(),[a,b]=v.p;v.start(a,'j1');a.f=3;v.input(0,'j');v.tick();assert(!a.buf.length);for(let n=0;n<9;n++)v.tick();assert.equal(a.a,'j1');
  a.stun=8;v.tick();assert(!a.buf.length);
  const w=pair(),[x,y]=w.p;w.start(x,'air');y.chain=8;y.ground=false;w.hit(x,y,'air',1,'');assert(y.stun<24&&y.vy>-5.2);
  y.chain=11;w.hit(x,y,'air',1,'');assert(y.inv&&y.fall);

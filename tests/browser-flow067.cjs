@@ -48,7 +48,7 @@ async function exercise(){
   g.input(0,'j',{u:route!==0});
   for(let i=0;i<130;i++){
    if(route===0){
-    if(p.a==='j1'&&p.cancel&&!sent){g.input(0,'j');sent='j1'}
+    if(!g.freeze&&p.cancel&&['j1','j2','j3'].includes(p.a)&&sent!==p.a){sent=p.a;g.input(0,p.a==='j3'?'k':'j')}
    }else if(!g.freeze&&p.cancel&&p.a!==sent&&['lift','air','air2','air3'].includes(p.a)&&!did){
     sent=p.a;g.input(0,'j',{u:p.a==='air3'&&route===1})
    }
@@ -56,14 +56,15 @@ async function exercise(){
    g.tick();ComicFX.tick(g);InkFX.tick(g);
    if(p.a!==last){moves.push([i,p.a]);last=p.a}
    frames.push([p.a,p.f,p.x,p.y,o.life,o.stun,o.y,p.qi,o.chain]);
-   if((route===0&&i===12)||(route===1&&[34,60,69].includes(i))){
+   if((route===0&&i===40)||(route===1&&[34,60,69].includes(i))){
     render(g,true,false);images.push(canvas.toDataURL())
    }
    if(route===1&&modern&&i%2===0){render(g,true,false);movie.push(canvas.toDataURL('image/jpeg',.93))}
   }
   log.push(moves);return frames
  }
- play(0);play(1);const standard=play(2);
+ const jump=play(0),bounce=play(1),standard=play(2);
+ if(modern&&!(jump[40][3]<310&&bounce[69][8]===6))throw Error(JSON.stringify([jump[40],bounce[69]]));
  if(modern&&(!log[0].some(a=>a[1]==='j2')||log[1].filter(a=>a[1]==='lift').length<2))throw Error(JSON.stringify(log));
  G.p[0].x=300;G.p[1].x=335;const life=G.p[1].life;
  for(const name of ['keydown','keyup'])window.dispatchEvent(new KeyboardEvent(name,{code:'KeyJ',key:'j',bubbles:true}));

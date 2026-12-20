@@ -207,16 +207,12 @@ class Arena{
  input(i,key,held={}){
  let p=this.p[i];if(this.end||this.intro||this.drop||this.finalCut)return;
  if(!i)this.feed=[...this.feed.slice(-6),{key,dir:held.u?'↑':held.s?'↓':held.l?'←':held.r?'→':'',t:this.t}];
- // 只为进攻方的有效连段保留短输入。受击、慢动作、倒地沿用原有规则。
+ // 只传递到当前模拟步。停帧内除了即时替身，输入不跨帧。
  const cmd={key,side:!!(held.r||held.l),u:!!held.u,s:!!held.s,x:+!!held.r- +!!held.l,frame:this.t};
  if(key==='escape'){if(this.freeze||this.slow)this.action(p,cmd);else if(p.stun)p.buf=[cmd];return}
- const link=links.includes(p.a)||airborne.includes(p.a)||p.a==='lift';
- if(link&&['j','k','lDash','i','uShot'].includes(key)&&p.f>=2&&!p.stun&&!p.down&&!p.block&&!this.slow){
-   if(p.cancel||p.f>=activeMove(p)[0]-2)cmd.left=4
- }
- if((this.freeze&&!(cmd.left&&p.cancel))||this.slow||p.stun&&!p.down||p.block||p.down&&key!=='k')return;
+ if(this.freeze||this.slow||p.stun&&!p.down||p.block||p.down&&key!=='k')return;
  const prev=p.buf[0];
- if(prev&&prev.frame===cmd.frame&&prev.key!==key&&['j','lDash'].includes(key)&&['j','lDash'].includes(prev.key)){
+ if(prev&&prev.key!==key&&['j','lDash'].includes(key)&&['j','lDash'].includes(prev.key)){
    p.buf=[{...(key==='j'?cmd:prev),dashKey:key==='lDash'?cmd:prev}];return
  }
  p.buf=[cmd]
@@ -476,11 +472,7 @@ class Arena{
  const cmd=p.buf[0];p.buf=[];
  if(cmd){
    if(cmd.dashKey)this.action(p,cmd.dashKey);
-   const origin=p.a;
-   const consumed=this.action(p,cmd);
-   if(!consumed&&cmd.left>1&&p.a&&origin===p.a&&!p.stun&&!p.down&&!p.block&&!p.hit&&!p.cancel&&p.f<=activeMove(p)[0]+activeMove(p)[1]){
-     p.buf=[{...cmd,left:cmd.left-1,dashKey:undefined}]
-   }
+   this.action(p,cmd)
  }else if(fired&&k.uShot&&!k.s&&!p.a&&!p.dash&&p.qi>=15)
    this.action(p,{key:'uShot',x:0,u:k.u});
  const free=!p.stun&&!p.down&&!p.dash&&!p.a&&!p.block;
@@ -845,7 +837,7 @@ class Arena{
  }
  // 时缓只降战斗逻辑速率，秘籍时长及冷却继续按 60 Hz 计。
  if(this.slow>0&&--this.slow%4!==0){for(const p of this.p)p.buf=[];return}
- if(this.freeze){this.freeze--;for(const p of this.p)p.buf=p.buf.filter(b=>b.left&&p.a&&!p.stun&&!p.block&&!p.down);return}
+ if(this.freeze){this.freeze--;for(const p of this.p)p.buf=[];return}
  if(this.events)this.partyTick();if(this.stage){terrainTick(this);mechanism(this)}
  let [l,r]=this.p,other=p=>p===l?r:l;
  // 双方按同一帧开始的位置判断贴身，避免后更新的一方提前看到对手跳起。

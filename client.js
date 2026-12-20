@@ -448,7 +448,7 @@ function pauseMenu(){
 }
 function bindings(message='选择动作，再按键盘或鼠标键。重复绑定会交换键位。'){
  const deck=i=>'<p>'+(i?'2P':'1P')+'</p><div class="binds">'+bind[i].map((s,j)=>button(labels[j]+' <strong>'+keyName(s)+'</strong>','key'+i+j)).join('')+'</div>';
- dialog('bind','招式与按键',deck(0)+deck(1)+'<p id="msg" role="status">'+message+'</p><div id="mouseChoices">'+[0,2,1,3,4].map(n=>'<button disabled data-action="mouse'+n+'">'+mouseNames[n]+'</button>').join('')+'</div><p>连按普攻 五连　·　贴身左或右＋普攻 破防　·　冲刺接普攻 逐影<br>上＋远招 对空　·　下＋远招 近身抓投／远处贴地　<br>上＋普攻 挑空　·　下＋普攻 扫堂　·　下＋跳跃 穿台　·　空中下＋攻 坠星<br>上／下＋三段技 派生　·　四豆奥义　替身一豆　远招 15 气　·　冲刺 20 气　贴墙再跳蹬墙</p>'+row(button('恢复默认','defaults'),button('返回游戏','close','primary')))
+ dialog('bind','招式与按键',deck(0)+deck(1)+'<p id="msg" role="status">'+message+'</p><div id="mouseChoices">'+[0,2,1,3,4].map(n=>'<button disabled data-action="mouse'+n+'">'+mouseNames[n]+'</button>').join('')+'</div><p>连按普攻 五连　·　贴身左或右＋普攻 破防　·　冲刺接普攻 逐影<br>上＋远招 对空　·　下＋远招 近身抓投／远处贴地　<br>上＋普攻 挑空　·　下＋普攻 扫堂　·　下＋跳跃 穿台　·　空中下＋攻 坠星<br>三四段命中接跳跃　·　空中二段可冲刺　·　空中三段命中后上＋普攻弹地（15气），落地按普攻追挑<br>上／下＋三段技 派生　·　四豆奥义　替身一豆　远招 15 气　·　冲刺 20 气　贴墙再跳蹬墙</p>'+row(button('恢复默认','defaults'),button('返回游戏','close','primary')))
 }
 async function save(){
  keysChanged=true;

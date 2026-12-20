@@ -1007,7 +1007,7 @@ function render(g,debug,shake){
 // Training overlay in screen space, after world camera restoration.
 function drawFlowPanel(g){
  c.save();c.textAlign='left';c.textBaseline='middle';
- const p=g.p[0],o=g.p[1],t=g.timeline(p),cmd=p.buf[0];
+ const p=g.p[0],o=g.p[1],t=g.timeline(p);
  const ready=p.floorChase&&p.ground&&o.floorUsed&&o.stun&&!o.inv&&Math.abs(o.x-p.x)<128;
  const open=[];
  if(ready)open.push('普攻追挑');
@@ -1029,8 +1029,8 @@ function drawFlowPanel(g){
   }
   c.fillStyle='white';c.fillRect(x+w*Math.min(1,p.f/t.total)-1,63,2,11)
  }
- write('取消 '+(t.window||0)+'F   '+(open.join(' · ')||'—'),175,82,'#91eed3');
- write('缓存 '+(cmd?.left?cmd.key+' '+cmd.left+'F':'—')+'     连击 '+o.chain+'    伤害 '+o.damage+'    硬直 '+o.stun+'F',175,98,'#c4d6ed','10px sans-serif');
+ write(g.freeze?'停顿中  ·  恢复后再按键':'取消 '+(t.window||0)+'F   '+(open.join(' · ')||'—'),175,82,'#91eed3');
+ write((g.freeze?'停顿 '+g.freeze+'F':'即时输入')+'     连击 '+o.chain+'    伤害 '+o.damage+'    硬直 '+o.stun+'F',175,98,'#c4d6ed','10px sans-serif');
  c.restore()
 }
 
