@@ -158,3 +158,11 @@ nav button{padding:0 1.15cqw}
 .trialChoice{flex:1;min-width:0;min-height:7cqw;align-self:stretch}
 .trialChoice b,.trialChoice small{display:block}
 .trialChoice small{margin-top:.5cqw;color:#c6d9e0;line-height:1.5;font-size:1.05cqw;white-space:normal}
+#card:has(.manuals){width:68cqw}
+.manuals{grid-template-columns:repeat(4,1fr)}
+.manuals button{padding:.7cqw .35cqw}
+.manuals svg{float:none;display:block;margin:auto}
+.manuals button:nth-child(4n+1) svg{color:#74ffdd}
+.manuals button:nth-child(4n+2) svg{color:#ff91ac}
+.manuals button:nth-child(4n+3) svg{color:#86e6ff}
+.manuals button:nth-child(4n) svg{color:#ffc974}

@@ -84,6 +84,17 @@ function tone(f,e,d,v,type='triangle'){
  a.connect(b);b.connect(ctx.destination);a.start(t);a.stop(t+d+.01)
 }
 function sound(t){
+ if(t.startsWith('scroll')){
+   const [from,to,duration,wave]=[
+     [760,86,.31,'triangle'],[390,1480,.23,'sine'],
+     [136,34,.4,'square'],[1680,140,.14,'sawtooth'],
+     [2180,42,.38,'sawtooth'],[197,29,.54,'triangle'],
+     [1020,2110,.35,'sine'],[1480,380,.26,'triangle']
+   ][Number(t.slice(6))];
+   tone(from,to,duration,.068,wave);
+   tone(from*.5,to*.4,duration*1.4,.085);
+   return
+ }
  if(t==='dash'){tone(870,144,.105,.05,'sawtooth');tone(195,55,.14,.08)}
  else if(t==='claw')tone(480,160,.065,.065);
  else if(t==='turn')tone(310,860,.085,.04);
@@ -115,7 +126,7 @@ let squads=null,trial=null;
 // 每方四个装备槽。只在确认开战后提交选择，取消时不改变当前对局。
 try{
  const e=JSON.parse(localStorage.getItem('maoScrolls36'));
- if(Array.isArray(e)&&e.length===2&&e.every(r=>Array.isArray(r)&&r.length===4&&r.every(v=>Number.isInteger(v)&&v>=0&&v<4)))equipped=e
+ if(Array.isArray(e)&&e.length===2&&e.every(r=>Array.isArray(r)&&r.length===4&&r.every(v=>Number.isInteger(v)&&v>=0&&v<scrolls.length)))equipped=e
 }catch{}
 function chooseScroll(draft,back,side=0,k=0){
  const paint=()=>{
@@ -124,12 +135,14 @@ function chooseScroll(draft,back,side=0,k=0){
     row(...[0,1].map(i=>button(i?'2P / 陪练':'1P','owner'+i,side===i?'selected':'')))+
     row(...names.map((name,i)=>button('<img src="'+avatars[side][i]+'">'+name+'<br>'+scrolls[draft[side][i]][0],'hero'+i,i===k?'selected':'')))+
     '<p>为 '+names[k]+' 选择一门招式　·　按 '+keyName(bind[side][14])+' 施放</p>'+
-    '<div class="manuals">'+scrolls.map(([name,tip,cd],i)=>button('<svg viewBox="0 0 24 24"><path d="'+sigils[4+i]+'"/></svg><b>'+name+'</b><br>'+tip+' · '+cd+' 秒','book'+i,i===n?'selected':'')).join('')+'</div>'+
+    '<div class="manuals">'+scrolls.map(([name,tip,cd],i)=>button('<svg viewBox="0 0 24 24"><path d="'+schoolIcons[i]+'"/></svg><b>'+name+'</b><br>'+tip+' · '+cd+' 秒','book'+i,i===n?'selected':'')).join('')+'</div>'+
     '<p>每位猫侠单独装备，换人自动切换。开始对局时保存配置。</p>'+row(button('返回选人','bookDone','primary')))
  };
  for(let i=0;i<4;i++){
    actions['owner'+i]=()=>{side=i;paint()};
    actions['hero'+i]=()=>{k=i;paint()};
+ }
+ for(let i=0;i<scrolls.length;i++){
    actions['book'+i]=()=>{draft[side][k]=i;paint()}
  }
  actions.bookDone=back;paint()
@@ -182,9 +195,15 @@ const sigils=[
  'M7 3H17V21H7ZM5 7H19M5 16H19M10 9L14 14M14 9L10 14',
  'M12 2L15 9 22 12 15 15 12 22 9 15 2 12 9 9Z'
 ];
+const schoolIcons=sigils.slice(4,8).concat([
+ 'M14 2L4 14H11L9 22L20 9H13Z',
+ 'M12 2Q14 9 18 11L19 7Q25 21 12 22Q0 21 6 9L8 14Z',
+ 'M12 2V22M3 7L21 17M3 17L21 7M8 5L12 9L16 5',
+ 'M19 3Q-5 12 19 21Q7 12 19 3ZM14 12H23'
+]);
 function skillBar(p,i){
  const k=p.kind;
- return '<div class="skills">'+[k,p.scroll+4,8,9].map((n,j)=>'<div class="ability" id="ab'+i+j+'"><svg viewBox="0 0 24 24"><path d="'+sigils[n]+'"/></svg><strong></strong><span></span></div>').join('')+
+ return '<div class="skills">'+[k,p.scroll+4,8,9].map((n,j)=>'<div class="ability" id="ab'+i+j+'"><svg viewBox="0 0 24 24"><path d="'+(j===1?schoolIcons[p.scroll]:sigils[n])+'"/></svg><strong></strong><span></span></div>').join('')+
  '<div class="points"><div>'+('<i></i>'.repeat(4))+'</div><small id="charge'+i+'"></small></div></div>'
 }
 function resources(p,i){
@@ -241,7 +260,7 @@ function chooseTrial(){
  function drawChoice(){
    dialog('trialStart','江湖试炼 · 选择猫侠',
      row(...names.map((name,index)=>button('<img alt="" src="'+avatars[0][index]+'">'+name,'trialHero'+index,hero===index?'selected':'')))+
-     '<p>选择起始门派技</p>'+row(...scrolls.map(([name],index)=>button(name,'trialScroll'+index,scroll===index?'selected':'')))+
+     '<p>选择起始门派技 · '+scrolls[scroll][1]+' · '+scrolls[scroll][2]+' 秒</p>'+row(...scrolls.map(([name],index)=>button(name,'trialScroll'+index,scroll===index?'selected':'')))+
      '<p>沿随机路线完成三场战斗。每局 90 秒，击倒对手才能过关。气血继承，前两场胜利各选一项武学。</p>'+
      row(button('返回','trialBack'),button('出发','trialBegin','primary')))
  }

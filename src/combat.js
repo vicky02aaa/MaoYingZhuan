@@ -62,7 +62,11 @@ const scrolls=[
  ['风障','双侧击退',6,4,5,16,59,22,91],
  ['牵丝','远距拉回',8,8,4,18,52,26,155],
  ['地涌','前方挑飞',7,7,5,16,62,32,86],
- ['疾行','突进穿身',6,4,6,14,56,21,58]
+ ['疾行','突进穿身',6,4,6,14,56,21,58],
+ ['天罚','锁地落雷',10,24,5,19,104,28,39],
+ ['焚城','震地扫腿',9,13,6,24,88,23,123],
+ ['霜翎','高空截击',7,6,8,18,71,26,76],
+ ['弦月','退步回斩',8,10,6,16,66,20,154]
 ];
 scrolls.forEach(([title,tip,cd,...m],n)=>moves['scroll'+n]=[...m,title]);
 // 每次出招锁定当时的觉醒状态，防止中途退觉漏判或重复发射。
@@ -170,6 +174,9 @@ class Arena{
  if(finishers.includes(a)&&this.sound)this.sound('seal'+p.kind);
  if(specials.includes(a)){p.cd=240;p.phase2=p.phase3=0;p.earned=false}
  if(a.startsWith('scroll')){
+   // 起手锁定落点，留给对手走位时间。
+   p.sealX=this.p[1-p.i].x;
+   p.originX=p.x;
    p.extraCD=scrolls[p.scroll][2]*60;p.extraEarned=false;
    this.fx('notice',p.x,p.y-61,p.d,p.kind,scrolls[p.scroll][0],22)
  }
@@ -352,6 +359,8 @@ class Arena{
  if(p.a){
  let a=p.a,m=combatMove(p.kind,a,p.boost);p.f++;
  let f=p.f-m[0];
+ if(f===1&&a.startsWith('scroll')&&this.sound)this.sound(a);
+ if(a==='scroll7'&&p.f<=8)speed=-p.d*8;
  if(a==='scroll3'&&f<=3)speed=p.d*14;
  if(a==='extra'&&f<=1){
    const gap=(o.x-p.x)*p.d;
@@ -421,6 +430,9 @@ class Arena{
    if(!p.ground||!o.ground||o.stun||o.dash||Math.abs(o.y-p.y)>12)return null
  }
  if(finishers.includes(a))return p.skyBox||field(p,this.p[1-p.i]);
+ if(a==='scroll4')return [p.sealX-m[5],0,m[5]*2,315];
+ if(a==='scroll5')return [p.x-m[5],p.y-24,m[5]*2,30];
+ if(a==='scroll6')return [p.x+(p.d<0?-m[5]:-9),p.y-156,m[5]+9,147];
  if(a==='scroll0'||a==='scroll3')return [p.x-m[5],p.y-64,m[5]*2,75];
  if(a==='scroll2')return [p.x+(p.d<0?-m[5]:-6),p.y-91,m[5]+6,98];
  if(a==='extra'&&p.kind!==1)return [p.x-m[5],p.y-80,m[5]*2,104];
@@ -502,6 +514,11 @@ class Arena{
    if(p.kind===2){o.vx=Math.sign(o.x-p.x)*13;o.vy=-5;o.ground=false;o.fall=true;if(!o.bounced)o.rebound=3}
    if(p.kind===3){o.vy=-8;o.ground=false;o.lifts++}
  }
+ if(a.startsWith('scroll'))this.fx('notice',o.x,o.y-47,dir,p.kind,'✦',14);
+ if(a==='scroll4'){o.vy=12;o.ground=false;o.fall=true}
+ if(a==='scroll5'){o.vx=Math.sign(o.x-p.x)*9;o.vy=-4;o.ground=false;o.fall=true}
+ if(a==='scroll6'){o.vy=-9;o.ground=false;o.lifts++;p.vy=-6;p.ground=false}
+ if(a==='scroll7'){o.vx=dir*12;o.vy=-2;o.ground=false}
  if(a==='scroll0'){o.vx=(Math.sign(o.x-p.x)||dir)*15;o.vy=-3;o.ground=false}
  if(a==='scroll1'){o.vx=-dir*Math.min(32,Math.max(0,Math.abs(o.x-p.x)-34)*.245)}
  if(a==='scroll2'){o.vy=-8.4;o.ground=false;o.lifts++;o.vx=dir}

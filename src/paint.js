@@ -248,7 +248,7 @@ const signature=[{},{
  shot:[[0,0,-13,-3,10,-14,16,-22,8,-60,-12,-30,-.16],[10,4,-19,-3,19,-3,20,-12,37,-34,-17,-26,.16]]
 }];
 // 二段与抓投分别使用独立蓄势和发力姿势。
-Object.assign(forms,{scroll0:forms.j5,scroll1:forms.shot,scroll2:forms.lift,scroll3:forms.j3});
+Object.assign(forms,{scroll0:forms.j5,scroll1:forms.shot,scroll2:forms.lift,scroll3:forms.j3,scroll4:forms.lift,scroll5:forms.low,scroll6:forms.air,scroll7:forms.j5});
 forms.extra=forms.second=forms.grab=forms.j1;
 for(let k=0;k<4;k++){
  signature[k].second=[[-9,7,-20,-3,13,-3,16,-11,-9,-21,13,-44,-.26],
@@ -468,7 +468,7 @@ function cat(p,t,ghost=false,alt=false){
  let size=moveOf(k,a)[5],up=['lift','rise','fan'].includes(a),Y=low?-21:-32;
  c.save();
  if(p.boost&&isTechnique(a))c.scale(1.15,1);
- if(a==='scroll0'){
+ if(p.scroll>=4&&a.startsWith('scroll')){ /* 由独立招式层绘制 */ }else if(a==='scroll0'){
    for(let n=0;n<3;n++)burstRing(0,-30,27+phase*7+n*9,.78,false)
  }else if(a==='scroll1'){
    for(let n=0;n<3;n++)strokeArc(10,-32,85,-78+43*n,154,-29,'#88f6ec',2)
@@ -728,6 +728,7 @@ function render(g,debug,shake){
     if(p.awake)burstRing(p.x,p.y-27,37,.45,false)
   }
  }
+ for(const p of g.p)if(p.a.startsWith('scroll'))drawSchool(p);
  for(const p of g.p)if(finishers.includes(p.a))drawHeavens(p,g.p[1-p.i],t);
  const order=g.p[0].a&&!g.p[1].a?[g.p[1],g.p[0]]:g.p;
  for(let p of order){
@@ -821,5 +822,79 @@ function render(g,debug,shake){
  c.restore()
  }
  for(const p of g.p)if(finishers.includes(p.a))skyBanner(p);
+ c.restore()
+}
+
+// 动画只读战斗帧，顿帧和逐帧训练时不会漂移。
+const schoolColors=['#55ffce','#ff82c5','#ffb44d','#b890ff','#799fff','#ff592b','#80ecff','#ffe28e'];
+function drawSchool(p){
+ const n=p.scroll, color=schoolColors[n], m=combatMove(p.kind,p.a,p.boost);
+ const age=p.f-m[0], charge=Math.min(1,p.f/m[0]);
+ const fade=Math.max(0,1-Math.max(0,age-m[1])/m[2]);
+ const range=m[5], t=p.f*.17, x=n===4?p.sealX:p.x, y=n===4?310:p.y;
+ c.save();c.translate(x,y);c.scale(p.d,1);
+ if(n===4){
+   skyRing(0,-2,range,8,color,2);
+   line(-range,0,-range,-240,color+'70');
+   line(range,0,range,-240,color+'70')
+ }
+ if(!display.effects){c.restore();return}
+ c.globalAlpha=fade;
+ c.globalCompositeOperation='lighter';
+ const beam=(a,b,d,e,w)=>{
+   line(a,b,d,e,color+'55',w*3);
+   line(a,b,d,e,color,w);
+   line(a,b,d,e,'#fffbea',1)
+ };
+ const cy=n===5?-9:-31;
+ glow(0,cy,60*charge,color+'70');
+ skySeal(0,cy,(12+charge*17)*fade,t,color,6+n%3);
+ if(age<=0){
+   for(let j=0;j<12;j++){
+     let angle=j*rad/12+t,r=72-44*charge;
+     beam(Math.cos(angle)*r,cy+Math.sin(angle)*r,Math.cos(angle)*(r+8),cy+Math.sin(angle)*(r+8),1)
+   }
+   c.restore();return
+ }
+ const spread=Math.min(1,.65+age*.13);
+ if(n===0){
+   for(let j=0;j<5;j++)skyRing(0,-30,range*spread,11+j*3,color+'aa',2,.45*Math.sin(t+j))
+ }else if(n===1){
+   for(let j=-2;j<=2;j++)strokeArc(4,-33,range*.52,-32+j*24*Math.sin(t),range,-30,color,2);
+   skySeal(range,-30,21*fade,-t,color,5)
+ }else if(n===2||n===5||n===6){
+   const count=n===5?22:10;
+   for(let j=0;j<count;j++){
+     const u=(j+.5)/count,dx=range*(n===5?2*u-1:u);
+     const h=(n===6?144:n===2?86:32)*(.7+.28*Math.sin(j*7+t))*spread*fade;
+     const tip=dx+(n===6?-12:8);
+     poly(color+'ad',dx-10,0,tip,-h,dx+9,0);
+     beam(dx,0,tip,-h,2);
+     if(n===5)glow(dx,-9,24,'#ff401570')
+   }
+ }else if(n===3){
+   for(let j=0;j<7;j++)beam((p.originX-p.x)*p.d-16,-60+8*j,range,-46+j*6,2);
+   beam(-range,-3,range,-69,5)
+ }else if(n===4){
+   skySeal(0,-209,44,-t,color,8);
+   for(let j=-1;j<=1;j++){
+     let last=0;
+     for(let i=1;i<=14;i++){
+       const next=j*16+11*Math.sin(i*77+j+t*4);
+       beam(last,-225+15*i,next,-210+15*i,j?2:5);last=next
+     }
+   }
+   glow(0,-20,90,color+'bb')
+ }else{
+   for(let j=0;j<4;j++){
+     c.beginPath();c.ellipse(0,-26,range*spread-j*5,52-j*4,-.12,-1.42,1.33);
+     c.strokeStyle=j===0?'#fffde0':color+'95';c.lineWidth=j===1?6:2;c.stroke()
+   }
+ }
+ for(let j=0;j<25;j++){
+   const angle=j*2.4,dist=(age+3)*(1+j%6);
+   const dx=Math.cos(angle)*dist,dy=cy+Math.sin(angle)*dist*.65;
+   line(dx,dy,dx*1.16,dy+(dy-cy)*.16,color,1+j%2)
+ }
  c.restore()
 }
