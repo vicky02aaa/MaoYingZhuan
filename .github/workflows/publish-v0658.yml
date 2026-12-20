@@ -1,0 +1,42 @@
+name: Publish verified v0.6.5.8
+on:
+  push:
+    branches: [publish-v0658]
+    paths: [.github/workflows/publish-v0658.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'vicky02aaa/MaoYingZhuan' && github.actor == 'vicky02aaa'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify source and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          base=794103668a107852d3b1f3cc9854b5c55269449d
+          new=4f4db5137114c75f84b11f1ce64bb243b89712a5
+          test "$(git rev-parse origin/main)" = "$base"
+          echo '99c38e02fd39c6d9a51979f70731aef56a066345d07e44473280cd41f3ecaa93  archive/versions.bundle' | sha256sum -c
+          git fetch --no-tags archive/versions.bundle refs/tags/v0.6.5.8
+          test "$(git rev-parse FETCH_HEAD)" = "$new"
+          git tag v0.6.5.8 "$new"
+          git archive --format=zip -o "$RUNNER_TEMP/MaoYingZhuan-v0.6.5.8-source.zip" v0.6.5.8
+          mkdir "$RUNNER_TEMP/check"
+          (
+            cd "$RUNNER_TEMP/check"
+            unzip -q ../MaoYingZhuan-v0.6.5.8-source.zip
+            python3 build.py
+            echo '393f21745597119ed5765b58f59465805b96d3fe924163e1a34e045778b4a271  猫影传-八门-v0.6.5.8.html' | sha256sum -c
+            node tests/tempo658.cjs
+            cp 猫影传-八门-v0.6.5.8.html ../MaoYingZhuan-v0.6.5.8-game.html
+          )
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          joined=$(git commit-tree 'v0.6.5.8^{tree}' -p "$base" -p "$new" -m "同步 v0.6.5.8 同拍")
+          git push --atomic origin "$joined:refs/heads/main" refs/tags/v0.6.5.8
+          gh release create v0.6.5.8 --verify-tag --latest --title '猫影传 · 八门 v0.6.5.8 同拍' --notes-file "$RUNNER_TEMP/check/更新日志-v0.6.5.8.md" "$RUNNER_TEMP/MaoYingZhuan-v0.6.5.8-game.html" "$RUNNER_TEMP/MaoYingZhuan-v0.6.5.8-source.zip"
