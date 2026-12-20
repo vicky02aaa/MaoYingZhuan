@@ -394,6 +394,10 @@ for(let k=0;k<10;k++){
  }
  for(const [i,a] of ['lift','low'].entries()){
    const m=kit[a]=moves[a].slice();m[6]=branches[k][i];m[5]+=bonus+(i?25:16);
+   if(a==='low'){
+     const art=lowArts[k];m[0]=art[3];m[6]=branches[k][1]=art[0];
+     m[2]=[12,13,16,12,14,13,18,13,14,16][k]
+   }
    if(k===9||k===4)m[3]+=12
  }
  if(k===4||k===9){kit.shot[3]+=k===9?15:10;kit.shot[4]+=6}
@@ -445,7 +449,7 @@ function moonHit(g,p,o,a,amount,bolt){
    if(a==='sky4')return
  }
  if(['shot','lift','low','j3','art4','second','extra'].includes(a)||blood&&a==='j1'){
-   const n=a==='extra'?1:Math.min(3,stacks+1);
+   const n=a==='extra'?1:Math.min(3,stacks+(a==='low'?2:1));
    applyState(o,'bleeding',150,4+3*n,p);o.states.bleeding.petals=n
  }
  if(blood&&['j5','air3','shot','up4','down4'].includes(a))

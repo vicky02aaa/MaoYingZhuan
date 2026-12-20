@@ -1,0 +1,22 @@
+0 0 44 rush 2
+0 1 44 rush 2
+1 0 37 j3 2
+1 1 37 j3 2
+2 0 54 lift 2
+2 1 54 lift 2
+3 0 30 wheel 2
+3 1 30 wheel 2
+4 0 40 j3 2
+4 1 40 j3 2
+5 0 44 rush 2
+5 1 44 rush 2
+6 0 44 rush 2
+6 1 44 rush 2
+7 0 35 j3 2
+7 1 35 j3 2
+8 0 33 j2 2
+8 1 33 j2 2
+9 0 16 lift 2
+9 1 16 lift 2
+10 lift routes, 10 early presses, 10 dives, 1 wall bounce
+60 open/guard/miss cases, 20 follow-ups and properties, 2 enhanced starts

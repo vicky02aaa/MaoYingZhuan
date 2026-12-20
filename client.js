@@ -415,6 +415,7 @@ function routes(){
  [moveOf(G.p[0].kind,'wheel')[6],j+' → '+j+' → '+f+' ＋ '+j+' → '+j,'二段变招后接终结技'],
  ['逐影',l+' → '+j,'冲刺途中出招'],
  ['挑空追击',j+' → '+j+' → '+key(2)+' ＋ '+j,'挑飞后逐次点按普攻，空中下＋攻下砸'],
+ [lowArts[hero.kind][0],key(3)+' ＋ '+j+' → '+j,lowArts[hero.kind][1]+' · 命中再点'],
  ['坠星','空中 '+key(3)+' ＋ '+j,'空中任一击命中后可提前下砸'],
  [ultLabel(hero),key(9)+'　四豆',hero.kind===3&&G.p[1].mark?'雷标锁定':'正面 '+Math.round(hero.d===1?zone[0]+zone[2]-hero.x:hero.x-zone[0])],
  [moveOf(G.p[0].kind,'shot')[6],key(7),styles[G.p[0].kind].tip]

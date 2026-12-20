@@ -252,7 +252,7 @@ class Arena{
  return this.ai
  }
  start(p,a){
- Object.assign(p,{skyAt:undefined,skyAim:undefined,skyBox:null,reply:0,prevBoost:p.boost,lane:0,boost:!!p.awake,prevMove:p.a,prevF:p.f,a,f:0,hit:false,cancel:0,inv:0,hold:false,parry:0,walk:0,dash:0,slip:0});
+ Object.assign(p,{lowLink:false,skyAt:undefined,skyAim:undefined,skyBox:null,reply:0,prevBoost:p.boost,lane:0,boost:!!p.awake,prevMove:p.a,prevF:p.f,a,f:0,hit:false,cancel:0,inv:0,hold:false,parry:0,walk:0,dash:0,slip:0});
  if(finishers.includes(a)&&this.sound)this.sound('seal'+p.kind);
  if(specials.includes(a)){p.cd=awakeCD(p,skillCooldown);p.phase2=p.phase3=0;p.earned=false}
  if(a.startsWith('scroll')){
@@ -314,6 +314,10 @@ class Arena{
    this.start(p,'second');return true
  }
  if(k==='uShot'&&b.s&&dist<=moveOf(p.kind,'grab')[5]+12&&p.ground&&!inDash&&!a){p.d=Math.sign(dx)||p.d;this.start(p,'grab');return true}
+ if(a==='low'&&p.lowLink&&p.cancel&&k==='j'&&p.ground&&o.stun&&!o.inv&&!o.down){
+   p.d=Math.sign(dx)||p.d;
+   this.start(p,b.u?'lift':lowArts[p.kind][2]);return true
+ }
  const basic=links.includes(a)||a==='riposte'&&p.kind<2;
  // 空挥仅开放普攻派生，不允许无代价冲刺取消。
  const whiff=links.includes(a)&&!p.hit&&p.f>=combatMove(p.kind,a,p.boost)[0]+combatMove(p.kind,a,p.boost)[1]+1;
@@ -492,6 +496,8 @@ class Arena{
  if(a==='rush'&&f<=m[1]){
    speed=p.d*Math.min(f<=1?23:8,Math.max(0,(o.x-p.x)*p.d-27))
  }
+ if(a==='low'&&f>=-3&&f<=1&&p.ground)speed=p.d*Math.min(lowArts[p.kind][5],Math.max(0,(o.x-p.x)*p.d-32));
+ if(p.prevMove==='low'&&a!=='low'&&a===lowArts[p.kind][2]&&a!=='rush'&&f<=1)speed=p.d*Math.min(9,Math.max(0,(o.x-p.x)*p.d-33));
  if(a==='breach'&&f>=-2&&f<=2)speed=p.d*Math.min(4.8,Math.max(0,(o.x-p.x)*p.d-35));
  if(a==='wheel'||a==='heel')speed=p.d*(f<=m[1]?1.85:0);
  if(airborne.includes(a)&&!p.ground) speed=p.d*Math.min(3,Math.max(0,(o.x-p.x)*p.d-34));
@@ -596,7 +602,7 @@ class Arena{
  if(a==='second'&&p.kind===3)return [p.x+(p.d<0?-m[5]:-8),p.y-100,m[5]+8,110];
  if(p.kind===2&&a==='j5'||p.kind===9&&a==='low')return [p.x-m[5],p.y-33,m[5]*2,34];
  if(p.kind===3&&['j4','j5'].includes(a))return [p.x+(p.d>0?-10:-m[5]),p.y-97,m[5]+10,102];
- let h=['lift','rise','fan'].includes(a)?112:a==='low'?30:a==='storm'?89:55;
+ let h=['lift','rise','fan'].includes(a)?112:a==='low'?lowArts[p.kind][4]:a==='storm'?89:55;
  return [p.x+(p.d>0?-8:-m[5]),p.y-h,m[5]+8,h+(a==='dive'?32:airborne.includes(a)?25:0)]
  }
  hurt(p){return [p.x-12,p.y-51,24,51]}
@@ -680,7 +686,6 @@ class Arena{
    if(!p.ground)p.vy=-5.2+cap((o.y-p.y)/8,-3,3)
  }
  if(a==='dive'){o.vy=o.ground?-2:14;o.ground=false;o.fall=true;o.vx=dir*3}
- if(a==='low'){o.vy=-2.7;o.ground=false;o.fall=true}
  if(a==='extra'){
    o.fall=false;
    if(p.kind===0)o.vx=Math.sign(o.x-p.x)*5;
@@ -756,13 +761,14 @@ class Arena{
  if(source===7&&frostFrames[a])snowBind(this,p,o,a);
  if(p.kind===4&&source===4)moonHit(this,p,o,a,dam,bolt);
  if(p.kind>=4&&source===p.kind)heroImpact(this,p,o,a,dir,bolt);
+ if(a==='low')lowImpact(this,p,o,dir);
  if(a==='shot'&&bolt?.ox!=null)rangedImpact(this,p,o,bolt,dir);
  if(!(source===7&&a==="sky7")&&(o.lifts>=3||o.chain>=12)){o.ice=0;o.inv=60;o.vy=4;o.fall=true;o.stun=50}
  this.shake=Math.max(this.shake,fin>=0?8:heavy?4:1.6);fx();
  if(fin>=0)this.freeze=Math.min(this.freeze,3);
  const element={scroll0:'wind',scroll2:'weak',scroll3:'shock',dashSeal:'shock',scroll4:'daze',scroll5:'burning',burn:'burning',scroll6:'cold',scroll7:'bleeding',mirrorHit:'ambush',drainPalm:'seal',vortexEnd:'pull'}[a];
  this.fx(heavy?'heavy':'hit',o.x-dir*8,o.y-31,dir,p.kind,'−'+dam,23);
- const rank=normalRank[a];
+ const rank=a==='low'?lowArts[source][6]:normalRank[a];
  if(rank){
   this.shake=Math.max(this.shake,[0,1.7,2,2.7,3.2,5.4][rank]);
   if(this.sound)this.sound('impact'+rank);
@@ -1113,4 +1119,35 @@ function rangedImpact(g,p,o,s,d){
  if(k===1&&s.back)o.vx=-d*7;
  g.shake=Math.max(g.shake,([2,2,3,4,3,4,5,3,2,5][k]));
  if(g.sound)g.sound('impact'+[2,2,3,4,3,4,5,3,2,5][k])
+}
+
+// 低位起手：招名、命中效果、点按追击、前摇、判定高度、踏步、冲击等级
+const lowArts=[
+ ['伏影穿心','钉影定身，获得伏击','rush',5,25,10,3],
+ ['回澜卷袖','寒流拉近，回复防御','j3',7,40,2,3],
+ ['赤炉崩火','砸地燃烧，弹起追挑','lift',9,44,4,5],
+ ['惊雷滑铲','滑步挂雷，削气追踢','wheel',5,22,14,3],
+ ['绯樱剪','双刀聚敌，叠两层樱痕','j3',6,36,8,4],
+ ['燕返藏锋','蓄一剑意，满层挑飞','rush',5,24,12,4],
+ ['鬼门撼地','巨刃崩飞，近墙反弹','rush',10,48,3,5],
+ ['踏雪凝莲','积霜再冻，冻后碎冰','j3',7,38,4,3],
+ ['钩月缠足','链镰回拖，毒缚定身','j2',7,28,1,3],
+ ['伏魔震岳','双侧震地，定身积印','lift',8,35,3,5]
+];
+function lowImpact(g,p,o,d){
+ const k=p.kind,scale=(p.kind===0||p.kind===8||p.kind===7&&o.rime>=2&&!o.thaw)?controlScale(o):1,pull=()=>o.vx=-d*cap((Math.abs(o.x-p.x)-32)*.26,0,16);
+ const launch=(v,x)=>{o.vy=-v;o.vx=d*x;o.ground=false;o.lifts++};
+ o.fall=false;p.lowLink=true;p.cancel=14;
+ switch(k){
+ case 0:applyState(o,'root',Math.round(35*scale));applyState(p,'ambush',64);o.vx=0;break;
+ case 1:pull();p.guard=Math.min(100,p.guard+12);break;
+ case 2:launch(4.8,.25);break;
+ case 3:o.qi=Math.max(0,o.qi-10);o.vx=0;break;
+ case 4:pull();break;
+ case 5:if(p.meter===3)launch(5.3,2);else o.vx=0;p.meter=Math.min(3,p.meter+1);break;
+ case 6:launch(4.5,7);if(!o.bounced&&Math.abs(o.x-(d>0?g.wallRight:g.wallLeft))<62)o.rebound=3;break;
+ case 7:if(o.shards)launch(5,.8);else if(o.rime>=2&&!o.thaw){o.ice=Math.round(38*scale);o.stun=Math.max(o.stun,o.ice);o.vx=0;g.fx('notice',o.x,o.y-68,d,7,'凝莲',18)}else pull();break;
+ case 8:pull();applyState(o,'root',Math.round(40*scale));break;
+ case 9:o.vx=0;p.guard=Math.min(100,p.guard+8);break
+ }
 }

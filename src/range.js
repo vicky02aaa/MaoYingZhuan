@@ -145,3 +145,78 @@ function rangeArt(s,t,debug){
  }
  c.restore()
 }
+
+// 低位派生：俯身、沉腰、武器起落角、双手端点、前后脚、抬腿幅度
+const lowForms=[
+ [28,11,-1.6,.15,31,-3,-26,-20,28,22,0],
+ [-6,6,1.7,-.42,26,-9,-22,-26,21,17,9],
+ [19,10,-2,.86,21,6,12,1,23,23,0],
+ [-17,14,-.4,1,12,-24,-19,5,45,13,3],
+ [15,9,2.3,-.24,30,-6,-19,-18,25,20,0],
+ [31,12,2.8,.05,31,-9,-13,-5,31,29,0],
+ [24,10,-2.6,.42,20,2,14,-3,25,27,0],
+ [3,5,-1.4,.67,24,-2,-17,-32,20,13,11],
+ [-14,9,1.5,.21,33,-4,-17,-24,28,22,0],
+ [8,11,-1.7,1.5,13,9,-11,9,25,25,0]
+];
+function lowPose(p,m,tilt){
+ const [l,h,start,end,x,y,b,z,toe,heel,knee]=lowForms[p.kind],f=p.f-m[0];
+ const u=cap((f+3)/4,0,1),w=cap(p.f/(m[0]-2),0,1)*(1-u);
+ const q=(1-(1-u)**2)*(1-cap((f-m[1])/m[2],0,1)**2),a=Math.sin(u*Math.PI);
+ const back=p.kind===3||p.kind===8;
+ return {lean:tilt*(1-q)+l*q+(back?15:-12)*w,hip:h*q+4*w-3*a,angle:start*w+end*q,
+ foot(d,X,Y){return [X*(1-q)+(d>0?toe:-heel)*q,Y-(d>0?knee*q+9*a:0)]},
+ wrist(d,X,Y){const v=1-q-w;return [X*v+(d>0?x:b)*q+(d>0?-7:8)*w,Y*v+(d>0?y:z)*q-(start<0?39:9)*w-10*a]}}
+}
+function lowArt(p,m){
+ const f=p.f-m[0],k=p.kind,col=scar[k],hot='#fff7d7';
+ if(f< -3||f>m[1]+9)return;
+ const q=cap((f+3)/4,0,1),r=m[5]*q,t=f+3;
+ c.save();c.globalAlpha*=cap((m[1]+9-f)/9,0,1)*q;
+ const slash=(v,w=6)=>{skyStroke(v,'#101323',w+3);skyStroke(v,col,w);skyStroke(v,hot,1.4)};
+ if(display.effects)glow(r*.64,-10,r*.58+1,col+'aa');
+ switch(k){
+ case 0:
+  for(let i=0;i<3;i++)slash([6,-6-i*9,r*.52,-4-i*5,r-i*5,-6-i*8],3);
+  if(p.lowLink)for(let i=0;i<3;i++)poly('#141626',r*.5+i*11,0,r*.7+i*10,-28,r*.6+i*11,0);break;
+ case 1:
+  for(let i=0;i<4;i++)skyRing(r*.56,-7-i*7,r*(.47-i*.06),6,i%2?hot:col,2,-.13);
+  for(let i=0;i<6;i++)snowStar(r*(1-(i+t*.35)%6/6),-8-i*4,5,t*.22);break;
+ case 2:
+  for(let i=0;i<7;i++){
+   const x=r*(i+1)/8,y=-12-29*Math.abs(Math.sin(t*.21+i));
+   poly('#d33615',x-11,0,x+9,y,x+11,0);poly('#ffce50',x-6,0,x+5,y*.72,x+6,0)
+  }
+  skyRing(r*.5,-3,r*.5,6,hot,2);break;
+ case 3:
+  for(const d of [-1,1])slash([-18,-7,12,-12+d*6,r*.43,-14-d*8,r*.65,-8+d*5,r,-9],3);
+  skySeal(r*.78,-10,12,t*.33,col,5);break;
+ case 4:
+  for(let d of [-1,1]){slash([3,-17+d*14,r*.4,-16+d*6,r*.74,-17-d*7,r,-18-d*16],5);
+   for(let i=0;i<6;i++)petal(r*i/6,-17+d*13*Math.sin(i+t*.4),i+t*.27,1.28,'#ff99c1')}
+  break;
+ case 5:
+  poly('#161629',-26,-20,r,-14,-3,-6);slash([-23,-14,r,-14],5);
+  skyRing(r*.82,-14,22,3,hot,2,-.98);break;
+ case 6:
+  for(let i=0;i<6;i++){
+   const x=r*i/6,y=-11-34*Math.sin(i*.6);
+   poly('#2d222b',x,0,x+4,y*.6,x+13,y,x+16,0);poly(col,x+13,y,x+20,0,x+10,-4)
+  }
+  slash([0,-2,r*.4,-8,r*.53,-2,r,-5],4);break;
+ case 7:
+  for(let i=-3;i<=3;i++)iceSpear(r*.56+i*9,0,8,(38-6*Math.abs(i))*q,i*.22);
+  snowStar(r*.6,-24,15,t*.17);break;
+ case 8:
+  for(let i=0;i<13;i++)skyRing(i*r/13,-10+4*Math.sin(i*.57+t*.44),5,i%2?2:4,i%2?hot:col,1.7);
+  slash([r-18,-4,r-4,-7,r,-20,r-11,-28,r-18,-25],4);break;
+ case 9:
+  for(let j=0;j<3;j++)skyRing(0,-5,r*(1-j*.24),10-j*2,j===1?hot:col,2);
+  for(let d of [-1,1]){skySeal(d*r*.73,-14,17,t*.15*d,col,8);mudra(d*r*.73,-13,.65,d*.55)}break
+ }
+ if(display.effects)for(let j=1;j<=17;j++){
+  const x=(j*43%17)/17*r,y=-3-Math.abs(Math.sin(j*2.6))*t*2;
+  skyStroke([x,y,x+4,y-3],j%2?col:hot,1.6)
+ }
+ c.restore()
+}
