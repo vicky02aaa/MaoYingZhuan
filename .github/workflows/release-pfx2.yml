@@ -42,6 +42,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git archive --format=zip -o MaoYingZhuan-v0.6.6-pfx.2.zip "$GITHUB_SHA" src assets tests index.html client.js style.css build.py README.md release-pfx2.md
-          gh release create v0.6.6-pfx.2 --target "$GITHUB_SHA" --title "猫影传 · 八门 v0.6.6-pfx.2 · 七式入画" --notes-file release-pfx2.md *pfx.2.html MaoYingZhuan-v0.6.6-pfx.2.zip comparison.jpg highlights.mp4 *pfx.2.html.json
+          git archive --format=zip -o MaoYingZhuan-v0.6.6-pfx.2.zip "$GITHUB_SHA" src assets tests index.html client.js style.css build.py README.md release-pfx2.md CHANGELOG-pfx2.md QA-pfx2.md
+          gh release create v0.6.6-pfx.2 --target "$GITHUB_SHA" --title "猫影传 · 八门 v0.6.6-pfx.2 · 七式入画" --notes-file release-pfx2.md *pfx.2.html MaoYingZhuan-v0.6.6-pfx.2.zip comparison.jpg highlights.mp4 QA-pfx2.md *pfx.2.html.json
           gh release view v0.6.6-pfx.2 --json url,assets,tagName
