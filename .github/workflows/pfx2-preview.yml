@@ -15,7 +15,7 @@ jobs:
           node tests/pixelfx-events.cjs
           node tests/pixelfx-runtime.cjs
           python3 build.py
-          file="猫影传-八门-v0.6.6-pfx.2-preview.1.html"
+          file="猫影传-八门-v0.6.6-pfx.2.preview.1.html"
           test -s "$file"
           sha256sum "$file"
           git add -f -- "$file"
