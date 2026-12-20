@@ -1716,6 +1716,7 @@ function skillArt(p,m,b){
 
 // 派生共用出招节奏，以朝向、武器和打击区域区分招式。
 function branchArt(p,m){
+ if(p.a==='low'&&m)return lowArt(p,m);
  if(!display.effects||!m)return;
  const k=p.kind,f=p.f-m[0],high=p.a==='lift',low=p.a==='low',col=scar[k];
  if(!(high||low)||f< -2||f>m[1]+8)return;

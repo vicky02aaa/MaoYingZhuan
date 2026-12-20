@@ -130,7 +130,7 @@ function celActor(p,t,ghost,alt){
  const ironAngle=oni&&a==='extra'?-1.9+2.93*q:oni?-.42+haul*(oni[0]+.42)*(1-q)+q* (oni[1]+.42):-.42;
  const frost=k===7&&fanSteps[a];
  const monk=k===9&&monkForms[a];
- const fist=a==='shot'?rangePose(p,m,tilt):beat&&fistPose(p,m,beat,tilt),form=fist?null:form654(p,m);
+ const fist=a==='low'?lowPose(p,m,tilt):a==='shot'?rangePose(p,m,tilt):beat&&fistPose(p,m,beat,tilt),form=fist?null:form654(p,m);
  const lean=fist?fist.lean:(form?.lean||0)+(oni?oni[2]*q-13*haul*(1-q):frost?frost[0]*q-wind*8:monk?monk[0]*q-10*wind:hurt?-8:guard?-3:p.dash?15:run?9:tilt+reach*.58-4*wind);
  const sheathe=k===5&&(a==='art5'||a==='down5')&&f<=0;
  const y=fist?-24+rest+fist.hip:(form?.y||0)+(oni?oni[3]*q+haul*5*(1-q):0)+(frost?frost[1]*q+wind*3:0)+(monk?monk[1]*q+4*wind:0)+(sheathe?5:0)-24+rest+(air?-3:run?Math.abs(pace)*3:Math.sin(phase)*1.1)+(shift?.y||0)*.55+(p.landing?3:0);
@@ -149,7 +149,7 @@ function celActor(p,t,ghost,alt){
  if(k===9&&!ghost)kingAura(p,t,q,wind,f,m);
  if(!ghost&&m){
   if(beat&&(monk||frost))strikeTrail(p,m,beat);
-  if(!monk&&!frost&&!oni){strikeTrail(p,m,beat);branchArt(p,m);skillArt(p,m,cast)}
+  if(a==='low')lowArt(p,m);else if(!monk&&!frost&&!oni){strikeTrail(p,m,beat);branchArt(p,m);skillArt(p,m,cast)}
   if(display.effects&&p.f===4&&p.charge&&a===openers[k])skyRing(0,-28,36-p.charge*.52,31,trim,2);
   if(display.effects&&f>0&&f<=m[1]+2&&!beat&&!finishers.includes(a)&&a!=='shot'&&a!=='low'&&a!=='lift'){
    const r=Math.min(m[5],160);
