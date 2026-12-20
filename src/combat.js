@@ -131,6 +131,8 @@ function schoolDot(o,a,p){
 const describeBook=n=>schoolNotes[n]??(n>=8?bookInfo[n-8]:n===6?'命中一、二、三段分别冻结 1.5、2.25、3 秒，可替身。':scrolls[n][1]);
 moves.mirrorHit=[0,1,0,68,30,0,'镜返'];
 // 每次出招锁定当时的觉醒状态，防止中途退觉漏判或重复发射。
+const characterSkill=a=>specials.includes(a)||a==='second'||a==='extra';
+const skillDamage=(a,n,field)=>characterSkill(a)||field?.fromSkill?Math.round(n*110/100):n;
 const isTechnique=a=>specials.includes(a)||a==='second'||a==='extra'||a.startsWith('scroll');
 const boostedMoves=new Map();
 const startBeans=2,awakeSpeed=1.22;
@@ -624,7 +626,7 @@ class Arena{
  if(p.states.ambush&&/^j[1-5]$/.test(a)){dam=Math.floor(dam*1.25);delete p.states.ambush}
  if(fin<0)dam=paceDamage(this,o.states.stone?Math.round(dam*.8):dam);
  if(this.trial)dam=this.trial.damage(p,o,a,dam);
- if(fin<0)dam=awakenedDamage(p,dam,a);
+ if(fin<0)dam=awakenedDamage(p,skillDamage(a,dam,bolt),a);
  if(fin>=0){
    const special=p.boost&&ultimateRates[a];
    const bonus=a==='sky9'?0:a==='sky4'?14*(o.states.bleeding?.petals||0):14*p.meter;
@@ -756,6 +758,7 @@ class Arena{
  }
  tick(keys=[{},{}]){
  if(this.end)return;
+ if(!this.mode&&this.dummy===0){const bot=this.p[1];bot.hold=false;bot.block=bot.guardAge=bot.parry=0}
  if(this.drop){fallThrough(this);return}
  if(this.finalCut){
    if(--this.finalCut.frames>0)return;
@@ -861,16 +864,16 @@ class Arena{
    if(e.heroField){
      if(e.heroField==='fault'){
        if(e.p.kind!==6)return false;
-       if(e.age>=e.wait&&this.contact(o,[e.x-e.r,e.y-34,e.r*2,39])&&add(e.p,'fault',e.d,6))return false;
+       if(e.age>=e.wait&&this.contact(o,[e.x-e.r,e.y-34,e.r*2,39])&&add(e.p,'fault',e.d,6,e))return false;
        return e.age<e.life
      }
      if(e.heroField==='quakePalm'||e.heroField==='echoPalm'){
        if(e.p.kind!==9)return false;
-       if(e.age>=e.wait&&this.contact(o,palmBox(e))&&add(e.p,e.heroField,e.d,9))return false;
+       if(e.age>=e.wait&&this.contact(o,palmBox(e))&&add(e.p,e.heroField,e.d,9,e))return false;
        return e.age<e.life
      }
      if((e.heroField==='rift'?this.contact(o,[e.x-e.r,e.y-92,e.r*2,111]):Math.abs(o.x-e.x)<e.r&&Math.abs(o.y-e.y)<73)&&e.age>=e.wait){
-       if(add(e.p,e.heroField,Math.sign(o.x-e.x)||e.d,e.kind))return false
+       if(add(e.p,e.heroField,Math.sign(o.x-e.x)||e.d,e.kind,e))return false
      }
      return e.age<e.life
    }
@@ -975,7 +978,7 @@ class Arena{
      if(a==='scroll2'&&p.f<=moves.scroll2[0]+12)dmg=12;
      if(steel)dmg=Math.max(1,Math.round(dmg*.65));
      dmg=paceDamage(this,o.states.stone?Math.round(dmg*.8):dmg);if(this.trial)dmg=this.trial.damage(p,o,a,dmg);
-     dmg=awakenedDamage(p,dmg,a);o.life=Math.max(0,o.life-dmg);o.flash=3;
+     dmg=awakenedDamage(p,skillDamage(a,dmg,h[6]),a);o.life=Math.max(0,o.life-dmg);o.flash=3;
      if(isTechnique(a)){
        const flag=a.startsWith('scroll')?'extraEarned':'earned';
        if(!p[flag]){p[flag]=true;p.beans=Math.min(4,p.beans+1)}

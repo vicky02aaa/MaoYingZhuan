@@ -127,12 +127,13 @@ function celActor(p,t,ghost,alt){
  const wind=m?Math.sin(Math.PI*cap(p.f/Math.max(m[0],1),0,1)):0;
  const shift=beat||cast,reach=shift?shift.x:0;
  const oni=k===6&&ironCuts[a],haul=oni&&f<=0?smooth(cap(p.f/Math.max(1,m[0]-3),0,1)):0;
- const ironAngle=oni?-.42+haul*(oni[0]+.42)*(1-q)+q* (oni[1]+.42):-.42;
+ const ironAngle=oni&&a==='extra'?-1.9+2.93*q:oni?-.42+haul*(oni[0]+.42)*(1-q)+q* (oni[1]+.42):-.42;
  const frost=k===7&&fanSteps[a];
  const monk=k===9&&monkForms[a];
- const lean=oni?oni[2]*q-13*haul*(1-q):frost?frost[0]*q-wind*8:monk?monk[0]*q-10*wind:hurt?-8:guard?-3:p.dash?15:run?9:tilt+reach*.58-4*wind;
+ const form=form654(p,m,beat);
+ const lean=(form?.lean||0)+(oni?oni[2]*q-13*haul*(1-q):frost?frost[0]*q-wind*8:monk?monk[0]*q-10*wind:hurt?-8:guard?-3:p.dash?15:run?9:tilt+reach*.58-4*wind);
  const sheathe=k===5&&(a==='art5'||a==='down5')&&f<=0;
- const y=(oni?oni[3]*q+haul*5*(1-q):0)+(frost?frost[1]*q+wind*3:0)+(monk?monk[1]*q+4*wind:0)+(sheathe?5:0)-24+rest+(air?-3:run?Math.abs(pace)*3:Math.sin(phase)*1.1)+(shift?.y||0)*.55+(p.landing?3:0);
+ const y=(form?.y||0)+(oni?oni[3]*q+haul*5*(1-q):0)+(frost?frost[1]*q+wind*3:0)+(monk?monk[1]*q+4*wind:0)+(sheathe?5:0)-24+rest+(air?-3:run?Math.abs(pace)*3:Math.sin(phase)*1.1)+(shift?.y||0)*.55+(p.landing?3:0);
  const gust=lean*.6+Math.sin(phase)*3+q*6;
  c.save();c.translate(p.x,p.y);c.scale(p.d,1);c.lineCap='round';c.lineJoin='round';
  if(ghost)c.globalAlpha*=display.wash?.38:.25;if(p.veil)c.globalAlpha*=.56;
@@ -152,7 +153,7 @@ function celActor(p,t,ghost,alt){
    const r=Math.min(m[5],160);
    if(a==='grab')skyRing(r*.68,-29,r*.6,17,accent,2);
    else if(k===9&&monk){glow(18,-31,32,'#ffcf6877')}
-   else if(r&&![4,5,6,7].includes(k)&&!a.startsWith('scroll'))strokeArc(5,-56,r*.95,-49,r,-15,accent,3);
+   else if(r&&!characterSkill(a)&&![4,5,6,7].includes(k)&&!a.startsWith('scroll'))strokeArc(5,-56,r*.95,-49,r,-15,accent,3);
    if(k<4&&a.startsWith('scroll')&&p.scroll<4)school60(p,phase,f,r);
   }
  }
@@ -164,8 +165,8 @@ function celActor(p,t,ghost,alt){
  const kick=(k===3&&beat)||['dive','heel','wheel','low'].includes(a);
  for(const d of [-1,1]){
   const extend=kick&&d===1?q:0;
-  const x=d*([13,8,12,14,10,15,12,7,14,13][k]*width+pace*stride+q*(k===5?10:k===6?13:5)+p.dash*1.1)+extend*23;
-  const Y= -3-(air?d===1?6:13:run?Math.max(0,Math.cos(cycle)*d)*10:0)-extend*(a==='low'?3:beat? [14,25,38,31,15][beat.i]:17);
+  const x=d*([13,8,12,14,10,15,12,7,14,13][k]*width+(form?.step||0)+pace*stride+q*(k===5?10:k===6?13:5)+p.dash*1.1)+extend*23;
+  const Y= -3-(form?.foot(d)||0)-(air?d===1?6:13:run?Math.max(0,Math.cos(cycle)*d)*10:0)-extend*(a==='low'?3:beat? [14,25,38,31,15][beat.i]:17);
   if(k===9&&a==='j3'&&d===1){
    const knee=24*q+8,ky=-14-22*q;
    stroke60(celInk,10,lean*.24,y,knee,ky,knee-8,ky+14);
@@ -246,6 +247,7 @@ function celActor(p,t,ghost,alt){
    if(p.dash){dx-=14;dy-=3}
    if(sheathe){dx=d>0?8:2;dy=-5}
    if(k===5&&p.cut&&f>0){angle=[-.09,-.48,.67][p.cut.stage];dx=d>0?14+9*q:-13;dy=-10+q*angle*14}
+   if(form)[dx,dy,angle]=form.arm(d,dx,dy,angle);
    link60(d*6,-14,dx,dy,(k===7||k===1?8:5)*width,base,light,trim,-d*7);
    oval60(dx,dy,3.3,3.2,celInk);oval60(dx,dy,2.6,2.6,fur);
    if(lead){
@@ -677,5 +679,51 @@ function oniSky(p,x,y,t,q,f){
  for(let i=0;i<58;i++){
    const u=x+(i*47)%540-270,v=y+36-(i*53+t*5)%245;
    stroke60(i%3?'#ff6729':'#ffdb6e',1+i%2,u,v,u+d*5,v-9)
+ }
+}
+
+// 依次为起手、转招、终段。关节目标按角色本地坐标描述。
+// 躯干偏移、沉胯、步幅、前足抬高、后足抬高、前腕 XY、后腕 XY、刃角、挥动弧度。
+const schoolsOfMotion=[
+ // 夜无痕：贴地刺、反手挑、伏身穿喉
+ [[12,5,9,0,9,32,-12,-22,-8,-.12,.32],[-6,-4,4,20,0,20,-33,-17,2,-1.2,-2.5],[-6,1,9,23,0,23,-27,-20,2,-.86,-2.4]],
+ // 白藏锋：高架落剑、袖底撩剑、弓步点剑
+ [[-4,0,2,7,0,20,-23,5,-23,.54,2.45],[-9,-4,4,16,0,17,-34,-21,-10,-1.1,-2.2],[6,4,10,0,0,30,-15,13,-14,-.2,.25]],
+ // 赤九：沉肩炮拳、反架肘、双锤贯地
+ [[10,3,9,0,0,32,-19,2,-11,0,.5],[-7,0,3,24,0,3,-22,26,-21,-1,-1.8],[13,6,7,0,0,26,0,18,-2,1.3,2.7]],
+ // 雷千绝：飞膝、回身鞭腿、斧劈
+ [[-9,-3,1,28,0,17,-26,-21,-3,-.6,-1],[-12,-1,10,32,0,-8,-25,18,-7,.3,2],[9,1,6,2,28,26,-2,-21,-29,1,2.6]],
+ // 绯月姬：交剪、双刀回旋、反向分斩
+ [[7,4,6,0,10,24,-27,25,-5,.78,2.1],[-5,-5,4,18,6,27,-13,-25,-21,-.2,5.9],[9,5,7,0,8,23,-5,20,-25,-.91,-2.8]],
+ // 无明斋：压鞘疾拔、燕返、收身袈裟
+ [[10,6,10,0,5,22,-13,-11,-5,-.19,-1.66],[-8,-3,5,14,2,18,-27,-22,-4,-.66,-2.2],[6,2,6,0,0,24,-14,9,-10,.64,2.6]],
+ // 鬼铠丸、雪见、玄藏保留原有专属双手动作，增加下盘发力
+ [[5,3,7,0,3],[0,-2,4,14,0],[-4,-3,12,0,10]],
+ [[-4,-2,2,16,0],[-5,-4,3,0,19],[3,2,7,0,0]],
+ // 夜叉绫：侧抛链钩、沉身倒卷、锁喉回勾
+ [[-6,1,6,13,0,25,-23,-19,-5,-.19,1.6],[10,6,10,0,13,19,-3,-14,-28,.43,-4.6],[-10,0,4,18,0,20,-20,10,-16,-.2,-2.9]],
+ [[5,2,6,0,0],[-3,-2,3,16,0],[-4,-3,12,0,10]]
+];
+function form654(p,m,beat){
+ const a=p.a,k=p.kind,stage=a===openers[k]?0:a==='second'?1:a==='extra'?2:-1;
+ if(!m||stage<0&&!beat&&a!=='shot')return;
+ const basic=!!beat,shot=a==='shot',i=basic?[0,1,0,1,2][beat.i]:shot?0:stage;
+ const v=schoolsOfMotion[k][i],f=p.f-m[0],s=cap((f+2)/(m[1]+2),0,1),swing=s*s*(3-2*s);
+ const wind=Math.sin(Math.PI*cap(p.f/Math.max(m[0],1),0,1));
+ const end=cap((f-m[1])/Math.max(1,m[2]),0,1);
+ const load=cap((f+3)/4,0,1)*(1-end*end*(3-2*end));
+ const strength=basic?(beat.i===4?.7:.46):shot?.56:1;
+ const w=load*strength,dir=basic&&beat.i%2?-1:1;
+ const turn=(swing-.67)*(v[10]||0)*dir;
+ return {lean:v[0]*w-5*wind*strength,y:v[1]*w+3*wind*strength,
+   step:v[2]*w,foot:d=>w*v[d>0?3:4]*(k===3&&i===2?swing:1),
+   arm(d,x,y,angle){
+    if(!v[5]||basic||shot)return [x,y,angle];
+    const n=d===1?5:7,r=d===1?turn:k===4?-turn:turn*.25;
+    const X=v[n],Y=v[n+1]+14,l=Math.cos(r),b=Math.sin(r);
+    const mix=k===5&&p.cut ? .52 : 1;
+    return [x+(X*l-Y*b-x)*w*mix,y+(X*b+Y*l-14-y)*w*mix,
+     d<0&&k===4?-v[9]-turn:v[9]+turn]
+   }
  }
 }
