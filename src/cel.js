@@ -261,7 +261,7 @@ function celActor(p,t,ghost,alt){
     const follow=m?Math.sin(cap((f-m[1])/8,0,1)*Math.PI)*.27:0;
     if(fist){const drawAngle=d<0?Math.PI-fist.angle:fist.angle;c.rotate(ready+(drawAngle-ready)*Math.max(q,wind*.74)-lean*.024*q)}
     else c.rotate(oni?ironAngle-lean*.024:ready+(angle-ready)*q-wind*.7+follow+(guard?-1.25:0)+.055*Math.sin(phase));
-    if(k===7)c.scale(1+.35*q,1+.24*q);if(queen)c.scale(1.48,1.35);if(!sheathe)weapon60(k,trim,t,p,q,d);c.restore()
+    if(k===7)c.scale(1+.35*q,1+.24*q);if(queen)c.scale(1.48,1.35);if(!ghost&&!sheathe)InkFX.weapon(p,d,q);if(!sheathe)weapon60(k,trim,t,p,q,d);c.restore()
    }
  };
  arm(-1);if(display.wash)robe(k,gust,accent);

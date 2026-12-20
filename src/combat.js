@@ -785,7 +785,7 @@ class Arena{
   if(this.sound){this.sound('impact'+rank);if(strikeSlot[a]!=null)this.sound('accent'+source+strikeSlot[a])}
   o.recoilDir=dir*o.d;o.recoilRank=rank
  }
- Object.assign(this.effects.at(-1),{comboSlot:strikeSlot[a],lowStrike:a==='low',rank:rank||(a==='shot'?4:0),element,finishing:a==='extra'||a==='j5'||fin>=0})
+ Object.assign(this.effects.at(-1),{rangeLane:a==='shot'&&bolt?bolt.lane:undefined,comboSlot:strikeSlot[a],lowStrike:a==='low',rank:rank||(a==='shot'?4:0),element,finishing:a==='extra'||a==='j5'||fin>=0})
  }
  tick(keys=[{},{}]){
  if(this.end)return;

@@ -780,6 +780,7 @@ function render(g,debug,shake){
  }
  for(const p of g.p)if(p.a.startsWith('scroll'))drawSchool(p);
  for(const p of g.p)if(finishers.includes(p.a))drawHeavens(p,g.p[1-p.i],t);
+ InkFX.begin(g);
  const order=g.p[0].a&&!g.p[1].a?[g.p[1],g.p[0]]:g.p;
  for(let p of order){
  let y=310;if(!g.flat)for(let [l,r,h,,active] of (g.tiles||pads))if(active!==false&&p.x>=l&&p.x<=r&&p.y<=h)y=Math.min(y,h);
@@ -851,7 +852,9 @@ function render(g,debug,shake){
    }
  }
  }
+ InkFX.end();
  for(let s of g.shots){
+ InkFX.projectile(g,s);
  if(s.mode){rangeArt(s,t,debug);continue}
  let d=Math.sign(s.v),col=scar[s.source];
  if(display.effects&&s.trail?.length){
@@ -908,7 +911,8 @@ function render(g,debug,shake){
  if(!display.effects&&e.type!=='break'&&e.type!=='parry'&&e.type!=='guard')continue;
  let f=1-e.n/e.max,x=e.x,y=e.y;
  c.save();c.globalAlpha=Math.min(1,1.8*(1-f));
- if(e.rank&&display.effects&&!pixelImpact(e,f))hitFlare(e,f);
+ InkFX.event(e,f);
+ if(e.rank&&display.effects&&e.rangeLane==null&&!pixelImpact(e,f))hitFlare(e,f);
  if(e.type==='wallBurst'){
    for(let i=-5;i<=5;i++)line(x,y,x+e.d*(1+f*55)*(1-Math.abs(i)*.1),y+i*(4+9*f),'#ffe396')
    glyph(e.txt,x+e.d*56,y-39-f*20,'#fff2a6',13)
@@ -962,7 +966,7 @@ function render(g,debug,shake){
    if(e.finishing)skyStroke([-r,r*.52,0,0,r*1.35,-r*.7],'#fff9e2',3);
    c.restore()
  }
- if(display.effects&&f<.56)for(let j=0;j<13;j++){
+ if(display.effects&&e.rangeLane==null&&f<.56)for(let j=0;j<13;j++){
  let a=j*2.4,h=(14+f*(j%3?29:87)),u=Math.cos(a),v=Math.sin(a);
  line(x+u*h*f,y+v*h*f,x+u*h,y+v*h,j%2?'#fffbd9':tint,j%3?1:2)
  }
