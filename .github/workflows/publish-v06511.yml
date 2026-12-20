@@ -1,0 +1,42 @@
+name: Publish verified v0.6.5.11
+on:
+  push:
+    branches: [publish-v06511]
+    paths: [.github/workflows/publish-v06511.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'vicky02aaa/MaoYingZhuan' && github.actor == 'vicky02aaa'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify source and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          base=d1c1a71c263bbbdefd9801673ce72f19a10045a6
+          new=e6c14757c7814fbb08de9b3825e53bfdb851558b
+          test "$(git rev-parse origin/main)" = "$base"
+          echo '3d1ec83dd680353198988cba34b38925c3b1da332669f5d2f6ce9e1350f5b76f  archive/versions.bundle' | sha256sum -c
+          git fetch --no-tags archive/versions.bundle refs/tags/v0.6.5.11
+          test "$(git rev-parse FETCH_HEAD)" = "$new"
+          git tag v0.6.5.11 "$new"
+          git archive --format=zip -o "$RUNNER_TEMP/MaoYingZhuan-v0.6.5.11-source.zip" v0.6.5.11
+          mkdir "$RUNNER_TEMP/check"
+          (
+            cd "$RUNNER_TEMP/check"
+            unzip -q ../MaoYingZhuan-v0.6.5.11-source.zip
+            python3 build.py
+            echo '108aab7b6a281b5e193a19d39a397863a4b18f2d4d21dd452d8dde48393883cd  猫影传-八门-v0.6.5.11.html' | sha256sum -c
+            node tests/realmFX6510.cjs | diff -q - tests/v0.6.5.10/before10.txt
+            cp 猫影传-八门-v0.6.5.11.html ../MaoYingZhuan-v0.6.5.11-game.html
+          )
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          joined=$(git commit-tree 'v0.6.5.11^{tree}' -p "$base" -p "$new" -m "同步 v0.6.5.11 十侠动势")
+          git push --atomic origin "$joined:refs/heads/main" refs/tags/v0.6.5.11
+          gh release create v0.6.5.11 --verify-tag --latest --title '猫影传 · 八门 v0.6.5.11 十侠动势' --notes-file "$RUNNER_TEMP/check/更新日志-v0.6.5.11.md" "$RUNNER_TEMP/MaoYingZhuan-v0.6.5.11-game.html" "$RUNNER_TEMP/MaoYingZhuan-v0.6.5.11-source.zip"
