@@ -175,8 +175,23 @@ function hitFlare(e,f){
 // PixelFX atlas. The combat tick drives all samples, including hitstop and replay.
 const pixelAtlas=new Image();
 pixelAtlas.src='assets/pixel658.png';
+const pixelfxHitSpark=new Image();
+pixelfxHitSpark.src='assets/pixelfx-hit-spark.png';
+function pixelfxHit(e,f){
+ if(!pixelfxHitSpark.naturalWidth||display.quality===0)return false;
+ const u=cap(f/.5,0,1);
+ if(u>=1)return true;
+ const frame=Math.min(15,Math.floor(u*16));
+ const scale=e.finishing?1.12:e.rank?1:.86;
+ c.save();c.translate(Math.round(e.x),Math.round(e.y));c.scale(e.d*scale,scale);
+ c.imageSmoothingEnabled=false;
+ c.globalAlpha*=Math.min(1,(1-u)*2.4)*(display.flash?.9:.72);
+ c.drawImage(pixelfxHitSpark,frame*136,0,136,80,-68,-40,136,80);
+ c.restore();return true
+}
 function pixelImpact(e,f){
  if(contact659(e,f))return true;
+ if(e.type==='hit'&&e.comboSlot==null&&e.rangeLane==null&&pixelfxHit(e,f))return true;
  if(!pixelAtlas.naturalWidth||display.quality===0)return false;
  const row=e.lowStrike?e.color:10;
  if(!(row>=0&&row<=10))return false;
