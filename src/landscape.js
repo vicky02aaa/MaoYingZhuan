@@ -134,9 +134,10 @@ function backdrop(g){
  const x=display.depth?g.cam.x-g.width/2:0,t=g.clock;
  c.drawImage(m.far,-100-x*.075,0,840,360);
  c.drawImage(m.mid,-100-x*.21,0,840,360);
+ if(g.depth)underworld(g);
  if(display.effects)for(let j=0;j<12;j++)oval60((j*173+t*.29)%940-150,218+j*7,99,4,'#fff9e51d');
  c.save();rect(22,124,19,79,'#fbefd2d9');c.font='bold 13px serif';c.textAlign='center';c.fillStyle=m.hue;
- [...m.name].forEach((v,j)=>c.fillText(v,31,140+15*j));rect(26,188,10,11,'#b03e2a');c.restore()
+ [...(g.depth?depths[g.mapId]:m.name)].forEach((v,j)=>c.fillText(v,31,140+15*j));rect(26,188,10,11,'#b03e2a');c.restore()
 }
 function platforms(g){
  drawSignal(g);
@@ -144,6 +145,7 @@ function platforms(g){
  rect(-650,310,g.width+1300,500,hue);rect(0,310,g.width,2,'#ffedbe');
  for(let x=0;x<g.width;x+=30)stroke60('#fff5ca44',1,x,312,x-9,317,x+18,320);
  for(const prop of g.props||[])drawProp(g,prop);
+ if(g.relic)drawRuin(g);
  if(g.relic)drawRelic(g.relic,g.clock);
  for(let [l,r,h,type,on,ttl] of g.tiles){
   if(!on){stroke60('#fff8d96b',1,l,h,r,h);continue}
@@ -319,4 +321,106 @@ function drawRelic(s,t){
  else if(kind==='净莲'){for(let j=-2;j<=2;j++)oval60(j*5,-13+Math.abs(j)*2,4,10,j%2?'#75c295':col,j*.56)}
  else for(let j=-1;j<=1;j++)stroke60(col,2,j*8,-7,j*9,-21-Math.cos(t*.09+j)*4,j*13,-16);
  rect(-21,-39,42,13,'#14222cee');glyph(s.cd?Math.ceil(s.cd/60)+'s':kind,0,-29,col,10);c.restore()
+}
+
+function underworld(g){
+ const k=g.mapId,ink='#091420',fire=k===5||k===10?'#75faff':k===7?'#ccacff':'#ff9953';
+ grad(0,360,ink,g.stage.hue+'bf',ink);
+ for(let i=-1;i<12;i++){
+  const x=i*70-(g.cam.x-416)*.1,y=67+Math.sin(i*13+k)*43;
+  if([3,7,8,9].includes(k)){
+   rect(x,0,13,360,'#081322ad');rect(x,48,71,9,ink);line(x+22,0,x+22,y,'#17151c',2);
+   glow(x+22,y,49,fire+'77');rect(x+17,y,10,21,fire);rect(x+16,y,12,3,ink)
+  }else{
+   poly('#091622ce',x-44,-8,x+45,-8,x+12,y+28,x,y-5);
+   poly('#101e2bca',x-56,360,x+19,180+y,x+34,234+y,x+67,360);
+   line(x+11,0,x+12,y+23,fire+'55',1)
+  }
+  for(let j=0;j<5;j++)rect(x+j*14,(i*97+j*33+900-g.clock*(.25+j*.08)%360)%360,2,4,fire+'99')
+ }
+ glyph(depths[k],320,95,'#ffe5aa',14)
+}
+function drawRuin(g){
+ const h=g.hazard,k=g.mapId;
+ if(!g.depth){
+  for(let i=0;i<3;i++)poly(i<g.cracks?'#ff632a':'#ffeacd',398+i*18,322,405+i*18,317,412+i*18,322,405+i*18,327);
+  if(g.cracks)for(let d of [-1,1])for(let i=0;i<g.cracks*6;i++){
+   const x=g.breach+d*17*i,y=310+(i%3)*5;
+   stroke60('#ff7037',3,x,y,x+9*d,y+9,x+17*d,310+(i+1)%3*5);
+   line(x,y,x+9*d,y+9,'#fff6b4',1)
+  }
+ }
+ if(k===1&&(!g.objectReady||h?.kind==='竹')){
+  c.save();c.translate(260,310);c.rotate(h?h.dir*Math.min(1,(h.t/23)**2)*1.56:0);
+  for(let i=1;i<=6;i++){rect(-4,-25*i,9,24,'#1a5347');rect(-3,-25*i,2,24,'#91cb84');rect(-5,-25*i,11,2,'#c5eaa6')}
+  for(let d of [-1,1])for(let i=0;i<5;i++)poly('#387655',0,-131+i*8,d*(36-i*3),-144+i*12,0,-124+i*8);
+  c.restore()
+ }
+ if(k===4&&!g.objectReady){
+  const x=g.sword===null?260:g.p[g.sword].x,y=g.sword===null?309:g.p[g.sword].y-68;
+  line(x,y,x+9,y-40,'#fff4be',3);line(x-3,y-31,x+17,y-26,'#ee9350',4);
+  if(g.sword===null)glyph('↓ 拔剑',x,258,'#ffdc84',10)
+ }
+ if(h?.kind==='剑')for(let i=0;i<5;i++)strokeArc(h.x-h.dir*(21+i*5),257,h.x+h.dir*18,284,h.x-h.dir*(21+i*5),310,i?'#f4a039aa':'#ffffcf',3);
+ if(h?.kind==='雷'){
+  rect(h.x-116,306,232,4,'#68eeff');
+  for(let i=-116;i<116;i+=8)line(h.x+i,306,h.x+i+8,306-Math.abs(Math.sin(i+h.t))*(h.t<20?6:32),'#b7faff',2)
+ }
+ if(g.landed){
+  const f=32-g.landed;
+  for(const p of g.p)skyRing(p.x,309,12+f*5,3+f*.5,'#ffce7a',g.landed/9,0);
+  rocks(g,416,310,f,1)
+ }
+}
+function rocks(g,x,y,t,size){
+ for(let i=0;i<(display.effects?74:18);i++){
+  const d=i%2?1:-1,u=(i*73%101)/100,w=(i%6+2)*size;
+  c.save();c.translate(x+d*(6+t*(1+u*9)),y-t*(2+i%13)+.34*t*t);c.rotate(i+t*d*.21);
+  poly('#0b1725',-w,-w,w*2,-w*.6,w,w,-w*.8,w*.6);
+  poly(i%3?'#ad6945':'#ffe5a0',-w,-w,w*2,-w*.6,0,-w*.2);
+  c.restore()
+ }
+}
+function drawCollapse(g,shake){
+ const t=g.drop,k=g.mapId,hot=[1,5,10].includes(k)?'#75faff':'#ff8938',f=cap((t-8)/34,0,1),v=f*f;
+ const x=320+(g.breach-g.cam.x)*g.cam.z;
+ if(t<10)backdrop(g);else underworld(g);
+ rect(-10,-10,670,390,'#080b18a6');
+ if(shake)c.translate(Math.sin(t*3)*5*(1-f),Math.cos(t*2)*3);
+ for(let i=0;i<47;i++){
+  const u=(i*89)%660,y=(900+i*133-v*1750)%510-100;
+  line(u,y,u,y+20+i%7*13,i%4?'#ffefce52':hot,1+i%3)
+ }
+ const floor=292-v*695;
+ for(let d of [-1,1]){
+  c.save();c.translate(x+d*t*2,floor);c.rotate(-d*t*.026);
+  for(let j=0;j<14;j++){
+   const a=j*52*d,b=a+52*d;
+   poly('#182435',a,0,b,0,b,29+j%4*8,a+20*d,59,a,24);
+   line(a,0,b,0,hot,5);line(a,3,b,3,'#fff7c6',2)
+  }
+  c.restore()
+ }
+ if(t<21){
+  glow(x,floor,190,hot+'99');
+  for(let j=0;j<18;j++){
+   const a=j*2.4,r=50+t*19;
+   poly(j%2?hot:'#fff1bc',x-4,floor,x+Math.sin(a)*r,floor-Math.abs(Math.cos(a))*r,x+5,floor)
+  }
+  skyRing(x,floor,31*t,6*t,'#fff4ba',4,0)
+ }
+ for(let j=0;j<12;j++){
+  const a=(j*197)%700-30,y=(j*111+820-v*720)%570-130;
+  c.save();c.translate(a,y);c.rotate(j+t*.07);rect(-36,-6,72,13,'#111c28');rect(-36,-6,72,3,hot);c.restore()
+ }
+ for(const p of g.p){
+  const a=(320+(p.x-g.cam.x)*g.cam.z)*(1-f)+(p.x<=g.p[1-p.i].x?242:398)*f;
+  const y=285-115*Math.sin(f*Math.PI);
+  c.save();c.translate(a,y);c.scale(1.25,1.25);c.rotate(p.d*Math.sin(f*Math.PI)*(p.stun?2.8:-.42));
+  cat({...p,x:0,y:0,a:'',ground:false,vy:10,trail:[]},g.t+t);c.restore()
+ }
+ rocks(g,x,298-v*288,t,1.75);
+ if(t>30)rect(-10,310+(42-t)*16,670,60,g.stage.hue);
+ rect(-10,-10,670,37,'#07121c');rect(-10,333,670,38,'#07121c');
+ glyph('破 境  ·  '+depths[k],320,66,'#ffe3aa',21)
 }

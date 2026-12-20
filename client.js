@@ -41,7 +41,7 @@ async function keepView(){
    if(prefs?.setJson)await prefs.setJson('maoView2',data);else localStorage.setItem('maoView2',JSON.stringify(data))
  }catch{}
 }
-const baseRules={hp1:1300,hp2:1300,time:90,tier:2},temper=['悠闲','谨慎','标准','主动','猛攻'];
+const baseRules={hp1:1300,hp2:1300,time:60,tier:1},temper=['悠闲','谨慎','标准','主动','猛攻'];
 let rules={...baseRules};
 try{
  const saved=JSON.parse(localStorage.getItem('maoBout7'));
@@ -55,13 +55,18 @@ function setBout(){
  for(const p of G.p)for(const a of [p,p.bench])if(a)a.maxHP=a.life=p.i?rules.hp2:rules.hp1
 }
 function custom(){
- const slider=(id,title,min,max,step)=>'<label>'+title+'<input type="range" min="'+min+'" max="'+max+'" step="'+step+'" id="rule_'+id+'" value="'+rules[id]+'"><output id="'+id+'Val"></output></label>';
- dialog('custom','自定义对战', '<div class="custom">'+slider('hp1','一方气血',500,5000,100)+slider('hp2','二方 / AI 气血',500,5000,100)+slider('time','每回合时间',0,300,15)+slider('tier','AI 攻击欲望',0,4,1)+'</div><p id="ruleHint"></p><p>时间调至最左为不限时，训练始终不限时。队伍按阵营统一气血，试炼敌人按二方气血等比调整。'+(trial?'本次试炼保持原规则，下次开局生效。':'应用将重开当前对局并清空比分。')+'</p>'+
+ const slider=(id,title,min,max,step)=>'<label>'+title+'<span class="ruleTrack"><input type="range" min="'+min+'" max="'+max+'" step="'+step+'" id="rule_'+id+'" value="'+rules[id]+'"><i hidden></i></span><output id="'+id+'Val"></output></label>';
+ dialog('custom','自定义对战', '<div class="custom">'+slider('hp1','一方气血',500,5000,100)+slider('hp2','二方 / AI 气血',500,5000,100)+slider('time','每回合时间',0,300,15)+slider('tier','AI 攻击欲望',0,4,1)+'</div><p id="ruleHint"></p><p>青线标记默认值。时间调至最左为不限时，训练始终不限时。队伍按阵营统一气血，试炼敌人按二方气血等比调整。'+(trial?'本次试炼保持原规则，下次开局生效。':'应用将重开当前对局并清空比分。')+'</p>'+
  row(button('恢复默认','ruleDefault'),button('取消','settingsBack'),button(trial?'保存至下次开局':'应用并重开','applyBout','primary')));
  const read=()=>Object.fromEntries(Object.keys(baseRules).map(id=>[id,+$('rule_'+id).value]));
  function refresh(){
   const r=read();
   for(const id of Object.keys(r))$(id+'Val').value=id==='tier'?temper[r.tier]:id==='time'?r.time?r.time+' 秒':'不限时':r[id];
+  for(const id of Object.keys(r)){
+   const e=$('rule_'+id),bar=e.nextElementSibling,q=(baseRules[id]-e.min)/(e.max-e.min);
+   bar.hidden=r[id]===baseRules[id];bar.style.left='calc('+q*100+'% + '+(8-16*q)+'px)';
+   e.title='默认值 '+(id==='tier'?temper[baseRules[id]]:baseRules[id])
+  }
   $('ruleHint').textContent='一方斩杀线 '+r.hp1/4+'　·　二方斩杀线 '+r.hp2/4+'　│　'+['较多观望，偶尔试探','反应偏慢，偏向防守','原版反应与追击','缩短反应，主动近身','快速压制，积极突进'][r.tier]
  }
  for(const id of Object.keys(baseRules))$('rule_'+id).oninput=refresh;
@@ -306,7 +311,7 @@ function atlas(back=null,choice=brawl){
  previewChaos=choice;
  returnMap=back;
  dialog('atlas','江湖万境 · 择地交锋',row(...['标准竞技','江湖乱斗'].map((n,i)=>button(n,'rule'+i,choice===!!i?'selected':'')),button('随机十境','place-3'),button('映山台 · 演武','place0'),button('经典竹台','place-2'),button('纯平地','place-1'),button('返回','mapBack'))+
- '<p>↓ + 跳跃穿台，贴墙跳跃借力。万境对战非奥义随时间增强（20%→30%→52%），训练固定28%，乱斗可用 ↓J 或空中下砸击中场机关。涌泉升空、净莲净化回防、弩机沿出招方向击退。十境同宽。'+(back?'选定后返回选人。':'选定后重新开始。')+'</p><div class="atlas">'+realms.slice(1).map(m=>button('<img src="'+thumb(m.id)+'">'+m.name+'<small>'+(choice?propHint(m.id):m.note)+'</small>','place'+m.id,(locationId??G.mapId)===m.id?'selected':'')).join('')+'</div>')
+ '<p>↓ + 跳跃穿台，贴墙跳跃借力。万境对战非奥义随时间增强（20%→30%→52%），训练固定28%，乱斗可用 ↓J 或空中下砸击中场机关。涌泉升空、净莲净化回防、弩机沿出招方向击退。乱斗重击命中震裂地面，三次重击或一次奥义打穿战场。'+(back?'选定后返回选人。':'选定后重新开始。')+'</p><div class="atlas">'+realms.slice(1).map(m=>button('<img src="'+thumb(m.id)+'">'+m.name+'<small>'+(choice?propHint(m.id):m.note)+'</small>','place'+m.id,(locationId??G.mapId)===m.id?'selected':'')).join('')+'</div>')
 }
 function newGame(mode){
  trial=null;clearReplay();
@@ -591,7 +596,7 @@ function draw(){
  if(a.phase2)s='二段 '+(Math.ceil(a.phase2/6)/10).toFixed(1)+' 秒　再按 '+keyName(bind[0][8])+'　'+arts[a.kind][0][6]+'　·　'+arts[a.kind][2];
  if(a.phase3)s='三段 '+(Math.ceil(a.phase3/6)/10).toFixed(1)+' 秒　再按 '+keyName(bind[0][8])+'　第三段 · '+extraSkills[a.kind][6];
  if(a.pursue&&b.stun)s='撞墙追击　·　再按 '+keyName(bind[0][4])+'　'+arts[a.kind][4];
- if(G.props?.length&&!debug&&!a.a&&!a.phase2&&!a.phase3&&!a.pursue)s='乱斗 · '+propHint(G.mapId);
+ if(G.depth&&!debug)s='下层 · '+depths[G.mapId]+' · '+propHint(G.mapId);else if(G.props?.length&&!debug&&!a.a&&!a.phase2&&!a.phase3&&!a.pursue)s='乱斗 · '+propHint(G.mapId);
  if(a.awake&&!debug&&!a.phase2&&!a.phase3&&!a.pursue)s+='　│　觉醒 · 攻速约 +22%　冷却 −20%　移速 +'+Math.round((awakeRun(a)-1)*100)+'%';
  write('stats',(record?'● 录制 '+(tape.length/60).toFixed(1)+'s　':loop?'循环回放　':'')+(panel==='step'?'逐帧　. 前进　Esc 继续　│　':'')+s);
  let p=a.show>=b.show?a:b;
