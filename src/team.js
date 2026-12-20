@@ -128,7 +128,7 @@ class Squad extends Arena{
  hit(p,o,a,d,def,source=p.kind,bolt){
   if(a==='shot'&&o.wallTime){o.wallTime=0;this.note(o,'雪幕');return}
   if(a==='shot'&&source===2&&o.lastEmber&&this.t-o.lastEmber<12){
-   if(o.emberHit&&!def&&o.life){let extra=Math.min(paceDamage(this,o.emberCount++===0?7:8),o.life);o.life-=extra;o.damage+=extra;p.sum+=extra;this.fx('hit',o.x,o.y-23,d,2,'−'+extra,13)}
+   if(o.emberHit&&!def&&o.life){let extra=Math.min(awakenedDamage(p,paceDamage(this,o.emberCount++===0?7:8)),o.life);o.life-=extra;o.damage+=extra;p.sum+=extra;this.fx('hit',o.x,o.y-23,d,2,'−'+extra,13)}
    return
   }
   if(a==='shot'&&source===2){o.lastEmber=this.t;o.emberCount=0;o.emberHit=!def}
@@ -154,7 +154,7 @@ class Squad extends Arena{
   if(p.kind===3&&!p.ground&&!p.turned&&source===p.kind)p.canTurn=true;
   if(a==='j2'&&p.kind===0&&p.awake)this.schedule(p,0,p.x,p.y,14,90,d,true);
   if(a==='snow'&&p.snow){p.snow--;this.schedule(p,1,p.x,p.y,10,107,d,true);if(p.bond==='13'&&o.mark)o.mark+=120}
-  if(a==='palm'&&p.bonus){const bonus=paceDamage(this,35);o.life=Math.max(0,o.life-bonus);p.bonus=0;o.damage+=bonus;p.sum+=bonus}
+  if(a==='palm'&&p.bonus){const bonus=awakenedDamage(p,paceDamage(this,35));o.life=Math.max(0,o.life-bonus);p.bonus=0;o.damage+=bonus;p.sum+=bonus}
   if((a==='steam'||a==='cloud')&&!o.inv){o.vy=-8;o.ground=false;if(++o.lifts>=3){o.inv=60;o.vy=4;o.fall=true;o.stun=50}}
   if(a==='quake'&&p.bond==='23'&&o.mark)o.vx=-d*6;
   if(a==='aidHit')o.vx=d*5;
@@ -167,7 +167,7 @@ class Squad extends Arena{
    for(let k of ['fury','awake','snowCD'])if(p.bench[k])p.bench[k]--;
    if(!this.p[1-p.i].stun&&!p.tagging&&!this.events.some(e=>e.p===p)){p.usedQ=p.usedE=false}
    if(p.i&&this.mode===1&&p.power===100&&!p.awake&&!p.stun&&!p.a)this.input(1,'wake');
-   if(this.rows&&p.i&&this.mode===1&&this.t%[150,85,45,35,25][this.tier??2]===0&&!p.a&&!p.stun){
+   if(this.rows&&p.i&&this.mode===1&&this.t%[170,100,53,41,30][this.tier??2]===0&&!p.a&&!p.stun){
     if(p.bench.life&&!p.duoCD)this.input(1,'duo');
     else if(p.bench.life&&!p.swap&&p.life<p.bench.life-160)this.input(1,'tag');
     else if(!p.assist)this.input(1,'aid')
@@ -329,7 +329,7 @@ function heroImpact(g,p,o,a,d,bolt){
  if(k===5&&a==='sky5'&&p.boost)p.meter=0;
  if(k===4&&a==='second')o.vx=-d*8;
  if((k===4||k===9)&&['lift','low'].includes(a))p.meter=Math.min(3,p.meter+1);
- if(k===8&&['shot',openers[k],'snare'].includes(a))applyState(o,'poison',180,8);
+ if(k===8&&['shot',openers[k],'snare'].includes(a))applyState(o,'poison',180,8,p);
  if(a==='snare')applyState(o,'root',30);
 
  if(k===9&&a==='grab')p.meter=Math.min(3,p.meter+1);
@@ -406,16 +406,16 @@ function branchImpact(p,o,a,d,k,bolt){
  if(punch&&a!=='j5'&&a!=='j3')return;
  if(k===0&&(low||a==='j3'))applyState(o,'weak',85);
  if(k===1&&(high||low||a==='j5'))applyState(o,'cold',96);
- if(k===2&&(high||low||a==='j5'||a==='shot'))applyState(o,'burning',120,7);
+ if(k===2&&(high||low||a==='j5'||a==='shot'))applyState(o,'burning',120,7,p);
  if(k===3&&(high||low||a==='j3'))o.mark=300;
  if(k===4){
-   if(p.kind!==4&&a==='shot')applyState(o,'bleeding',120,7);
+   if(p.kind!==4&&a==='shot')applyState(o,'bleeding',120,7,p);
    if(a==='j5'||high||low)o.vx=-d*3
  }
  if(k===5&&low)applyState(o,'weak',96);
  if(k===6&&(high||low||a==='j5'||a==='shot')){applyState(o,'weak',120);o.stun+=6}
  if(k===7&&(a==='lift'||a==='low'&&!o.shards||a==='j3'))snowMark(o,1);
- if(k===8&&(high||low||a==='j3'))applyState(o,'poison',180,8);
+ if(k===8&&(high||low||a==='j3'))applyState(o,'poison',180,8,p);
  if(k===9){
    if(p.kind===9&&p.stance){o.vx=-d*8;p.guard=Math.min(100,p.guard+6)}
    else {o.vx=d*(high?2:a==='j3'?1:9);o.stun+=7}
@@ -445,7 +445,7 @@ function moonHit(g,p,o,a,amount,bolt){
  }
  if(['shot','lift','low','j3','art4','second','extra'].includes(a)||blood&&a==='j1'){
    const n=a==='extra'?1:Math.min(3,stacks+1);
-   applyState(o,'bleeding',150,4+3*n);o.states.bleeding.petals=n
+   applyState(o,'bleeding',150,4+3*n,p);o.states.bleeding.petals=n
  }
  if(blood&&['j5','air3','shot','up4','down4'].includes(a))
    bloodEcho(g,p,o.x+p.d*38,o.y,-p.d,12,68)

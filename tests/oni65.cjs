@@ -51,7 +51,7 @@ for(const side of [0,1]){
    p.beans=4;g.input(side,"o");run(70);assert.equal(o.life,1125);o.life=1500;run(36);
    p.plates=0;p.forge=100;p.power=100;g.input(side,'wake');run(1)
    assert(p.awake&&p.plates===3&&p.meter===3&&!p.forge)
-   p.beans=4;g.input(side,'o');run(64);assert.equal(o.life,1125)
+   p.beans=4;g.input(side,'o');run(64);assert.equal(o.life,1069)
  }
 }
 console.log('鬼铠丸双侧验证通过')

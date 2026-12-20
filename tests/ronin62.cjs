@@ -30,7 +30,7 @@ for(let i of [0,1]){
   const {g,p,o}=match(5,i,305)
   p.power=100;g.input(i,'wake');g.tick();g.input(i,'o')
   for(let j=0;j<32;j++)g.tick()
-  assert(!p.beans&&!p.awake&&!p.meter&&o.life===1014,[o.life,p.meter])
+  assert(!p.beans&&!p.awake&&!p.meter&&o.life===941,[o.life,p.meter])
  }
  console.log('ronin checks passed',i)
 }

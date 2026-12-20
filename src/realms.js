@@ -116,7 +116,7 @@ function navigate(g,b,a,k,press){
  const rock=g.tiles.find(([l,r,h,type])=>type==='rock'&&b.y>h&&(dx>0?b.x<=l&&l-b.x<59&&a.x>l:b.x>=r&&b.x-r<59&&a.x<r));
  if(rock||dy>43&&d<154){
   if(d>14)k[side]=true;
-  if(b.ground||b.jumps<2&&b.vy>=-1)press('k');
+  if(b.ground||b.jumps<(b.awake?3:2)&&b.vy>=-1)press('k');
   if(d<60&&dy<72&&!b.ground)press('j');
   return true
  }
@@ -246,7 +246,7 @@ function stageObjects(g){
  if(g.fault&&!--g.fault&&g.p.every(p=>p.life)&&!g.finalCut){
   g.drop=1;g.freeze=0;g.shake=0;
   for(const p of g.p)p.buf=[];
-  if(g.sound)g.sound('heavy')
+  if(g.sound){g.sound('heavy');g.sound('env'+g.mapId)}
  }
  if(g.objectReady)g.objectReady--;
  if(g.mapId===4&&!g.objectReady&&g.sword===null){
@@ -293,5 +293,5 @@ function fallThrough(g){
   g.fx('dust',x,310,p.d,p.kind,'',19)
  }
  g.cam={x:416,y:233,z:1.03};g.shake=8;
- if(g.sound)g.sound('heavy')
+ if(g.sound){g.sound('heavy');g.sound('env'+g.mapId)}
 }

@@ -15,7 +15,7 @@ for(const side of [0,1]){
  setup();p.life=245;p.meter=3;hit('j1');assert.equal(p.fury,240);p.fury=0;hit('j1');assert(!p.fury)
  setup();p.power=100;g.input(side,'wake');g.tick();assert(p.awake&&p.meter===3)
  p.beans=4;g.input(side,'o');for(let i=0;i<36;i++)g.tick()
- assert(!p.awake&&!p.beans&&o.life===1084,[p.awake,p.beans,o.life])
+ assert(!p.awake&&!p.beans&&o.life===1022,[p.awake,p.beans,o.life])
  console.log('crimson mechanics OK',side)
 }
 `)
