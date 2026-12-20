@@ -5,12 +5,24 @@ const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),
  ri=n=>Math.floor(n*rand()),rad=Math.PI*2;
 function rect(x,y,w,h,k){c.fillStyle=k;c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
 function line(x,y,X,Y,k,w=1){
+ if(c===C&&!display.classic){
+  c.beginPath();c.strokeStyle=k;c.lineWidth=w;c.moveTo(x+w*.5,y+w*.5);c.lineTo(X+w*.5,Y+w*.5);c.stroke();return
+ }
  let n=Math.ceil(Math.max(Math.abs(X-x),Math.abs(Y-y)))||1;
  for(let i=0;i<=n;i++)rect(x+(X-x)*i/n,y+(Y-y)*i/n,w,w,k)
 }
 function poly(k,...ar){c.fillStyle=k;c.beginPath();for(let i=0;i<ar.length;i+=2)c.lineTo(Math.round(ar[i]),Math.round(ar[i+1]));c.closePath();c.fill()}
 function dot(x,y,r,k,h=r){for(let i=-h;i<=h;i++){let a=Math.round(Math.sqrt(1-i*i/h/h)*r);rect(x-a,y+i,2*a+1,1,k)}}
+const lightCache11=new Map();
 function glow(x,y,r,k){
+ if(c===C&&r>0&&r<=160){
+  let sprite=lightCache11.get(k);
+  if(!sprite){
+   if(lightCache11.size>=96)lightCache11.delete(lightCache11.keys().next().value);
+   sprite=layer(96,96,()=>glow(48,48,48,k));lightCache11.set(k,sprite)
+  }
+  c.drawImage(sprite,x-r,y-r,2*r,2*r);return
+ }
  let g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,k);g.addColorStop(1,'transparent');rect(x-r,y-r,2*r,2*r,g)
 }
 function grad(y,h,...a){let g=c.createLinearGradient(0,y,0,y+h);a.forEach((k,i)=>g.addColorStop(i/(a.length-1),k));rect(0,y,640,h,g)}

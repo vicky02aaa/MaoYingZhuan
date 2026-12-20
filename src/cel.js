@@ -74,7 +74,7 @@ function face60(k,accent,expression,t,wind=0){
   shape60(base,'M-6 3L4 5L10 3L7 9L0 9Z')
  }
  if(k===9){for(let j=-1;j<=1;j++)stroke60('#913722',1.15,2+j*3,-7,2+j*2,-4);oval60(2,-3,1,1,gold60)}
- c.restore()
+ crest11(k,accent,t,wind);c.restore()
 }
 function celPortrait(k,flip){
  return layer(180,180,()=>{
@@ -86,11 +86,15 @@ function celPortrait(k,flip){
 // 双节肢体逆解。朝向、膝肘弯曲与实际落脚点独立。
 function link60(x,y,X,Y,w,base,light,trim,bend){
  const dx=X-x,dy=Y-y,len=Math.max(.1,Math.hypot(dx,dy));
- const bow=bend*Math.sqrt(Math.max(0,1-(len/28)**2));
+ // 两段等长肢骨，由端点距离反解关节，接近伸直时保留软弯。
+ const span=bend>0?31:24;
+ const bow=(bend===-4&&dx<0?1:Math.sign(bend))*Math.min(bend>0?10:7,Math.sqrt(Math.max(1,span*span-len*len))*.46)*Math.min(1,len/6);
  const mx=(x+X)/2+dy/len*bow,my=(y+Y)/2-dx/len*bow;
  stroke60(celInk,w+1.8,x,y,mx,my,X,Y);
  stroke60(base,w,x,y,mx,my,X,Y);
- stroke60(light,w*.53,x-1,y,mx-1,my,X-1,Y);
+ stroke60(light,w*.48,x-1,y,mx-1,my,X-1,Y);
+ oval60(mx,my,w*.55,w*.54,base);
+ stroke60(trim,1.05,mx-(Y-my)*.13,my+(X-mx)*.13,mx+(Y-my)*.13,my-(X-mx)*.13);
  stroke60(trim,w+.3,mx*.32+X*.68,my*.32+Y*.68,mx*.21+X*.79,my*.21+Y*.79)
 }
 function weapon60(k,a,t,p,q,hand){
@@ -131,10 +135,13 @@ function celActor(p,t,ghost,alt){
  const frost=k===7&&fanSteps[a];
  const monk=k===9&&monkForms[a];
  const slot=strikeSlot[a],fist=slot>=5?aerialPose(p,m,slot,tilt):a==='low'?lowPose(p,m,tilt):a==='shot'?rangePose(p,m,tilt):beat&&fistPose(p,m,beat,tilt),form=fist?null:form654(p,m);
- const lean=fist?fist.lean:(form?.lean||0)+(oni?oni[2]*q-13*haul*(1-q):frost?frost[0]*q-wind*8:monk?monk[0]*q-10*wind:hurt?-8:guard?-3:p.dash?15:run?9:tilt+reach*.58-4*wind);
+ const rig=rig11(p,m,t,cycle,air,run,hurt||guard||p.down||p.toss),R=rig.R;
+ const lean0=fist?fist.lean:(form?.lean||0)+(oni?oni[2]*q-13*haul*(1-q):frost?frost[0]*q-wind*8:monk?monk[0]*q-10*wind:hurt?-8:guard?-3:p.dash?15:run?9:tilt+reach*.58-4*wind);
+ const lean=cap(lean0+rig.turn,-32,40),hip=lean*.24+rig.push;
  const sheathe=k===5&&(a==='art5'||a==='down5')&&f<=0;
- const y=fist?-24+rest+fist.hip:(form?.y||0)+(oni?oni[3]*q+haul*5*(1-q):0)+(frost?frost[1]*q+wind*3:0)+(monk?monk[1]*q+4*wind:0)+(sheathe?5:0)-24+rest+(air?-3:run?Math.abs(pace)*3:Math.sin(phase)*1.1)+(shift?.y||0)*.55+(p.landing?3:0);
- const gust=lean*.6+Math.sin(phase)*3+q*6;
+ const y0=fist?-24+rest+fist.hip:(form?.y||0)+(oni?oni[3]*q+haul*5*(1-q):0)+(frost?frost[1]*q+wind*3:0)+(monk?monk[1]*q+4*wind:0)+(sheathe?5:0)-24+rest+(air?-3:run?Math.abs(pace)*3:Math.sin(phase)*1.1)+(shift?.y||0)*.55+(p.landing?3:0);
+ const y=cap(y0+rig.lift,-39,-10);
+ const gust=rig.wave*9+rig.snap*5+lean*.6+Math.sin(phase)*3+q*6;
  c.save();c.translate(p.x,p.y);c.scale(p.d,1);c.lineCap='round';c.lineJoin='round';
  if(ghost)c.globalAlpha*=display.wash?.38:.25;if(p.veil)c.globalAlpha*=.56;
  if(p.wasHit&&p.stun&&p.recoilRank&&!p.down&&!p.toss){const h=cap(p.wasHit/10,0,1);c.rotate(p.recoilDir*(.08+.048*p.recoilRank)*h*h)}
@@ -161,26 +168,34 @@ function celActor(p,t,ghost,alt){
   }
  }
  // 尾根固定于骨盆，末端延迟摆动。
+ if(!ghost&&display.effects&&m&&f>=0&&f<6&&p.ground&&rig.snap>.1){
+   stamp659(comboAtlas,k,f,-12+hip,-5,46+R[1]*2,13+R[4],-.08,.55*rig.snap)
+ }
+ c.save();c.translate(hip,0);
  for(const [color,w] of [[celInk,5.8],[shade,4.3],[fur,2.4]]){
   c.strokeStyle=color;c.lineWidth=w;c.beginPath();c.moveTo(0,y);
-  c.bezierCurveTo(-16,y+23,-tail-8,y+6-gust,-tail,y-8+Math.sin(phase-1)*8-gust);c.stroke()
+  c.bezierCurveTo(-16,y+23,-tail-8,y+6-gust,-tail,y-8+Math.sin(phase-1)*8-gust+rig.wave*8);c.stroke()
  }
+ c.restore();
  const kick=(k===3&&beat)||['dive','heel','wheel','low'].includes(a);
  for(const d of [-1,1]){
   const extend=kick&&d===1?q:0;
   let x=d*([13,8,12,14,10,15,12,7,14,13][k]*width+(form?.step||0)+pace*stride+q*(k===5?10:k===6?13:5)+p.dash*1.1)+extend*23;
   let Y= -3-(form?.foot(d)||0)-(air?d===1?6:13:run?Math.max(0,Math.cos(cycle)*d)*10:0)-extend*(a==='low'?3:beat? [14,25,38,31,15][beat.i]:17);
   if(fist)[x,Y]=fist.foot(d,x,Y);
+  if(rig.walk)Y-=Math.max(0,d*Math.cos(cycle))*R[9];
+  if(air&&!m){x+=d*R[9]*.65;Y-=d<0?R[9]*.7:1}
   if(k===9&&a==='j3'&&d===1){
    const knee=24*q+8,ky=-14-22*q;
-   stroke60(celInk,10,lean*.24,y,knee,ky,knee-8,ky+14);
-   stroke60(base,7,lean*.24,y,knee,ky,knee-8,ky+14);
+   stroke60(celInk,10,hip,y,knee,ky,knee-8,ky+14);
+   stroke60(base,7,hip,y,knee,ky,knee-8,ky+14);
    stroke60(trim,2,knee-5,ky,knee+2,ky+1);continue
   }
-  link60(lean*.24,y,x,Y,6*width,base,d===1?light:'#43354b',trim,7);
+  link60(hip,y,x,Y,6*width,base,d===1?light:'#43354b',trim,7);
   stroke60(celInk,5,x-1,Y,x+5,Y+.3);stroke60('#eee0c1',.8,x-2,Y+2,x+7,Y+2)
  }
- c.translate(lean*.24,y);c.rotate(lean*.024);
+ c.translate(hip,y);c.rotate(lean*.024);c.scale(1,R[7]);
+ c.save();c.rotate(-rig.turn*.021);
  // 长发、衣裾与飘带。
  if([1,4,7,8].includes(k)){
    c.save();c.translate(-5,-24);c.rotate(.35+gust*.037);
@@ -206,6 +221,7 @@ function celActor(p,t,ghost,alt){
   shape60('#711931','M-6 -17Q-22 -14 -27 15L-23 12L-24 17L-10 14L1 -3Z');
   stroke60(gold60,.8,-12,-10,-20,11,-24,14)
  }
+ c.restore();
  const queen=k===4&&(p.awake||p.boost&&a);
  if(queen)crimsonWings(t,q,hurt);
  const arm=(d)=>{
@@ -253,7 +269,19 @@ function celActor(p,t,ghost,alt){
    if(k===5&&p.cut&&f>0){angle=[-.09,-.48,.67][p.cut.stage];dx=d>0?14+9*q:-13;dy=-10+q*angle*14}
    if(fist)[dx,dy]=fist.wrist(d,dx,dy);
    if(form)[dx,dy,angle]=form.arm(d,dx,dy,angle);
-   link60(d*6,-14,dx,dy,(k===7||k===1?8:5)*width,base,light,trim,-d*7);
+   const active=lead||oni||monk;
+   const sx=d*6*R[5]+(active?rig.snap*3:0)+rig.twist*d*.6;
+   const sy=-14-(active?rig.coil*3:0)+rig.settle*d*3;
+   if(m&&!sheathe){
+    dx+=(active?-1:1)*rig.coil*R[1]+rig.settle*5;
+    dy-=(active?1:-.65)*R[2]*rig.coil+rig.settle*R[2]*d;
+    if(k===4)dy+=d*rig.snap*6;
+    if(k===7)dx-=d*rig.settle*13;
+    if(k===9&&!lead)dx+=rig.coil*11
+   }else if(rig.walk){dy+=d*Math.cos(cycle)*R[9]*.35;dx-=d*pace*4}
+   const limit=Math.min(1,(30+R[5]*3)/Math.max(.01,Math.hypot(dx-sx,dy-sy)));
+   dx=sx+(dx-sx)*limit;dy=sy+(dy-sy)*limit;
+   link60(sx,sy,dx,dy,(k===7||k===1?8:5)*width,base,light,trim,d>0?-7:-4);
    oval60(dx,dy,3.3,3.2,celInk);oval60(dx,dy,2.6,2.6,fur);
    if(lead){
     c.save();c.translate(dx,dy);
@@ -261,11 +289,12 @@ function celActor(p,t,ghost,alt){
     const follow=m?Math.sin(cap((f-m[1])/8,0,1)*Math.PI)*.27:0;
     if(fist){const drawAngle=d<0?Math.PI-fist.angle:fist.angle;c.rotate(ready+(drawAngle-ready)*Math.max(q,wind*.74)-lean*.024*q)}
     else c.rotate(oni?ironAngle-lean*.024:ready+(angle-ready)*q-wind*.7+follow+(guard?-1.25:0)+.055*Math.sin(phase));
+    if(!oni)c.rotate(R[3]*(rig.coil-rig.settle)*d);
     if(k===7)c.scale(1+.35*q,1+.24*q);if(queen)c.scale(1.48,1.35);if(!ghost&&!sheathe)InkFX.weapon(p,d,q);if(!sheathe)weapon60(k,trim,t,p,q,d);c.restore()
    }
  };
  arm(-1);if(display.wash)robe(k,gust,accent);
- c.save();c.scale(width,1);
+ c.save();c.scale(width*R[5],1);
  if([1,4,5,7,8,9].includes(k)){
   shape60(base,'M-7 -3L-15 18L-6 14L-4 19L2 6L10 15L13 12L6 -3Z');
   shape60(light,'M-7 -2L-12 15L-5 11L-1 0L10 12L5 -3Z',null)
@@ -291,7 +320,7 @@ function celActor(p,t,ghost,alt){
  if(k===6)for(let j=0;j<p.plates;j++){stroke60(celInk,3,-7,-10+j*4,6,-10+j*4);stroke60(gold60,.72,-6,-9+j*4,5,-9+j*4)}
  if(k===9)for(let j=-5;j<=5;j++){oval60(j*1.42,-9-j*j*.32,2,2,celInk);oval60(j*1.42,-9-j*j*.32,1.52,1.52,j%3?'#9b5039':gold60)}
  c.restore();
- c.save();c.translate(1,-25);c.rotate(-lean*.012+(hurt?-.4:wind*.14));face60(k,trim,hurt?'hurt':guard?'guard':q>.5?'attack':'idle',t,gust);c.restore();
+ c.save();c.translate(1+rig.snap*1.5,-25-rig.wave);c.scale(R[6],1/R[7]);c.rotate(-lean*.015+(hurt?-.4:wind*.14));face60(k,trim,hurt?'hurt':guard?'guard':q>.5?'attack':'idle',t,gust);c.restore();
  if(k===6){
   for(let j=0;j<p.plates;j++){
    c.save();c.translate(-11,-17+5*j);c.rotate(-.24);
@@ -743,4 +772,99 @@ function form654(p,m){
      d<0&&k===4?-v[9]-turn:v[9]+turn]
    }
  }
+}
+
+// 依次为沉肩、送胯、提腕、转腕、沉腰、肩宽、头宽、身长、回劲、步高。
+// 每一行动作按攻势相位采样，重播、暂停与多次绘制不改变模拟状态。
+const rigs11=[
+ [ 9, 9, 6,-.54,4, .92,.94,.96,.36, 6], // 夜无痕 潜行反刺
+ [ 5, 5,13, .42,1, .94,.91,1.12,.23,4], // 白藏锋 悬腕送剑
+ [12,10, 5,-.22,6,1.26,1.07,1,.52,8], // 赤九 拧腰冲拳
+ [ 7, 6,17, .53,3, .95,.92,1.03,.47,16], // 雷千绝 弹膝
+ [10, 8,14,-.75,4, .89,.91,1.04,.42,10], // 绯月姬 双手交错
+ [ 6,12,-3, .24,6,1,.94,1.05,.16,4], // 无明斋 伏身抜刀
+ [14, 6,16,-.32,7,1.35,1.14,1.08,.62,5], // 鬼铠丸 扛刃
+ [ 4, 4,12, .73,1,.9,.91,1.12,.29,9], // 雪见 舒袖
+ [11, 9, 8,-.64,5,.86,.94,.97,.48,8], // 夜叉绫 伏地甩链
+ [13, 8, 3, .18,7,1.2,1.05,1.01,.27,6] // 玄藏 扎马震掌
+];
+function rig11(p,m,t,cycle,air,run,locked){
+ const k=p.kind,R=rigs11[k],f=p.f,beat=t*.105+k;
+ let coil=0,snap=0,settle=0;
+ if(m&&!locked){
+  const u=f/Math.max(1,m[0]),v=(f-m[0]-m[1])/Math.max(1,m[2]);
+  coil=Math.sin(Math.PI*cap(u*1.26,0,1));
+  const z=cap((u-.57)/.43,0,1);
+  snap=z*z*(3-2*z)*Math.pow(1-cap(v,0,1),1.7);
+  settle=Math.sin(Math.PI*cap(v,0,1))*R[8]
+ }
+ const walk=run&&!air&&!locked&&!m,breath=locked?0:Math.sin(beat*.64);
+ const twist=locked?0:walk?Math.sin(cycle)*3:breath*1.2;
+ let push=R[1]*snap-R[0]*coil*.36+settle*3;
+ let lift=R[4]*coil+settle*3+breath*.64;
+ let turn=R[0]*(snap*.48-coil*.74)-settle*4+twist;
+ const wave=coil+settle;
+ switch(k){
+  case 0:lift+=3*snap;break;
+  case 1:lift-=3*snap;turn-=snap*3;break;
+  case 2:turn+=4*snap;break;
+  case 3:lift-=5*snap;turn-=6*snap;break;
+  case 4:turn+=4*snap*(p.a==='j2'?-1:1);break;
+  case 5:lift+=3*snap;push+=2*snap;break;
+  case 6:lift+=4*snap;turn-=4*coil;break;
+  case 7:lift-=4*snap+breath;turn-=4*snap;break;
+  case 8:lift+=5*snap;turn+=3*snap;break;
+  case 9:lift+=3*snap;turn-=3*snap;break
+ }
+ return {R,coil,snap,settle,push,lift,turn,twist,wave,walk}
+}
+function crest11(k,a,t,w){
+ const pearl='#fff3c9',ink='#191928',sway=Math.sin(t*.13+k)*2+w*.075;
+ c.save();
+ switch(k){
+ case 0:
+  shape60('#333352','M-12 -8L7 -6L10 -3L-8 -4L-18 1L-13 -4L-19 -4Z');
+  stroke60('#e95746',1,-11,-6,7,-5);
+  stroke60(pearl,.9,-3,-6,-1,-4,1,-6);break;
+ case 1:
+  shape60('#faffff','M-8 -5Q-18 -14 -9 -17L-4 -16L-8 -13L-1 -10Z');
+  stroke60(gold60,1,-16,-7,1,-12);oval60(-10,-9,2,2,'#238987');
+  stroke60('#206377',1,-9,-7,-12+sway,4,-10+sway,10);break;
+ case 2:
+  shape60('#c84c20','M-9 -4L-15 -13L-9 -11L-10 -18L-4 -12L0 -16L4 -9L1 -6Z');
+  shape60('#ffc356','M-10 -11L-6 -8L-7 -14L-2 -9L2 -10L-1 -7Z',null);
+  stroke60('#61282a',1.4,6,2,10,1,7,4);break;
+ case 3:
+  shape60('#6254ad','M-6 -3L-19 -8L-11 -9L-19 -16L-6 -11L-9 -19L2 -9Z');
+  stroke60('#edfaff',1.25,-16,-13,-8,-9,-11,-7,-4,-6);oval60(-8,0,2,3,gold60);break;
+ case 4:
+  shape60('#aa173a','M-9 -5Q-25 -9 -17 -15L-8 -10Q-6 -22 -2 -17L-5 -6Z');
+  stroke60(gold60,.9,-16,-12,-8,-7,-4,-15);
+  oval60(-9,-6,3,3,gold60);oval60(-8,-7,2.6,2.6,'#991337');
+  stroke60('#cf234f',1.5,-10,-5,-16,2,-17+sway,9);break;
+ case 5:
+  stroke60('#642c21',2,-15,-1,-4,-2,16,-3);
+  stroke60('#ffc672',.75,-15,-2,15,-4);
+  for(let j=0;j<4;j++)stroke60('#c79a59',.8,-14+2*j,0,-14+2*j+sway,7-j);
+  stroke60('#9c3b33',1,6,1,4,5);break;
+ case 6:
+  for(const d of [-1,1]){
+   c.save();c.scale(d,1);shape60('#c67637','M7 -5Q17 -6 18 -19Q21 -6 11 0Z');
+   stroke60(pearl,1,10,-5,16,-10,18,-16);shape60(pearl,'M5 5L10 2L7 8Z');c.restore()
+  }
+  shape60('#ff4a33','M-2 -6L1 -11L3 -6L1 -3Z');break;
+ case 7:
+  for(let j=-2;j<=2;j++){c.save();c.translate(-2,-8);c.rotate(j*.52);shape60('#bdedff','M-2 -3L0 -11L2 -3L0 0Z','#3976a4',.55);stroke60('#fff',.75,0,-9,0,-2);c.restore()}
+  oval60(-2,-8,2,2,'#457ccc');stroke60('#e4ffff',1,-10,-3,-12+sway,9);break;
+ case 8:
+  shape60('#4f276d','M-6 -6Q-16 -19 -21 -5L-16 -7L-19 3L-12 -3L-8 -1Z');
+  stroke60('#b9ec62',1,-17,-6,-12,-8,-7,-4);
+  for(let i=0;i<3;i++)stroke60('#aadd72',.85,-4+i*3,4,-2+i*3,6);
+  break;
+ case 9:
+  stroke60('#673126',2,-9,-6,-3,-9,5,-8,10,-5);
+  for(let i=-2;i<=2;i++)oval60(i*4,-9+i*i*.66,1.9,1.9,i?'#e89934':'#b2231e');
+  skyRing(-9,3,2.4,3.9,gold60,1.25);stroke60('#fff5cf',1,-5,4,-2,6,-5,8);break
+ }
+ c.restore()
 }
