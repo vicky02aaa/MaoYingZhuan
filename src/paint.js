@@ -713,7 +713,34 @@ function drawHeavens(p,o,t){
  }
  c.restore()
 }
+function roninPanel(p,t){
+ const ult=p.a==='sky5',form=ult?p.bladeForm:p.school,age=ult?p.f:t-p.drawAt;
+ if(!display.effects||!display.flash||display.quality<2||(!ult&&(!p.awake||p.drawAt==null))||age<0||age>=(ult?33:21))return;
+ const dark=form===2,col=dark?'#ffc557':form?'#77ffdc':'#cadbfe',w=ult?308:227,h=ult?71:48;
+ const x=p.i?632-w:8,y=ult?48:46;
+ const u=cap(age/6,0,1),fade=cap(((ult?33:21)-age)/6,0,1);
+ c.save();c.translate(x-(1-u)**2*140*(p.i?-1:1),y);c.globalAlpha=fade;
+ poly('#0b121e',-2,h+5,27,-4,w+5,-4,w-23,h+4);
+ c.beginPath();c.moveTo(0,h);c.lineTo(29,0);c.lineTo(w,0);c.lineTo(w-27,h);c.closePath();c.clip();
+ rect(0,0,w,h,dark?'#491f20':'#10304a');
+ for(let j=0;j<22;j++){
+  const y=(j*29)%h;
+  skyStroke([0,y+28,w,y-19],j%5?'#fffcdf32':col,j%5?.6:1.4)
+ }
+ dot(w*.23,h*.5,h*.65,col);
+ c.save();c.translate(w*.24,h*.46);c.scale((ult?3.45:2.35)+.016*age,(ult?3.45:2.35)+.016*age);
+ celActor({...p,x:0,y:41,d:1,a:'',awake:form?20:0,school:form,veil:0,stun:0,hold:false,walk:0,down:0,wasHit:0,ground:true,dash:0},t,false,false);
+ c.restore();
+ poly('#071123ea',w*.36,h,w*.47,0,w,0,w,h);
+ for(let j=0;j<4;j++)skyStroke([w*.34+4*j,h,w*.45+4*j,0],col,1);
+ c.fillStyle=col;c.textAlign='center';c.textBaseline='middle';c.font='bold 10px sans-serif';
+ c.fillText(ult?'奥  义   /   無  明  斎':'觉  醒   /   流  派',w*.68,h*.25);
+ c.font='italic 900 '+(ult?25:19)+'px serif';c.fillStyle='#fff7d7';
+ c.fillText(ult?(dark?'一剑断空':form?'千影归一':'一刀两断'):(dark?'断空流':'无影流'),w*.66,h*.63);
+ skyStroke([0,h-2,w,h-2],col,3);c.restore()
+}
 function skyBanner(p){
+ if(p.kind===5&&display.effects&&display.flash&&display.quality>=2)return;
  const k=finishers.indexOf(p.a),col=skyColors[k],m=moves[p.a],f=p.f-m[0];
  if(f>m[1]+12)return;
  if(k===6&&f>=0)return;
@@ -722,7 +749,7 @@ function skyBanner(p){
  poly('#070e1bef',-108,-22,110,-22,89,-12,104,-9,84,18,-111,18,-94,6,-116,2);
  skyStroke([-108,-22,110,-22,85,-18],col,1.5);skyStroke([-111,18,84,18,102,10],col,1);
  skySeal(-76,-2,13,p.f*.06,col,6);
- glyph('奥 义',-40,2,col,11);glyph(k===4&&p.boost?"血月葬花":k===5&&p.boost?"天地一刀断":m[6],29,6,'#ffefd0',22);c.restore()
+ glyph('奥 义',-40,2,col,11);glyph(k===4&&p.boost?"血月葬花":k===5&&p.boost?(p.bladeForm===2?'一剑断空':'千影归一'):m[6],29,6,'#ffefd0',22);c.restore()
 }
 
 let cameraX=0,lastScene=null,lastTick=-1;
@@ -1000,6 +1027,7 @@ function render(g,debug,shake){
  if(g.stage){foreground(g);c.restore()}else {boundaryWalls(g);c.restore()}
  for(const p of g.p)if(p.kind>=4)legendGauge(p,g.rows);
  for(const p of g.p)if(finishers.includes(p.a))skyBanner(p);
+ for(const p of g.p)if(p.kind===5)roninPanel(p,t);
  if(debug&&!g.mode)drawFlowPanel(g);
  c.restore()
 }
@@ -1011,6 +1039,7 @@ function drawFlowPanel(g){
  const ready=t.chase&&(!p.a||p.a==='dive')&&p.ground&&o.floorUsed&&o.stun&&!o.inv&&Math.abs(o.x-p.x)<128;
  const open=[];
  if(ready)open.push('普攻追挑');
+ if(p.kind===5&&p.hit&&p.cancel&&p.ground&&p.meter&&p.qi>=20&&!p.dc&&o.stun&&Math.abs(p.x-o.x)<=134&&['j1','j2','j3','j4','art5','second'].includes(p.a))open.push('↑冲刺');
  if(g.canJumpLink(p))open.push('跳跃');
  if(g.canDashLink(p)&&!p.dc&&p.qi>=20&&(p.ground||!p.airDash)&&!p.states.root)open.push('冲刺');
  if(p.a==='air3'&&p.cancel&&p.qi>=15&&!o.floorUsed)open.push('↑普攻弹地');
@@ -1489,7 +1518,7 @@ function legendBody(p,t,ghost,alt){
 function legendGauge(p,team){
  const x=p.i?433:207,y=team?122:108,h=roster[p.kind];
  rect(x-57,y-12,114,16,'#070f20dc');
- const txt=p.kind===5&&p.a==='art5'&&p.f===4&&p.charge>=18&&p.charge<=26?'松手！':p.kind===5&&p.awake?'无念':p.kind===4&&p.awake?'妖姬':p.kind===4&&p.fury?'暴走':p.charge&&p.f===4&&p.a===openers[p.kind]?'蓄力 '+Math.round(p.charge/45*100)+'%':p.stance?(p.kind===6?'守势':'柔劲'):h.resource;
+ const txt=p.kind===5&&p.a==='art5'&&p.f===4&&p.charge>=18&&p.charge<=26?'松手！':p.kind===5&&p.awake?(p.school===2?'断空流':'无影流'):p.kind===4&&p.awake?'妖姬':p.kind===4&&p.fury?'暴走':p.charge&&p.f===4&&p.a===openers[p.kind]?'蓄力 '+Math.round(p.charge/45*100)+'%':p.stance?(p.kind===6?'守势':'柔劲'):h.resource;
  glyph(txt,x-24,y,h.color,10);
  if(p.kind===6){
    rect(x-57,y+4,114,13,'#181224e8');
@@ -1552,7 +1581,18 @@ function legendSky(p,o,t){
    if(f>=0)for(let j=0;j<5;j++)slice(j*1.92,90+55*Math.sin(j+t*.12),1.4);
    for(let i=-1;i<=1;i+=2)cat({...p,x:x+i*(130-88*q),y:o.y,d:-i,a:'j5',f:9},t,true)
  }else if(k===5){
-   if(p.boost)oneSky(p,x,y,f);else dot(320,155,57,'#e4dcc7');
+   if(p.bladeForm===2){
+     dot(x,y-34,86,'#d47c37');dot(x-14,y-48,76,'#351a29');
+     for(let j=-3;j<=3;j++)skyStroke([p.x,y+5*j,p.x+p.d*710,y-12+3*j],j?'#ffad4988':'#fff6cd',j?1:4);
+     if(f>=0)for(let j=0;j<7;j++)slice(-1.31+j*.08,350,1.7)
+   }else if(p.boost){
+     oneSky(p,x,y,f);
+     for(let j=0;j<3;j++){
+       const side=j===1?1:-1,dist=(j+1)*38+Math.min(65,Math.abs(f)*5);
+       cat({...p,a:'j'+(j+2),x:x+side*dist,y:o.y-j*26,f:12,d:-side},t,true);
+       if(f>=-5+j)skyStroke([x+side*dist,y-40*j,x-side*dist,y+40*j],'#9afff0',1.8)
+     }
+   }else dot(320,155,57,'#e4dcc7');
    for(let i=0;i<13;i++)skyStroke([0,250-i*6,250+i*14,220-i*4,660,223-i*7],'#97b1c344',1.4);
    if(f>=-2){
      slice(-.14,700,f<3?4:1);

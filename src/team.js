@@ -53,6 +53,20 @@ class Squad extends Arena{
   const k=b.key,o=this.p[1-p.i];
   if(p.tagging)return false;
   if(this.solo&&k!=='wake'&&teamKeys.includes(k))return true;
+  if(p.kind===5&&k==='lDash'&&b.u&&p.cancel&&p.hit&&p.ground&&p.meter&&p.qi>=20&&!p.stun&&!p.down&&!p.block&&!p.dc&&!p.states.root&&!p.dash&&o.stun&&!o.inv&&Math.abs(o.x-p.x)<=134&&['j1','j2','j3','j4','art5','second'].includes(p.a)){
+    const form=p.awake?p.school:0,d=Math.sign(o.x-p.x)||p.d,from=p.x;
+    const x=cap(o.x+d*32,this.wallLeft,this.wallRight);
+    if(form!==2&&(x-o.x)*d<20)return false;
+    p.meter--;p.qi-=20;p.gasTick=0;if(!p.qi)p.empty=180;
+    p.dc=15;p.vx=0;
+    if(form!==2){
+      for(let j=0;j<4;j++)p.trail.push({x:from+(x-from)*j/4,y:p.y,d,t:12-j,a:p.a,f:p.f});
+      p.x=x;p.d=-d
+    }else p.d=d;
+    this.start(p,form===2?'wheel':'rush');p.iaiFollow=true;
+    if(form===1){p.inv=4;roninRift(this,p,from,x,1,10)}
+    this.note(p,form===2?'剑意 · 崩鞘':'剑意 · 影渡');return true
+  }
   if(!teamKeys.includes(k))return super.action(p,b);
   if(p.stun||p.down||p.block||p.dash||p.a&&!(k==='tag'&&p.a==='lift'&&p.cancel))return false;
   if(k==='tag'){
@@ -70,10 +84,10 @@ class Squad extends Arena{
      if(p.kind===6){p.plates=p.meter=3;p.forge=p.fracture=0;p.inv=Math.max(8,p.inv)}
      if(p.kind===7){p.meter=3;p.inv=Math.max(p.inv,8)}
      if(p.kind===9){p.meter=6;p.inv=Math.max(8,p.inv)}
-     if(p.kind===5){p.meter=3;p.inv=Math.max(p.inv,8)}
+     if(p.kind===5){p.school=b.u?2:1;p.meter=3;p.inv=Math.max(p.inv,8);p.drawAt=this.t}
      if(p.kind===4){p.fury=0;p.meter=3;p.inv=Math.max(8,p.inv);
        if(Math.abs(o.x-p.x)<85&&!o.iron&&!o.ice&&!o.toss&&!o.inv&&!o.phaseTime)o.vx=(Math.sign(o.x-p.x)||p.d)*11
-     }this.note(p,'觉醒 · '+names[p.kind])}
+     }this.note(p,p.kind===5?(p.school===2?'断空流':'无影流'):'觉醒 · '+names[p.kind])}
    else this.note(p,'觉醒未蓄满')
   }else if(p.bench.life&&!p.duoCD){
    p.duoCD=1500;this.start(p,'duo');this.note(p,bonds[p.bond][1])
@@ -212,7 +226,12 @@ function registerHero(h){
 }
 Object.assign(moves,{phantom:[0,1,0,22,12,0,'残影'],snare:[0,1,0,25,17,0,'毒阵'],frostwall:[0,1,0,26,14,0,'冰墙']});
 statesInfo.poison=['中毒','#bcf876'];
+function roninRift(g,p,from,end,stage,wait){
+ const d=Math.sign(end-from)||p.d;
+ g.fields.push({heroField:'rift',fromSkill:true,kind:5,p,x:(from+end)/2,y:p.y,r:Math.abs(end-from)/2+18,wait,life:wait+3,age:0,d,stage})
+}
 function heroStart(g,p,o,a){
+ if(p.kind===5){p.bladeForm=p.boost?(p.school||1):0;p.iaiFollow=false;p.windLink=false;p.drawOrigin=p.x}
  const k=p.kind;p.channel=0;p.cut=null;p.iai=false;p.returnCut=false;p.nearMiss=false;
  if(a===openers[k])p.charge=0;
  if(a==='down'+k){
@@ -258,14 +277,21 @@ function heroMotion(g,p,o,speed){
 
      const stage=a==='second'||a==='down5'?1:a==='extra'?2:0;
      const from=p.x,dir=Math.sign(o.x-from)||p.d,gap=Math.abs(o.x-from);
+     const still=p.bladeForm===2&&!p.returnCut;
      const max=(p.returnCut?300:[218+p.charge+16*p.meter,248,291][stage])+(p.boost?48:0),end=cap(from+dir*Math.min(max,gap+[72,91,106][stage]),14,g.width-14);
-     p.cut={from,end,dir,stage};p.d=dir;p.vx=0;
+     const limit=still?cap(from+dir*([183+p.charge*2,148,290][stage]),14,g.width-14):end;
+     p.cut={from,end:limit,dir,stage,still};p.d=dir;p.vx=0;
+     if(still){
+       if(stage===1){p.y=Math.max(64,p.y-12);p.vy=-3;p.ground=false}
+       if(stage===2||p.iai)roninRift(g,p,limit,from,stage,18);
+       return 0
+     }
      // 出刀瞬间沿整条路径判定一次，在终点收刀，下一段重新朝向对手。
      for(let j=1;j<=4;j++)p.trail.push({x:from+(end-from)*j/5,y:p.y,t:11-j,d:dir,a,f:p.f});
      p.x=end;p.veil=p.iai||p.returnCut?6:3;
-     if(p.iai||p.returnCut||p.boost||stage===2&&p.meter===3){
+     if(p.iai||p.returnCut||p.boost||stage===2&&p.meter===3||stage===0&&p.i===0&&g.trial?.has('iaiMirror')){
        const lo=Math.min(from,end)-18,hi=Math.max(from,end)+18;
-       g.fields.push({heroField:'rift',fromSkill:true,kind:5,p,x:(lo+hi)/2,y:p.y,r:(hi-lo)/2,wait:14,life:17,age:0,d:dir,stage})
+       g.fields.push({heroField:'rift',fromSkill:true,kind:5,p,x:(lo+hi)/2,y:p.y,r:(hi-lo)/2,wait:p.bladeForm===1?9:14,life:17,age:0,d:dir,stage})
      }
    }
    if(k===4&&a==='second')plant('phantom',p.x+p.d*68,86,9,16);
@@ -279,6 +305,13 @@ function heroMotion(g,p,o,speed){
    if(a==='second'&&f>0)speed=-p.d*5;
    if(a==='extra')speed=p.d*Math.min(14,Math.max(0,(o.x-p.x)*p.d-46));
    if(Math.abs(speed)>6)p.trail.push({x:p.x,y:p.y,t:6,d:p.d,a,f:p.f})
+ }
+ if(k===5&&/^j[1-5]$/.test(a)){
+   const n=Number(a[1])-1;
+   const stop=cap((o.x-p.x)*p.d-29,0,16);
+   if(f===0&&p.bladeForm===1&&n===3)roninRift(g,p,p.x,p.x+70*p.d,0,10);
+   if(f<0&&f>=-3)return p.d*(p.bladeForm===2?[-1,0,-2,0,-3]:[-1,0,-1,1,-2])[n];
+   if(f>=0&&f<=2)return p.d*Math.min(stop,(p.bladeForm===2?[3,3,4,4,10]:[6,4,6,8,14])[n]);
  }
  if(k===5&&p.cut){
    if(f===5)p.d=Math.sign(o.x-p.x)||p.d;
@@ -326,7 +359,16 @@ function heroImpact(g,p,o,a,d,bolt){
  if(!bolt?.empowered&&['shot','second','grab','j3','j5',openers[k],'up'+k,'down'+k].includes(a))p.meter=Math.min(3,p.meter+(p.awake?2:1));
  if(a==='up'+k){o.vy=-8;o.ground=false;o.lifts++}
  if(a==='second'&&k===8)o.vx=-d*10;
- if(k===5&&a==='sky5'&&p.boost)p.meter=0;
+ if(k===5){
+   if(a==='sky5'&&p.boost)p.meter=0;
+   if(a==='j2')o.vx=-d*1.3;
+   if(a==='j4'){o.vx=d*.75;if(p.bladeForm===2){o.vy=-4;o.ground=false}}
+   if(a==='j5'&&p.bladeForm===2&&!o.bounced){o.vx=16*d;o.rebound=2;o.vy=-3;o.ground=false}
+   if(a==='second'&&p.bladeForm===2){o.vx=-d*4;o.vy=-9;o.lifts++}
+   if(a==='second'&&p.bladeForm===1){o.vx=-d*2;o.stun=Math.max(o.stun,34)}
+   if(a==='art5'&&p.bladeForm===2){o.vx=d*2;if(p.charge>=18)applyState(o,'weak',90)}
+   if(p.iaiFollow&&a===p.a&&p.i===0&&g.trial?.has('iaiWind')){o.vy=-8;o.ground=false;o.lifts++;p.windLink=true}
+ }
  if(k===4&&a==='second')o.vx=-d*8;
  if((k===4||k===9)&&['lift','low'].includes(a))p.meter=Math.min(3,p.meter+1);
  if(k===8&&['shot',openers[k],'snare'].includes(a))applyState(o,'poison',180,8,p);
@@ -336,7 +378,7 @@ function heroImpact(g,p,o,a,d,bolt){
  if(a==='extra'){
    if(p.meter)g.note(p,roster[k].resource+' ×'+p.meter);
 
-   if(k===5){o.vy=9;o.ground=false;o.fall=true}
+   if(k===5){o.vy=9;o.ground=false;o.fall=true;if(p.bladeForm===2&&!o.bounced){o.vx=17*d;o.vy=-3;o.rebound=2}}
    if(k===6){o.vx=d*9;o.vy=-3;o.ground=false;o.fall=true;applyState(o,'weak',100)}
 
    if(k===8){delete o.states.poison;applyState(o,'seal',120)}
@@ -345,7 +387,7 @@ function heroImpact(g,p,o,a,d,bolt){
  }
 }
 registerHero({name:'绯月姬',title:'双刃幻影',resource:'绯印',tip:'樱痕三层，↑冲刺追击，↓替身留影，血月汲血',color:'#ff5486',hair:'#f8dfed',fur:'#fff4ed',cloth:'#9b183d',width:9,rest:.58,lean:8,tempo:.17,pace:1.12,angles:[-.45,.45,-.7,.2,-.08],book:15,pitch:740,velocity:13,wind:6,step:[4,5,4,5,6],damage:[65,61,84],reach:[113,143,166],range:306,rear:150,ult:374,chain:'裁樱 追霞 飞花 燕剪 绯刃',combo:[[3,31,52],[10,33,57],[11,37,64],[10,40,60],[7,79,80]],moves:'花影步 乱樱舞 血月追命 樱吹雪 逆绯 绯轮摔 樱刃 红月千樱杀'});
-registerHero({name:'无明斋',title:'纳刀浪客',resource:'剑意',tip:'蓄力金闪松手，静心截击，满剑意终斩留痕',color:'#69e8ec',hair:'#253547',fur:'#384557',cloth:'#355579',width:10,rest:2.96,lean:14,tempo:.15,pace:1.32,angles:[.3,-.5,.08,-.8,-.1],book:9,pitch:930,velocity:16,wind:8,hold:true,step:[2,4,4,3,7],damage:[70,49,66],reach:[133,91,125],range:412,rear:40,ult:398,chain:'纳锋 平渡 逆袈裟 斩波 归鞘',combo:[[5,36,73],[12,41,79],[12,45,83],[11,41,79],[9,88,102]],moves:'穿云拔刀 燕返穿刺 无念断空 风切 静心 鞘返 月牙 一刀两断'});
+registerHero({name:'无明斋',title:'纳刀浪客',resource:'剑意',tip:'命中后上＋冲刺耗剑意追斩，觉醒选无影，上＋觉醒选断空',color:'#69e8ec',hair:'#253547',fur:'#384557',cloth:'#355579',width:10,rest:2.96,lean:14,tempo:.15,pace:1.32,angles:[.3,-.5,.08,-.8,-.1],book:9,pitch:930,velocity:16,wind:8,hold:true,step:[2,4,4,3,7],damage:[70,49,66],reach:[133,91,125],range:412,rear:40,ult:398,chain:'扣鞘 流川 逆袈裟 回雁 霁月',combo:[[5,36,73],[12,41,79],[12,45,83],[11,41,79],[9,88,102]],moves:'穿云拔刀 燕返穿刺 无念断空 风切 静心 鞘返 月牙 一刀两断'});
 registerHero({name:'鬼铠丸',title:'修罗鬼神',resource:'鬼气',tip:'↓I 切攻守，重刃拼刀耗甲，长按 I 破防震地，三气末段追震',color:'#ff7246',hair:'#762a19',fur:'#77707a',cloth:'#842521',width:15,rest:-1.97,lean:7,tempo:.08,pace:.84,angles:[-.36,.58,-.85,.15,.77],book:11,pitch:105,velocity:9,wind:10,hold:true,step:[4,2,5,3,7],damage:[85,57,70],reach:[113,130,143],range:265,rear:220,ult:410,chain:'撞钟 腰断 逆鳞 横扫 崩山',combo:[[7,46,64],[13,46,67],[14,51,70],[12,49,75],[11,95,98]],moves:'踏狱冲阵 逆刃挑月 断狱崩山 破军升斩 铁阵 折甲投 裂轮 修罗断界'});
 registerHero({name:'雪见',title:'永夜雪姬',resource:'雪瓣',tip:'霜痕叠缓，五扇碎冰，↑冲刺耗瓣飞渡，奥义冻结三秒',color:'#8aeaff',hair:'#e5fdff',fur:'#fff8fe',cloth:'#467cbe',width:11,rest:-1.45,lean:4,tempo:.115,pace:1.06,angles:[-.3,.11,-.6,.25,-.15],book:6,pitch:1120,velocity:11,wind:8,step:[5,3,6,2,7],damage:[52,48,61],reach:[152,100,156],range:268,rear:268,ult:365,chain:'探梅 回袖 踏雪 旋霜 碎月',combo:[[5,33,72],[11,36,80],[12,36,81],[12,41,86],[8,78,103]],moves:'穿雪流光 镜花冰屏 霜莲绽 天雪回旋 退月留霜 冰棺 飞雪扇 永夜雪葬'});
 registerHero({name:'夜叉绫',title:'毒镰伏击',resource:'毒印',tip:'毒阵定身，二段回拉，S + I 遁走留陷阱',color:'#c387ff',hair:'#57307b',fur:'#43325b',cloth:'#402257',width:9,rest:.8,lean:10,tempo:.2,pace:1.09,angles:[.45,-.6,.37,-.29,-.4],book:10,pitch:510,velocity:12,wind:7,step:[3,3,4,5,3],damage:[48,48,68],reach:[122,154,110],range:291,rear:195,ult:359,chain:'毒牙 挂月 绞丝 影舞 收镰',combo:[[4,31,59],[10,34,64],[12,38,77],[11,40,73],[7,81,94]],moves:'烟瘴 索魂 蚀心 逆镰 蝉蜕 缠身 毒针 百鬼夜行'});

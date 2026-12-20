@@ -176,6 +176,7 @@ const finishers=['moon','storm','blaze','thunder'];
 // 预警、攻击判定和场景特效共用同一范围。
 function field(p,o){
  const id=finishers.indexOf(p.a);
+ if(id===5&&p.bladeForm===2)return [p.x-(p.d>0?22:710),p.y-125,732,152];
  if(id===3&&o.mark)return [o.x-65,0,130,320];
  const reach=[550,500,495,560,530,565,500,515,535,490][id];
  const rear=[110,500,495,120,255,110,325,515,280,340][id];
@@ -350,7 +351,7 @@ class Arena{
  if(a&&!((whiff||links.includes(a)&&p.hit)&&k==='j')&&!(p.cancel&&(
     (basic&&['j','i','extra','uShot'].includes(k))||
     (a==='breach'&&k==='j'&&p.f>=moves.breach[0]+5)||
-    (['j','k'].includes(k)&&(a==='lift'||(a==='riposte'||a==='second'||a==='grab')&&p.kind===3)&&o.stun&&!o.ground&&!o.toss)||
+    (['j','k'].includes(k)&&(a==='lift'||(p.kind===5&&p.windLink&&p.cancel)||(a==='riposte'||a==='second'||a==='grab')&&p.kind===3)&&o.stun&&!o.ground&&!o.toss)||
     (airborne.includes(a)&&['j','i'].includes(k))||
     (k==='k'&&!b.s&&this.canJumpLink(p))||(k==='lDash'&&this.canDashLink(p)))))return false;
  if((k==='i'&&p.cd)||(k==='extra'&&p.extraCD)||(k==='o'&&p.beans<4))return true;
@@ -389,7 +390,7 @@ class Arena{
  }
  if(k==='j'){
    let next;
-   if(a==='lift'||(a==='riposte'||a==='second'||a==='grab')&&p.kind===3){
+   if(a==='lift'||(p.kind===5&&p.windLink&&p.cancel)||(a==='riposte'||a==='second'||a==='grab')&&p.kind===3){
      p.ground=false;p.jumps=1;p.vy=-9;p.vx=p.d*Math.max(0,dist-35)*.2;
      this.fx('dust',p.x,p.y,p.d,p.kind,'',12);next='air'
    }else if(!p.ground)next=b.s||a==='air3'?'dive':a==='air'?'air2':a==='air2'?'air3':'air';
@@ -616,6 +617,11 @@ class Arena{
  const w=m[5]/3,i=Math.floor((t-1)/6);
  return [p.x+p.d*w*i-(p.d<0?w:0),p.y-110,w,117]
  }
+ if(p.kind===5&&/^j[1-5]$/.test(a)){
+   const i=Number(a[1])-1,high=[53,45,78,62,52][i]+(p.bladeForm===2?13:0);
+   const back=p.bladeForm===1&&i===3?48:8;
+   return [p.x-(p.d>0?back:m[5]),p.y-high,back+m[5],high+2]
+ }
  if(p.kind===5&&p.cut&&[openers[5],'second','extra','down5'].includes(a)){
    const {from,end}=p.cut;
    return [Math.min(from,end)-18,p.y-92,Math.abs(end-from)+36,111]
@@ -641,7 +647,7 @@ class Arena{
  const m=combatMove(source,a,p.boost&&p.a===a),base=moveOf(source,a),tempo=p.lowBeat&&a===p.beatMove&&p.a===a?moveOf(source,'j'+p.lowBeat):base,heavy=base[3]>=55,fx=()=>{this.freeze=Math.max(this.freeze,airborne.includes(a)?(moveOf(source,'j'+(airborne.indexOf(a)+1))[3]>=55?4:2):tempo[3]>=100?6:tempo[3]>=55?4:2)};
  if(def==='counter'){this.start(o,'snow');o.f=10;this.fx('parry',o.x,o.y-30,o.d,o.kind,'藏锋');fx();return}
  // 正面防御可被裂门靠击破。门派反击和无敌仍然有效。
- if((a==='breach'||p.kind===6&&a===openers[6]&&p.charge>=25)&&def==='guard'){
+ if((a==='breach'||p.kind===5&&p.bladeForm===2&&a==='art5'&&p.charge>=27||p.kind===6&&a===openers[6]&&p.charge>=25)&&def==='guard'){
    Object.assign(o,{hold:false,block:0,parry:0,guard:0,regen:48,broken:34,stun:34,
      buf:[],lock:34,wasHit:12,vx:dir*1.15,flash:3});
    p.cancel=10;
@@ -1087,6 +1093,11 @@ function forgeRange(g,p,o,s){
  const width=l>0?[30,51,45,o.mark?62:31,47,s.empowered?62:26,42,52,55,43][k]:l<0?[31,35,43,35,52,22,63,55,45,66][k]:[0,0,0,25,18,14,39,0,14][k];
  const span=({pin:62,tide:46,fuse:41,wire:36,bloom:16,sink:9,lotus:51,snake:72,seal:14,fault:46,hook:32,pincer:11,web:25,storm:10,falls:13,draw:4,shear:5})[mode]||9;
  Object.assign(s,{mode,wait,span,width,age:0,boxes:[],spent:0});
+ if(k===5){
+   s.bladeForm=p.bladeForm||0;
+   if(s.bladeForm===1){s.wait=Math.max(2,wait-2);if(!l)s.span=12}
+   if(s.bladeForm===2){s.wait+=4;if(l>0)s.width+=18}
+ }
  return s
 }
 function advanceRange(g,s,add){
@@ -1099,7 +1110,9 @@ function advanceRange(g,s,add){
  const lineEnd=cap(O+d*660,12,g.width-12);
  const front=a=>O+d*a;
  switch(m){
- case 'draw':strip(O,lineEnd,Y-29,17);break;
+ case 'draw':
+   if(s.bladeForm===1)box(front(24+(lineEnd-O)*d*t),Y-29,42,20);
+   else strip(O,lineEnd,Y-29,s.bladeForm===2?38:17);break;
  case 'shear':strip(O,lineEnd,Y-9,10);break;
  case 'bolt':box(X,s.targetY-32,w,59);break;
  case 'pincer':for(const side of [-1,1])box(X+side*(1-t)*Math.min(110,g.width-X,X),s.targetY+side*31*(1-t),w,18);break;
@@ -1151,6 +1164,13 @@ function rangedImpact(g,p,o,s,d){
  if(m==='falls')snowMark(o,1);
  if(m==='lift'&&p.kind===9)sealGain(g,p,1);
  if(m==='seal')p.guard=Math.min(100,p.guard+15);
+ if(k===5){
+   if(m==='split'&&s.empowered){o.ground=false;o.vy=-7;o.lifts++}
+   if(m==='shear'&&p.i===0&&g.trial?.has('iaiTide'))o.vx=-d*11;
+   if(s.bladeForm===1&&m!=='split')roninRift(g,p,o.x-28,o.x+28,1,12);
+   if(s.bladeForm===2&&m==='draw'){o.vx=13*d;if(!o.bounced)o.rebound=2}
+   if(s.bladeForm===2&&m==='shear'){o.vy=-4;o.ground=false;o.fall=true}
+ }
  if(k===0&&!s.lane)p.guard=Math.min(100,p.guard+8);
  if(k===1&&s.back)o.vx=-d*7;
  g.shake=Math.max(g.shake,([2,2,3,4,3,4,5,3,2,5][k]));

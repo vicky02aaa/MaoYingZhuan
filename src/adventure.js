@@ -15,6 +15,11 @@ const trialArts=[
  {id:'finish',name:'藏锋入鞘',note:'奥义命中时返还 20 点气。'},
  {id:'heal',name:'回春法',note:'立即回复 32% 最大气血。'}
 ];
+const iaiArts=[
+ {id:'iaiMirror',name:'返照',note:'穿云拔刀划过的路径会再斩一次，正时居合不重复生成。'},
+ {id:'iaiTide',name:'回澜',note:'下段远招命中后向自身牵回目标，便于近身追击。'},
+ {id:'iaiWind',name:'掠影',note:'剑意追斩命中时挑飞目标，允许按普攻追入空中。'}
+];
 function trialSample(items,count,random){
  const pool=items.slice();
  return Array.from({length:count},()=>pool.splice(Math.floor(random()*pool.length),1)[0]);
@@ -46,6 +51,7 @@ class TrialRun{
    this.won=this.life>0&&fight.p[1].life===0;
    if(!this.won||this.depth===this.route.length-1){this.phase='done';return}
    this.offer=this.drafts[this.depth].filter(art=>!this.arts.includes(art)).slice(0,3);
+   if(this.hero===5&&this.depth===0)this.offer=iaiArts.slice();
    this.phase='reward';
  }
  choose(index){

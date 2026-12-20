@@ -115,6 +115,14 @@ function weapon60(k,a,t,p,q,hand){
   c.translate(length,0);shape60('#dacaf5','M-3 -5Q16 -13 17 10L10 3L4 0L-3 0Z');stroke60(a,1.5,3,-4,11,-3,15,3);return
  }
  if(k===6)return demonEdge(p.awake||p.boost&&p.a,q,p.charge>=25&&p.a==='art6');
+ if(k===5){
+  const heavy=p.a?p.bladeForm===2:p.awake&&p.school===2;
+  c.save();if(heavy)c.scale(1.24,1.6);
+  shape60('#fffbea','M4 -2Q33 -1 55 -9L50 -4Q28 3 4 1Z','#152136',1);
+  stroke60(a,1.5,5,-1,27,-2,51,-7);
+  stroke60('#182237',4,-12,0,5,0);stroke60('#f6bc61',2,3,-5,3,5);
+  for(let i=0;i<4;i++)stroke60(a,1,-10+3*i,-1,-9+3*i,1);c.restore();return
+ }
  const L=[17,39,0,0,26,46,49][k],w=k===6?5.5:1.9;
  c.save();c.scale(L/40,w/2);shape60('#e5eafa','M3 -2L31 -2L43 -5L37 0L28 2L3 2Z',celInk,.86);
  shape60(a,'M3 -1.6L33 -1.6L41 -4L29 0L3 0Z',null);
@@ -123,7 +131,8 @@ function weapon60(k,a,t,p,q,hand){
 }
 function celActor(p,t,ghost,alt){
  const k=p.kind,[fur,shade,hair,base,light,width,rest,tilt,stride,tail]=display.wash?washClothes(k,ghost):designs[k],a=p.a||'',m=activeMove(p);
- const accent=alt?'#eab14b':display.wash?mineral[k]:scar[k],trim=p.awake?'#fff8ab':accent,beat=strikePose(p,m),cast=skillMotion(p,m);
+ const school=k===5?(p.a?p.bladeForm:p.awake&&p.school):0;
+ const accent=school===2?'#ffad4c':school===1?'#65fff1':alt?'#eab14b':display.wash?mineral[k]:scar[k],trim=school?accent:p.awake?'#fff8ab':accent,beat=strikePose(p,m),cast=skillMotion(p,m);
  const f=m?p.f-m[0]:0,run=p.walk||p.dash,air=!p.ground,guard=p.hold||p.block,hurt=p.stun||p.wasHit;
  const phase=t*(.105+k*.004)+k,cycle=p.runFrame*rad/16,pace=run?Math.sin(cycle):0;
  const smooth=u=>u*u*(3-2*u);
@@ -137,7 +146,7 @@ function celActor(p,t,ghost,alt){
  const slot=strikeSlot[a],fist=slot>=5?aerialPose(p,m,slot,tilt):a==='low'?lowPose(p,m,tilt):a==='shot'?rangePose(p,m,tilt):beat&&fistPose(p,m,beat,tilt),form=fist?null:form654(p,m);
  const rig=rig11(p,m,t,cycle,air,run,hurt||guard||p.down||p.toss),R=rig.R;
  const lean0=fist?fist.lean:(form?.lean||0)+(oni?oni[2]*q-13*haul*(1-q):frost?frost[0]*q-wind*8:monk?monk[0]*q-10*wind:hurt?-8:guard?-3:p.dash?15:run?9:tilt+reach*.58-4*wind);
- const lean=cap(lean0+rig.turn,-32,40),hip=lean*.24+rig.push;
+ const lean=cap(lean0+rig.turn+(k===5&&!a?(school===1?13:school===2?-6:4):0),-32,40),hip=lean*.24+rig.push;
  const sheathe=k===5&&(a==='art5'||a==='down5')&&f<=0;
  const y0=fist?-24+rest+fist.hip:(form?.y||0)+(oni?oni[3]*q+haul*5*(1-q):0)+(frost?frost[1]*q+wind*3:0)+(monk?monk[1]*q+4*wind:0)+(sheathe?5:0)-24+rest+(air?-3:run?Math.abs(pace)*3:Math.sin(phase)*1.1)+(shift?.y||0)*.55+(p.landing?3:0);
  const y=cap(y0+rig.lift,-39,-10);
@@ -216,7 +225,17 @@ function celActor(p,t,ghost,alt){
   shape60(k===4?'#a41137':light,'M-6 -4Q-13 11 -26 14L-18 15L-23 19Q-6 15 -1 2Z');
   stroke60(gold60,.65,-7,1,-15,12,-22,14);c.restore()
  }
- if(k===5){stroke60(celInk,4,4,-3,-32,-14);stroke60('#445679',2,4,-3,-32,-14);stroke60(gold60,3,-32,-14,-30,-13)}
+ if(k===5){
+  const wave=Math.sin(t*.13)*3;
+  shape60('#14263e','M-3 -15L-19 -23L-35 -17L-22 -13L-47 -3L-21 -5L-31 7L-5 0Z');
+  stroke60(accent,1.3,-9,-16,-26,-10,-43,-4+wave);
+  if(school===1){
+   for(let r=0;r<3;r++)stroke60(r===1?'#efffff':'#44dcca',2.3,-7,-15,-26,-22+wave+r*5,-58-r*5,-13-r*6+wave);
+  }else if(school===2){
+   for(let r=0;r<3;r++)shape60('#42221e','M-4 '+(-18+r*6)+'l-22 -9l4 9l14 6Z',accent,1);
+   stroke60('#ffcf78',2,-5,-19,-21,-40,-16,-21)
+  }
+  stroke60(celInk,4,4,-3,-32,-14);stroke60('#445679',2,4,-3,-32,-14);stroke60(gold60,3,-32,-14,-30,-13)}
  if(k===6){
   shape60('#711931','M-6 -17Q-22 -14 -27 15L-23 12L-24 17L-10 14L1 -3Z');
   stroke60(gold60,.8,-12,-10,-20,11,-24,14)
@@ -266,9 +285,11 @@ function celActor(p,t,ghost,alt){
    if(air&&!a){dx-=8;dy-=d*4}
    if(p.dash){dx-=14;dy-=3}
    if(sheathe){dx=d>0?8:2;dy=-5}
-   if(k===5&&p.cut&&f>0){angle=[-.09,-.48,.67][p.cut.stage];dx=d>0?14+9*q:-13;dy=-10+q*angle*14}
+   if(k===5&&p.cut&&f>0){angle=(school===2?[.32,-1.25,-1.45+q*2.16]:[-.09,-.69,.78])[p.cut.stage];dx=d>0?17+13*q:-13;dy=-10+q*angle*15}
    if(fist)[dx,dy]=fist.wrist(d,dx,dy);
    if(form)[dx,dy,angle]=form.arm(d,dx,dy,angle);
+   if(k===5&&sheathe){dx=d>0?-7:-14;dy=-4-Math.min(5,p.charge*.15);angle=2.93}
+   if(k===5&&school===2&&d<0&&p.cut){dx=6;dy=-12}
    const active=lead||oni||monk;
    const sx=d*6*R[5]+(active?rig.snap*3:0)+rig.twist*d*.6;
    const sy=-14-(active?rig.coil*3:0)+rig.settle*d*3;
