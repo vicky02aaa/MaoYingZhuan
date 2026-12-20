@@ -52,6 +52,14 @@ function test(){
   }
   assert.equal(seen.size,3);assert(o.life<1350);if(route===2)assert.equal(p.x,295)
  }
+ const squad=new Squad(2,[[5,0,1],[2,1,0]],true),q=squad.p[0];
+ squad.intro=0;q.power=100;squad.input(0,'wake',{u:true});squad.tick();
+ squad.switchIn(q);assert(!q.school&&!q.bladeForm,'no school inherited by ally');
+ squad.switchIn(q);assert.equal(q.school,2);assert(q.awake>0);
+ for(const charge of [26,27]){
+   const {g,p,o}=pair(2);g.start(p,'art5');p.charge=charge;
+   g.hit(p,o,'art5',1,'guard');assert.equal(!!o.broken,charge===27)
+ }
  const miss=pair();miss.p.meter=2;miss.o.x=600;miss.g.input(0,'j');
  for(let j=0;j<24;j++){if(j===3)miss.g.input(0,'lDash',{u:true});miss.g.tick()}
  assert.equal(miss.p.meter,2);assert.equal(miss.p.qi,100);

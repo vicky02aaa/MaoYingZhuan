@@ -42,3 +42,13 @@ jobs:
           git add -f evidence
           git commit -m "Record browser evidence for $GITHUB_SHA"
           git push origin HEAD:refs/heads/evidence-ronin68-$GITHUB_RUN_ID
+      - name: Publish verified v0.6.8
+        if: github.event.head_commit.message == '发布 v0.6.8 一剑无明'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git archive --format=zip -o MaoYingZhuan-v0.6.8.zip "$GITHUB_SHA" src assets tests index.html client.js style.css build.py README.md CHANGELOG-v0.6.8.md QA-v0.6.8.md
+          cp *v0.6.8.html MaoYingZhuan-v0.6.8.html
+          cp *v0.6.8.html.json browser-v0.6.8.json
+          gh release create v0.6.8 --target "$GITHUB_SHA" --title "猫影传 · 八门 v0.6.8「一剑无明」" --notes-file CHANGELOG-v0.6.8.md MaoYingZhuan-v0.6.8.html MaoYingZhuan-v0.6.8.zip browser-v0.6.8.json comparison.jpg highlights.mp4 QA-v0.6.8.md
+          gh release view v0.6.8 --json url,assets,tagName

@@ -75,6 +75,8 @@ async function exercise(){
  G.p[0].x=300;G.p[1].x=335;const life=G.p[1].life;
  for(const name of ['keydown','keyup'])window.dispatchEvent(new KeyboardEvent(name,{code:'KeyJ',key:'j',bubbles:true}));
  for(let i=0;i<60;i++){updateGame();standard.push([G.p[0].a,G.p[0].f,G.p[1].life])}
+ const key=G.p[1].life<life;
+ if(!key)throw Error('Keyboard J did not hit the practice target');
  if(modern){
   for(const route of [1,2]){
    const g=new Duel(0,[5,0],true);g.p[0].power=100;G=g;held=[{},{}];
@@ -83,5 +85,5 @@ async function exercise(){
    updateGame();if(g.p[0].school!==route)throw Error('keyboard route '+route)
   }
  }
- return {modern,movie,standard,log,images,key:G.p[1].life<life,total:Object.keys(tests).length,failed}
+ return {modern,movie,standard,log,images,key,total:Object.keys(tests).length,failed}
 }

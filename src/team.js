@@ -17,8 +17,8 @@ Object.assign(moves,{
  spark:[0,1,0,16,5,0,'落雷'],aidHit:[0,1,0,46,18,50,'援'],echo:[0,1,0,28,14,48,'影击'],duo:[11,6,30,260,36,120,'合击']
 });
 specials.push('palm','steam','quake','zip','cloud','bolt');
-const fields=['plates','forge','maxHP','fury','furyUsed','meter','stance','kind','power','life','guard','extraCD','cd','awake','snow','armor','count','snowCD','bonus'];
-function fighter(kind){return {plates:3,forge:0,fury:0,furyUsed:false,meter:0,stance:false,kind,power:0,life:BASE_HP,maxHP:BASE_HP,guard:100,extraCD:0,cd:0,awake:0,snow:0,armor:0,count:0,snowCD:0,bonus:0}}
+const fields=['school','plates','forge','maxHP','fury','furyUsed','meter','stance','kind','power','life','guard','extraCD','cd','awake','snow','armor','count','snowCD','bonus'];
+function fighter(kind){return {school:0,plates:3,forge:0,fury:0,furyUsed:false,meter:0,stance:false,kind,power:0,life:BASE_HP,maxHP:BASE_HP,guard:100,extraCD:0,cd:0,awake:0,snow:0,armor:0,count:0,snowCD:0,bonus:0}}
 class Squad extends Arena{
  constructor(mode,rows,flat){
   super(mode,rows.map(r=>r[0]),flat);this.rows=rows.map(r=>r.slice());this.reset()
@@ -42,7 +42,7 @@ class Squad extends Arena{
   this.fields=this.fields.filter(e=>e.target!==p);p.ice=0;this.fields=this.fields.filter(e=>e.p!==p||e.n!==13);
   let old=Object.fromEntries(fields.map(k=>[k,p[k]])),next=p.bench;
   const saved={beans:p.beans,qi:p.qi,empty:p.empty,gasTick:p.gasTick,duoCD:p.duoCD,escapeCD:p.escapeCD,x:p.x,y:p.y,d:p.d,ground:p.ground,jumps:p.jumps,airDash:p.airDash,combo:p.combo,sum:p.sum,show:p.show,buf:dead?[]:p.buf};
-  Object.assign(p,actor(p.i,next.kind,p.x),saved,next,{bench:old,swap:360,tagging:0,usedQ:true,inv:dead?24:0,mark:0,extra:false,turned:false});
+  Object.assign(p,actor(p.i,next.kind,p.x),saved,next,{bladeForm:0,drawAt:null,windLink:false,iaiFollow:false,cut:null,bench:old,swap:360,tagging:0,usedQ:true,inv:dead?24:0,mark:0,extra:false,turned:false});
   p.scroll=equipped[p.i][p.kind];
   if(p.bond==='02'&&p.crossed&&p.kind===2)p.bonus=1;
   p.crossed=false;
