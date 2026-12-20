@@ -1,0 +1,23 @@
+name: PFX2 offline preview
+on:
+  push:
+    branches: [codex/pfx2-preview-01]
+permissions:
+  contents: write
+jobs:
+  html:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test and build standalone HTML
+        run: |
+          node tests/moves-roster.cjs
+          node tests/pixelfx-events.cjs
+          node tests/pixelfx-runtime.cjs
+          python3 build.py
+          file="猫影传-八门-v0.6.6-pfx.2-preview.1.html"
+          test -s "$file"
+          sha256sum "$file"
+          git add -f -- "$file"
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Build Linux standalone preview'
+          git push origin HEAD:codex/pfx2-preview-01
