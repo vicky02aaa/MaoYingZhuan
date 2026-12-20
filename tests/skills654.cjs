@@ -13,7 +13,7 @@ else{
  const old=require('./v0.6.5.4/skills653.json')
  for(const key in check){
   const a=key.split('/')[1],skill=!['j1','shot','scroll0','scroll5',...finishers].includes(a)
-  assert.equal(check[key],skill?Math.round(old[key]*1.1):old[key],key)
+  assert.equal(check[key],(skill||a==='j1')?Math.round(old[key]*110/100):old[key],key)
  }
  console.log('100 comparisons passed')
 }
