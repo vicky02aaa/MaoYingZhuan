@@ -1681,7 +1681,35 @@ function skillArt(p,m,b){
  if(p.a==='low'||p.a==='lift'||stage>=3||f< -3||f>m[1]+9)return;
  const r=cap(m[5],55,166);
  c.save();c.translate(0,-31);c.globalAlpha*=cap(1-(f-m[1])/10,0,1)*cap((f+4)/5,0,1);
- if(k===5&&p.cut&&[openers[5],'second','extra','down5'].includes(p.a)){
+ if([0,1,2,3,8].includes(k)&&characterSkill(p.a)){
+   const u=twist,d=stage===1?-1:1;
+   if(k===0){
+    for(let j=-1;j<=1;j++){
+     const y=j*8;
+     ribbon57(stage===0?[-23,y+7,r*.5,y,r,y-3]:stage===1?[0,16+y,r*.66,y+8,r,-30+y]:[2,y+23,r*.52,y,r,y-26],j?col:'#fff0c7',j?2:4)
+    }
+   }else if(k===1){
+    if(stage===2)ribbon57([-7,-5,r,-6,r-22,0],col,5);
+    else for(let j=0;j<3;j++)skyRing(7,1,r-j*6,29-j*3,j?'#c6faff88':col,2,d*(u-.5)*.84)
+   }else if(k===2){
+    for(let j=0;j<4;j++){
+     const q=(u*.45+j*.22)%1,h=8+q*18;
+     skyRing(q*r,stage===2?q*26-4:stage===1?-q*22:0,h*.37,h,j%2?col:'#ffcc66',3,stage===2?1:-.28)
+    }
+   }else if(k===3){
+    for(let j=-1;j<=1;j++){
+     const v=[];for(let i=0;i<=12;i++)v.push(i*r/12,j*9+Math.sin(i*79+f*4)*8+(stage===1?-i*2:stage===2?i*2:0));
+     skyStroke(v,col+'83',5);skyStroke(v,'#f4edff',1.6)
+    }
+   }else{
+    const chain=[];
+    for(let i=0;i<=24;i++){
+     const v=i/24,x=v*r,y=Math.sin(v*Math.PI)*(stage===0?-22:stage===1?21:36*Math.cos(u*5+v*4));
+     chain.push(x,y);skyRing(x,y,3.2,1.8,'#debafa',1.4,v*7)
+    }
+    skyStroke(chain,col+'88',1.5);skyRing(r,0,8+9*u,7,col,2)
+   }
+ }else if(k===5&&p.cut&&[openers[5],'second','extra','down5'].includes(p.a)){
    const from=(p.cut.from-p.x)*p.d,end=(p.cut.end-p.x)*p.d;
    const slope=[-10,32,-48][p.cut.stage],width=stage===2?7:4;
    for(let j=-1;j<=1;j++){

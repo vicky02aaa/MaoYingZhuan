@@ -18,7 +18,7 @@ for(let k=0;k<4;k++)for(let i=0;i<2;i++){
    setup();g.start(p,a);let m=moveOf(k,a);p.f=m[0]+(a==='scroll0'?25:a==='scroll2'?13:1)
    let b=g.box(p);ok(b&&b[2]*(a==='scroll2'?3:1)>=Math.round(m[5]*1.15),'reach '+a)
    g.hit(p,o,a,p.d,'')
-   ok(1500-o.life===Math.round(m[3]*1.15),'skill damage '+a)
+   ok(1500-o.life===Math.round((a.startsWith('scroll')?m[3]:Math.round(m[3]*1.1))*1.15),'skill damage '+a)
  }
  function pace(active,key){
   setup(active);g.input(i,key)

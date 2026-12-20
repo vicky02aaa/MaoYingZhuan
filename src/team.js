@@ -154,7 +154,7 @@ class Squad extends Arena{
   if(p.kind===3&&!p.ground&&!p.turned&&source===p.kind)p.canTurn=true;
   if(a==='j2'&&p.kind===0&&p.awake)this.schedule(p,0,p.x,p.y,14,90,d,true);
   if(a==='snow'&&p.snow){p.snow--;this.schedule(p,1,p.x,p.y,10,107,d,true);if(p.bond==='13'&&o.mark)o.mark+=120}
-  if(a==='palm'&&p.bonus){const bonus=awakenedDamage(p,paceDamage(this,35));o.life=Math.max(0,o.life-bonus);p.bonus=0;o.damage+=bonus;p.sum+=bonus}
+  if(a==='palm'&&p.bonus){const bonus=awakenedDamage(p,skillDamage(a,paceDamage(this,35)));o.life=Math.max(0,o.life-bonus);p.bonus=0;o.damage+=bonus;p.sum+=bonus}
   if((a==='steam'||a==='cloud')&&!o.inv){o.vy=-8;o.ground=false;if(++o.lifts>=3){o.inv=60;o.vy=4;o.fall=true;o.stun=50}}
   if(a==='quake'&&p.bond==='23'&&o.mark)o.vx=-d*6;
   if(a==='aidHit')o.vx=d*5;
@@ -230,7 +230,7 @@ function heroMotion(g,p,o,speed){
  const k=p.kind,a=p.a;
  if(!a)return speed*roster[k].pace;
  const f=p.f-combatMove(k,a,p.boost)[0];
- const plant=(heroField,x,r,wait,life)=>g.fields.push({heroField,x:cap(x,15,g.width-15),y:p.y,wait,r,life,p,d:p.d,kind:k,age:0});
+ const plant=(heroField,x,r,wait,life)=>g.fields.push({heroField,fromSkill:characterSkill(a),x:cap(x,15,g.width-15),y:p.y,wait,r,life,p,d:p.d,kind:k,age:0});
  if(a==='down'+k&&f>=0)p.channel=0;
  if(f===1){
    if(g.sound&&(/^(j[1-5]|art|up|down|sky|extra|second|grab|shot)/.test(a)))g.sound('hero'+k);
@@ -265,7 +265,7 @@ function heroMotion(g,p,o,speed){
      p.x=end;p.veil=p.iai||p.returnCut?6:3;
      if(p.iai||p.returnCut||p.boost||stage===2&&p.meter===3){
        const lo=Math.min(from,end)-18,hi=Math.max(from,end)+18;
-       g.fields.push({heroField:'rift',kind:5,p,x:(lo+hi)/2,y:p.y,r:(hi-lo)/2,wait:14,life:17,age:0,d:dir,stage})
+       g.fields.push({heroField:'rift',fromSkill:true,kind:5,p,x:(lo+hi)/2,y:p.y,r:(hi-lo)/2,wait:14,life:17,age:0,d:dir,stage})
      }
    }
    if(k===4&&a==='second')plant('phantom',p.x+p.d*68,86,9,16);
@@ -427,7 +427,7 @@ function branchImpact(p,o,a,d,k,bolt){
 // 绯月姬。印记挂在目标身上，分身仅作一次独立判定，不能触发新的分身。
 const moonDirect=a=>/^(j[1-5]|air[23]?|dive|lift|low|shot|art4|up4|down4|second|extra|grab|rush|wheel|heel|sky4)$/.test(a);
 function bloodEcho(g,p,x,y,d,wait,range){
- g.fields.push({p,kind:4,heroField:'phantom',x:cap(x,14,g.width-14),y,d,wait,r:range,life:wait+4,age:0})
+ g.fields.push({p,kind:4,heroField:'phantom',fromSkill:characterSkill(p.a),x:cap(x,14,g.width-14),y,d,wait,r:range,life:wait+4,age:0})
 }
 function moonHit(g,p,o,a,amount,bolt){
  const blood=bolt?bolt.blood:p.boost;
@@ -485,7 +485,7 @@ function monkImpact(g,p,o,a,d){
    if(g.sound)g.sound('crush');
    const spend=a==='extra'?Math.min(3,p.meter):0;
    if(spend===3||p.boost){
-     g.fields.push({heroField:'echoPalm',kind:9,p,x:cap(o.x+o.vx*4,14,g.width-14),y:o.y,r:42,wait:11,life:14,age:0,d})
+     g.fields.push({heroField:'echoPalm',fromSkill:characterSkill(a),kind:9,p,x:cap(o.x+o.vx*4,14,g.width-14),y:o.y,r:42,wait:11,life:14,age:0,d})
    }
    p.meter-=spend
  }

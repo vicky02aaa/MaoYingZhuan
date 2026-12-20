@@ -174,7 +174,7 @@ function dialog(name,title,content){
 }
 function button(text,fn,cl=''){return '<button class="'+cl+'" data-action="'+fn+'">'+text+'</button>'}
 function row(...items){return '<div class="row">'+items.join('')+'</div>'}
-function label(i){return i?G.mode===1?'CPU':!G.mode&&G.dummy!==2?'陪练':'2P':'1P'}
+function label(i){return i?G.mode===1?'CPU':!G.mode&&G.dummy!==2?(G.dummy===1?'格挡陪练':'木人'):'2P':'1P'}
 const avatars=[false,true].map(f=>names.map((_,i)=>celPortrait(i,f)));
 let squads=null,trial=null;
 // 每方四个装备槽。只在确认开战后提交选择，取消时不改变当前对局。
@@ -315,12 +315,12 @@ function atlas(back=null,choice=brawl){
 }
 function newGame(mode){
  trial=null;clearReplay();
- G=squads?new Squad(mode,squads,flat):new Duel(mode,kinds.slice(),flat);const map=locationId??(mode?1:-2);if(map>=0)useStage(G,map,brawl);setBout();G.sound=sound;debug=false;heads();closePanel()
+ G=squads?new Squad(mode,squads,flat):new Duel(mode,kinds.slice(),flat);const map=locationId??1;if(map>=0)useStage(G,map,brawl);setBout();G.sound=sound;debug=false;heads();closePanel()
 }
 function reset(){
  if(trial){showTrial();return}
  if(!G.mode){
- if(G.drill==='shield'&&G.dummy===1){G.dummy=G.lastDummy;loop=G.lastLoop}
+ if(G.dummy===1)G.dummy=0;
  G.drill='';cursor=0;record=false;events=[];G.reset();setBout();heads();closePanel()}else newGame(G.mode)
 }
 function select(mode){
@@ -414,7 +414,7 @@ function routes(){
  row(button('贴身练习','near'),button('破防练习','shield'),button('拉远练习','far'),button('继续训练','close','primary')))
 }
 function training(){
- dialog('train','训练设置','<p>陪练行为</p>'+row(...['原地站立','正面格挡','2P 接管'].map((s,i)=>button(s,'dummy'+i,G.dummy===i?'selected':'')))+
+ dialog('train','训练设置','<p>陪练行为</p>'+row(...['木人 · 不防御','手动开启格挡','2P 接管'].map((s,i)=>button(s,'dummy'+i,G.dummy===i?'selected':'')))+
  row(button('墙边练习','corner'),button('替身与格挡练习','defend'),button(record?'结束录制':'录制 2P','record'),tape.length?button(loop?'停止回放':'循环回放','loop'):'')+
  row(button(flat?'地形 · 平地':'地形 · '+(G.stage?.name||'竹台'),'flat'),button('判定框 '+(debug?'开':'关'),'debug'),button('补满气血','fill'))+
  '<p>用 2P 键位录制，最多 8 秒，回放时由 1P 对练。<br>B 显示判定与帧数　·　F 补满气血　·　T 复位<br>暂停后按句号键逐帧前进，Esc 继续。</p>'+
@@ -459,9 +459,9 @@ function showEnd(){
  let e=G.end;dialog('end',e.win<0?'平局':label(e.win)+' · '+names[G.p[e.win].kind]+(e.match?' 获胜':' 胜出'),'<h2>'+G.wins.join('　比　')+'</h2><p>'+(e.match?'对决结束':'第 '+G.round+' 回合结束')+'</p>'+row(button(e.match?'再战一场':'下一回合','next','primary'),button('选择角色','select'),button('回训练场','home')))
 }
 function drill(kind){
- // 离开破防练习时还原陪练方式，保留玩家手动选择的格挡和录制配置。
+ // 普通练习使用被动木人，破防练习单独开启防御。
  reset();G.drill=kind;if(kind==='defend'){G.practice=0;G.dummy=0;loop=false}
- if(kind==='shield'){G.lastDummy=G.dummy;G.lastLoop=loop;G.dummy=1;loop=false}
+ if(kind==='shield'){G.dummy=1;loop=false}
  if(kind==='corner'){G.p[0].x=G.width-92;G.p[1].x=G.width-54;G.dummy=0;loop=false}
  else if(kind==='far'){G.p[0].x=G.p[0].kind===2?240:14;G.p[1].x=G.p[0].kind===2?400:G.width-14}
  else {G.p[0].x=G.width/2-20;G.p[1].x=G.width/2+18}
@@ -495,7 +495,7 @@ document.addEventListener('click',e=>{
  document.querySelectorAll('#mouseChoices button').forEach(el=>el.disabled=false);
  $('msg').textContent=(waitKey[0]+1)+'P '+labels[waitKey[1]]+'　·　请按新键或点选下方鼠标键，Esc 取消'}
  else if(s?.startsWith('mouse'))rebind('Mouse'+s[5]);
- else if(s?.startsWith('dummy')){record=loop=false;G.drill='';G.dummy=+s[5];heads();training()}
+ else if(s?.startsWith('dummy')){record=loop=false;G.drill='';G.dummy=+s[5];if(!G.dummy)Object.assign(G.p[1],{hold:false,block:0,guardAge:0,parry:0,buf:[]});heads();training()}
  else if(actions[s])actions[s]();
 });
 $('sound').onclick=()=>{enabled=!enabled;icon('sound',enabled?'sound':'mute');if(enabled){unlock();tone(690,550,.17,.08)}};
