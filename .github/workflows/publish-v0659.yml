@@ -1,0 +1,42 @@
+name: Publish verified v0.6.5.9
+on:
+  push:
+    branches: [publish-v0659]
+    paths: [.github/workflows/publish-v0659.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'vicky02aaa/MaoYingZhuan' && github.actor == 'vicky02aaa'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify source and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          base=6ccc18168a0505bbe90e128340e44ef17b8bb8e6
+          new=6570929f663df1381af4d2547e669ffe4359276d
+          test "$(git rev-parse origin/main)" = "$base"
+          echo 'ebe4692db5c02e4d4810b6c02932c39efb23be8749a1bddbc16da80573012dd7  archive/versions.bundle' | sha256sum -c
+          git fetch --no-tags archive/versions.bundle refs/tags/v0.6.5.9
+          test "$(git rev-parse FETCH_HEAD)" = "$new"
+          git tag v0.6.5.9 "$new"
+          git archive --format=zip -o "$RUNNER_TEMP/MaoYingZhuan-v0.6.5.9-source.zip" v0.6.5.9
+          mkdir "$RUNNER_TEMP/check"
+          (
+            cd "$RUNNER_TEMP/check"
+            unzip -q ../MaoYingZhuan-v0.6.5.9-source.zip
+            python3 build.py
+            echo '8c5f9f5ebf5b78579dd53d7f11fa5089127424a58a1d34ffe092f3aa90d96bac  猫影传-八门-v0.6.5.9.html' | sha256sum -c
+            node tests/chain659.cjs
+            cp 猫影传-八门-v0.6.5.9.html ../MaoYingZhuan-v0.6.5.9-game.html
+          )
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          joined=$(git commit-tree 'v0.6.5.9^{tree}' -p "$base" -p "$new" -m "同步 v0.6.5.9 十侠凌空")
+          git push --atomic origin "$joined:refs/heads/main" refs/tags/v0.6.5.9
+          gh release create v0.6.5.9 --verify-tag --latest --title '猫影传 · 八门 v0.6.5.9 十侠凌空' --notes-file "$RUNNER_TEMP/check/更新日志-v0.6.5.9.md" "$RUNNER_TEMP/MaoYingZhuan-v0.6.5.9-game.html" "$RUNNER_TEMP/MaoYingZhuan-v0.6.5.9-source.zip"
