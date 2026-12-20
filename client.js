@@ -124,6 +124,13 @@ function tone(f,e,d,v,type='triangle'){
  a.connect(b);b.connect(ctx.destination);a.start(t);a.stop(t+d+.01)
 }
 function sound(t){
+ if(t.startsWith('accent')){
+  const k=+t[6],i=+t[7],hz=[1470,920,156,1830,1350,2160,104,1640,610,260][k];
+  const strong=i===4||i===5||i===9;
+  tone(hz*(1+i*.028),hz*(i===5?1.85:.46),strong?.16:.067,strong?.066:.038,['triangle','sine','sawtooth','square','triangle','sine','triangle','sine','triangle','sine'][k]);
+  if(strong)tone(k===6?81:130,29,.19,.09,'sine');
+  return
+ }
  if(t.startsWith('impact')){
   const stage=+t.slice(6);
   tone(155-stage*12,32,.065+stage*.025,.045+stage*.016,'sine');

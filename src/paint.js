@@ -372,7 +372,7 @@ function motionPose(p,t){
  if(p.dash&&p.dd!==p.d)x=-x;
  return [x,y,b,by,f,fy,f*.66+7,Math.min(-10+y*.4,fy-5),a,ay,u,uy,tilt]
 }
-function cat(p,t,ghost=false,alt=false){if(display.classic)classicActor(p,t,ghost,alt);else celActor(p,t,ghost,alt)}
+function cat(p,t,ghost=false,alt=false){if(display.classic){classicActor(p,t,ghost,alt);if(!ghost&&strikeSlot[p.a]!=null){c.save();c.translate(p.x,p.y);c.scale(p.d,1);comboStroke(p,activeMove(p),strikeSlot[p.a]);c.restore()}}else celActor(p,t,ghost,alt)}
 function classicActor(p,t,ghost=false,alt=false){
  if(p.kind>=4)return legendBody(p,t,ghost,alt);
  if(p.a==='riposte'){
@@ -932,6 +932,7 @@ function render(g,debug,shake){
      if(e.color===0)for(let d of [-1,1])poly('#fff5cc',x-83,y-74*d,x+6,y-6,x+89,y+78*d,x-4,y+6)
    }else glyph(e.txt,320,144,'#ffeaa8',28)
  }
+ else if(e.slamFloor)floor659(e,f);
  else if(e.type==='dust'||e.type==='dash'){
  for(let j=0;j<7;j++)rect(x-e.d*j*6*f,y-j*2,6,2,'#fff4c6ac')
  }else{
