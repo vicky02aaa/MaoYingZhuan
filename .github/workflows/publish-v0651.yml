@@ -1,0 +1,42 @@
+name: Publish verified v0.6.5.1
+on:
+  push:
+    branches: [publish-v0651]
+    paths: [.github/workflows/publish-v0651.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'vicky02aaa/MaoYingZhuan' && github.actor == 'vicky02aaa'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify source and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          base=e603f1a3133ce43d7c2f82e8ed199e49aa32ef4e
+          new=36366c103341976518a6238dc772730177fecc78
+          test "$(git rev-parse origin/main)" = "$base"
+          echo 'a621dd353efd06b331e62f26981005f2b586baab3bdaee278fc6e4802a426c39  archive/versions.bundle' | sha256sum -c
+          git fetch --no-tags archive/versions.bundle refs/tags/v0.6.5.1
+          test "$(git rev-parse FETCH_HEAD)" = "$new"
+          git tag v0.6.5.1 "$new"
+          git archive --format=zip -o "$RUNNER_TEMP/MaoYingZhuan-v0.6.5.1-source.zip" v0.6.5.1
+          mkdir "$RUNNER_TEMP/check"
+          (
+            cd "$RUNNER_TEMP/check"
+            unzip -q ../MaoYingZhuan-v0.6.5.1-source.zip
+            python3 build.py
+            echo '79011c2bf3e7ec9dc6148ef740d3af53e4170d5048283468f36ab2b99439d1f6  猫影传-八门-v0.6.5.1.html' | sha256sum -c
+            node tests/bout651.cjs
+            cp 猫影传-八门-v0.6.5.1.html ../MaoYingZhuan-v0.6.5.1-game.html
+          )
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          joined=$(git commit-tree 'v0.6.5.1^{tree}' -p "$base" -p "$new" -m "同步 v0.6.5.1 即时出招与十境机关")
+          git push --atomic origin "$joined:refs/heads/main" refs/tags/v0.6.5.1
+          gh release create v0.6.5.1 --verify-tag --latest --title '猫影传 · 八门 v0.6.5.1 即时出招与十境机关' --notes-file "$RUNNER_TEMP/check/更新日志-v0.6.5.1.md" "$RUNNER_TEMP/MaoYingZhuan-v0.6.5.1-game.html" "$RUNNER_TEMP/MaoYingZhuan-v0.6.5.1-source.zip"
