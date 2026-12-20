@@ -190,7 +190,7 @@ class Arena{
  rand(){this.seed=(this.seed*1664525+1013904223)>>>0;return this.seed/4294967296}
  fx(type,x,y,d,color,txt='',n=20){this.effects.push({type,x,y,d,color,txt,n,max:n});if(this.sound)this.sound(type)}
  input(i,key,held={}){
- let p=this.p[i];if(this.end||this.intro||this.finalCut)return;
+ let p=this.p[i];if(this.end||this.intro||this.drop||this.finalCut)return;
  if(!i)this.feed=[...this.feed.slice(-6),{key,dir:held.u?'↑':held.s?'↓':held.l?'←':held.r?'→':'',t:this.t}];
  // 只传递到当前模拟步。停帧内除了即时替身，输入不跨帧。
  const cmd={key,side:!!(held.r||held.l),u:!!held.u,s:!!held.s,x:+!!held.r- +!!held.l,frame:this.t};
@@ -523,6 +523,7 @@ class Arena{
  if(p.ice&&p.stun)return;
  if(p.pin&&p.stun){p.pin--;return}
  const old=p.y;
+ if(this.relic&&this.mapId===5&&p.ground&&!p.stun&&!p.a&&!p.hold){p.glide=speed?speed*.68:(p.glide||0)*.83;if(!speed)speed=p.glide}else p.glide=0;
  const proposed=p.x+speed+p.vx;
  p.x=cap(proposed,this.wallLeft,this.wallRight);
  if(proposed!==p.x&&!p.rebound){
@@ -737,6 +738,7 @@ class Arena{
  }
  if(p.kind<4&&!o.bounced&&(a==='j5'||a==='second'&&p.kind<3&&p.kind!==1))o.rebound=p.kind+1;
  branchImpact(p,o,a,dir,source,bolt);
+ if(this.relic&&o.life)fracture(this,p,o,a,fin>=0,heavy);
  if(source===7&&frostFrames[a])snowBind(this,p,o,a);
  if(p.kind===4&&source===4)moonHit(this,p,o,a,dam,bolt);
  if(p.kind>=4&&source===p.kind)heroImpact(this,p,o,a,dir,bolt);
@@ -749,6 +751,7 @@ class Arena{
  }
  tick(keys=[{},{}]){
  if(this.end)return;
+ if(this.drop){fallThrough(this);return}
  if(this.finalCut){
    if(--this.finalCut.frames>0)return;
    if(this.finalCut.result){this.end=this.finalCut.result;this.finalCut=null;return}

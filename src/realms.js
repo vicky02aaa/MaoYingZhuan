@@ -2,6 +2,7 @@
 // [左端,右端,高度,运动方式,振幅,相位]。所有位置均为世界坐标，物理帧独立于绘制。
 const realms=[];
 function useStage(g,id,chaos=false){
+ g.depth=0;g.drop=null;g.cracks=0;g.fault=0;g.landed=0;g.hazard=null;g.sword=null;g.objectReady=0;
  g.stage=realms[id];g.mapId=id;g.chaos=chaos;g.width=g.stage.width;g.flat=false;
  g.relic=chaos&&id?{kind:relicTypes[id],x:g.width/2,cd:0,age:0,owner:-1}:null;
  g.props=chaos&&id?makeProps(g):[];
@@ -9,7 +10,7 @@ function useStage(g,id,chaos=false){
  g.p.forEach((p,i)=>p.x=g.width/2+(i?96:-96));track(g)
 }
 function positions(g){
- return g.stage.layout.map(([l,r,h,type='wood',a=0,b=0],i)=>{
+ return (g.depth?lowerTiles(g):g.stage.layout).map(([l,r,h,type='wood',a=0,b=0],i)=>{
   const t=g.clock+b,s=Math.sin(t/58),x=type==='raft'||type==='swing'?s*a:0;
   let y=type==='lift'?s*a:type==='swing'?a*.38*(1-Math.cos(s)):type==='ice'?4*Math.cos(t/36):0;
   const cycle=t%300,ttl=type==='mist'?205-cycle:type==='sprout'?cycle-105:1;
@@ -139,7 +140,7 @@ function makeProps(g){
  return [x,g.width-x].map(x=>({x,type,cd:0,burst:0,hold:[0,0]}))
 }
 function interact(g){
- if(g.relic)triggerRelic(g);
+ if(g.relic){triggerRelic(g);stageObjects(g)}
  for(const s of g.props){if(s.cd)s.cd--;if(s.burst)s.burst--}
  for(const s of g.props){
   if(s.cd)continue;
@@ -204,7 +205,7 @@ function triggerRelic(g){
  if(s.kind==='弩机'&&users.length===2){s.age=0;s.cd=60;return}
  for(const p of users){
    s.owner=p.i;s.dir=p.d;s.bolt=s.x;
-   if(s.kind==='涌泉'){p.ground=false;p.vy=-13;p.jumps=1;p.airDash=false;p.dc=0}
+   if(s.kind==='涌泉'){p.ground=false;p.vy=-14.32;p.jumps=1;p.airDash=false;p.dc=0}
    if(s.kind==='净莲'){
     for(const id of ['poison','bleeding','burning','scorch','cold','weak','wind','root'])delete p.states[id];
     p.rime=0;p.guard=Math.min(100,p.guard+30)
@@ -212,4 +213,85 @@ function triggerRelic(g){
    g.fx('notice',p.x,p.y-72,p.d,p.kind,s.kind,25)
  }
  if(g.sound)g.sound('env'+g.mapId)
+}
+
+// 下层的每条路线独立于上层平台，中央留出双方落地空间。
+const depths=['','沉竹溪','落花潭','藏兵阁','埋剑冢','玄冰窟','丹炉底','雷池','长明巷','伏魔殿','龙渊'];
+function lowerTiles(g){
+ const n=g.mapId;
+ return [
+  [],
+  [[40,237,233,'raft',37],[308,498,165,'swing',40],[609,762,216,'raft',32,182]],
+  [[60,228,195,'sprout'],[244,388,245],[470,625,172,'mist'],[660,802,237]],
+  [[32,202,250],[156,322,174,'fragile'],[521,676,174,'fragile'],[631,801,250]],
+  [[91,251,148,'lift',35],[293,566,237,'fragile'],[652,796,181]],
+  [[41,244,223,'ice'],[284,459,154,'ice'],[565,739,209,'ice']],
+  [[86,278,221,'lift',48],[347,535,134,'mist'],[591,769,217,'lift',48,182]],
+  [[51,238,223],[321,513,171,'swing',88],[595,779,223]],
+  [[76,268,255,'mist'],[282,453,192,'raft',56],[488,621,134],[614,761,237,'sprout']],
+  [[32,203,172],[230,378,231,'swing',17],[457,620,231,'swing',17,182],[633,802,172]],
+  [[53,241,222,'raft',44],[308,539,198,'lift',62],[674,786,247,'fragile']]
+ ][n]
+}
+function fracture(g,p,o,a,ult,heavy){
+ if(g.mapId===10&&(a==='scroll4'||p.kind===3&&heavy)&&o.y>=295&&!g.hazard)
+  g.hazard={kind:'雷',x:o.x,dir:p.d,t:0};
+ if(g.depth||g.fault||!(ult||heavy||a==='j5'||a==='dive'))return;
+ g.cracks+=ult?3:1;g.breach=o.x;
+ if(g.cracks>=3)g.fault=ult?21:10;
+ else g.fx('notice',o.x,246,p.d,p.kind,'地裂 '+g.cracks+'/3',25)
+}
+function stageObjects(g){
+ if(g.landed)g.landed--;
+ if(g.fault&&!--g.fault&&g.p.every(p=>p.life)&&!g.finalCut){
+  g.drop=1;g.freeze=0;g.shake=0;
+  for(const p of g.p)p.buf=[];
+  if(g.sound)g.sound('heavy')
+ }
+ if(g.objectReady)g.objectReady--;
+ if(g.mapId===4&&!g.objectReady&&g.sword===null){
+  for(const p of g.p)if(p.hold&&p.ground&&p.y===310&&Math.abs(p.x-260)<26&&!p.stun){
+   g.sword=p.i;g.fx('notice',p.x,235,p.d,p.kind,'拔剑',22);break
+  }
+ }
+ if(g.sword!==null&&!g.hazard){
+  const p=g.p[g.sword];
+  if(p.a==='j1'&&g.box(p)){
+   g.hazard={kind:'剑',dir:p.d,x:p.x,t:0,side:p.i};g.objectReady=420;g.sword=null
+  }
+ }
+ if(g.mapId===1&&!g.objectReady&&!g.hazard)for(const p of g.p){
+  const b=g.box(p);
+  if(b&&b[0]<=266&&b[0]+b[2]>=254&&b[1]+b[3]>160){
+   g.hazard={kind:'竹',dir:p.d,x:260,t:0,side:p.i};g.objectReady=420;break
+  }
+ }
+ const h=g.hazard;if(!h)return;
+ h.t++;
+ if(h.kind==='剑')h.x+=h.dir*11;
+ for(const p of g.p){
+  const d=(p.x-h.x)*h.dir;
+  if(h.side===p.i||p.inv||p.phaseTime||p.down||p.toss||p.ice||!p.life||p.hold||p.iron||p.block)continue;
+  if(h.kind==='竹'&&h.t===23&&d>=0&&d<155&&p.y>272||
+     h.kind==='雷'&&h.t===20&&Math.abs(d)<116&&p.y>=306||
+     h.kind==='剑'&&Math.abs(d)<17&&p.y>265){
+   p.vx=(h.kind==='雷'?Math.sign(p.x-h.x)||1:h.dir)*13;p.vy=-5;p.ground=false;
+   g.fx('heavy',p.x,p.y-24,h.dir,p.kind,h.kind,15);g.shake=4;
+   if(h.kind==='剑')g.hazard=null
+  }
+ }
+ if(h.t>36)g.hazard=null
+}
+function fallThrough(g){
+ if(++g.drop<43)return;
+ g.drop=null;g.depth=1;g.landed=32;g.signal=g.hazard=null;g.broken={};
+ g.previous=g.tiles=positions(g);g.shots=[];g.fields=[];g.effects=[];
+ const left=g.p[0].x<=g.p[1].x?0:1;
+ for(const p of g.p){
+  const x=416+(p.i===left?-76:76);
+  Object.assign(p,{x,origin:x,y:310,d:x<416?1:-1,vx:0,vy:0,ground:true,skip:-1,ride:0,rise:0,jumps:0,airDash:false,fall:false,landing:8,trail:[],buf:[],pin:0,rebound:0});
+  g.fx('dust',x,310,p.d,p.kind,'',19)
+ }
+ g.cam={x:416,y:233,z:1.03};g.shake=8;
+ if(g.sound)g.sound('heavy')
 }

@@ -716,6 +716,7 @@ function skyBanner(p){
 let cameraX=0,lastScene=null,lastTick=-1;
 function render(g,debug,shake){
  let t=g.t;c=C;const hd=display.quality||2;if(canvas.width!==640*hd){canvas.width=640*hd;canvas.height=360*hd}c.setTransform(hd,0,0,hd,0,0);c.imageSmoothingEnabled=true;c.save();
+ if(g.drop){drawCollapse(g,shake);c.restore();return}
  if(shake&&g.shake>1){
    rect(0,0,640,360,'#0d1722');
    c.translate(Math.round(g.shake*Math.sin(t*3)),Math.round(g.shake*.6*Math.cos(t*2)))
