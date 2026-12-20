@@ -13,7 +13,7 @@ for(let k=0;k<4;k++)for(let i of [0,1])for(let team of [false,true]){
  function tick(a={},b={}){g.tick(i?[b,a]:[a,b])}
  setup();g.input(i,'i')
  for(let t=0;t<22&&!p.phase2;t++)tick()
- ok(p.phase2,'open');g.input(i,'i')
+ ok(p.phase2,'open');while(g.freeze)tick();g.input(i,'i')
  for(let t=0;t<18;t++)tick()
  ok(!p.phase2&&p.combo===2&&p.cd,'follow')
  if(team){
@@ -33,7 +33,7 @@ for(let k=0;k<4;k++)for(let i of [0,1])for(let team of [false,true]){
  g.input(1-i,'escape');for(let t=0;t<9;t++)tick()
  ok(!o.toss&&o.escapeCD&&!o.stun,'escape')
  setup(548);g.input(i,'j')
- for(let t=0;t<130&&!p.pursue;t++){if(t&&t<=48&&t%12===0)g.input(i,'j');tick({})}
+ for(let t=0;t<130&&!p.pursue;t++){if(t&&p.hit&&!g.freeze&&p.a!=="j5")g.input(i,'j');tick({})}
  ok(p.pursue&&o.bounced,'wall')
  g.input(i,'j');let max=0,n=0
  for(let t=0;t<80;t++){tick({j:true});max=Math.max(max,p.combo);if(p.pursue)n++}

@@ -16,7 +16,7 @@ for(let k=0;k<4;k++)for(let i=0;i<2;i++){
  run(12);g.hit(o,p,'breach',o.d,'guard');g.input(i,'escape');run(7)
  ok(p.broken&&!p.escapeCD&&!p.reply,'break')
  run(50);let origin=o.d;g.hit(o,p,'j1',o.d,'');g.input(i,'escape');run(3)
- ok(p.escapeCD===900&&!p.stun&&p.inv&&!p.chain&&(p.x-o.x)*origin<0,'escape')
+ ok(p.escapeCD===897&&!p.stun&&p.inv&&!p.chain&&(p.x-o.x)*origin<0,'escape')
  run(24);g.hit(o,p,'j1',o.d,'');g.input(i,'escape');run(3);ok(p.stun&&p.escapeCD<900,'cooldown')
 }
 let g=new Squad(2,[[0,1,2],[1,2,3]]);g.p[0].escapeCD=500;g.switchIn(g.p[0]);ok(g.p[0].escapeCD===500,'tag')

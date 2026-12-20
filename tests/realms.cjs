@@ -30,11 +30,11 @@ for(const {id,layout,width} of realms){
 }
 console.log(count,'platforms · swept descent, riding and drop-through; 8360 camera/bounds ticks')
 {
- const g=stage(4),p=g.p[0];p.x=65;p.vx=85;g.tick();assert.equal(p.x,79)
- p.x=820;p.vx=-120;g.tick();assert.equal(p.x,774)
+ const g=stage(4),p=g.p[0];p.x=65;p.vx=85;g.tick();assert.equal(p.x,g.tiles[0][0]-9)
+ p.x=820;p.vx=-120;g.tick();assert.equal(p.x,g.tiles.at(-1)[1]+9)
 }
 {
- const g=stage(1),p=g.p[0];p.x=351;p.y=190;p.vx=6;g.tick();assert(p.coyote);g.input(0,'k');g.tick();assert.equal(p.jumps,1)
+ const g=stage(1),p=g.p[0];p.x=g.tiles[1][1]-1;p.y=190;p.vx=6;g.tick();assert(p.coyote);g.input(0,'k');g.tick();assert.equal(p.jumps,1)
 }
 {
  const g=stage(4),p=g.p[0];p.x=229;p.y=201;p.a='j5';p.f=moveOf(0,'j5')[0]+1;g.tick()

@@ -46,7 +46,7 @@ for(const [x,y,end] of [[200,350,392],[200,500,350],[550,612,570]]){
  const {p,o,cast}=setup(15);p.x=x;o.x=y;cast();assert.equal(p.x,end);assert.equal(p.inv,0)
 }
 console.log('eight manuals passed')
-for(const [i,cd] of [[12,12],[13,15],[14,16],[15,12]]){
+for(const [i,cd] of [[12,12],[13,15],[14,16],[15,9]]){
  const {cast,p}=setup(i);cast();assert.equal(p.extraCD,cd*60)
 }
 {

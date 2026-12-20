@@ -5,6 +5,7 @@ let results=[],wide=process.argv.includes("--wide")
 for(let j=0;j<(wide?90:30);j++){
  let g=new Duel(1,[j%10,wide?(j%10+1+Math.floor(j/10))%10:(j*7+3)%10],false)
  useStage(g,1+(j+(wide?Math.floor(j/10)*3:0))%10,wide?j%2===1:j>=20);g.seed=300+j;g.intro=0
+ for(const u of g.p)u.life=u.maxHP=1300
  let keys={}
  for(let i=0;i<7800&&!g.end;i++){
   if(!(i%16)){

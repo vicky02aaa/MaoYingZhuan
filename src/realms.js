@@ -3,6 +3,7 @@
 const realms=[];
 function useStage(g,id,chaos=false){
  g.stage=realms[id];g.mapId=id;g.chaos=chaos;g.width=g.stage.width;g.flat=false;
+ g.relic=chaos&&id?{kind:relicTypes[id],x:g.width/2,cd:0,age:0,owner:-1}:null;
  g.props=chaos&&id?makeProps(g):[];
  g.signal=null;g.clock=0;g.broken={};g.cam={x:g.width/2,y:216,z:1};g.tiles=positions(g);
  g.p.forEach((p,i)=>p.x=g.width/2+(i?96:-96));track(g)
@@ -62,6 +63,11 @@ function touchDown(g,p,old,land){
  if(best<Infinity)land(best)
 }
 function realm(name,width,note,layout,sky,hue,sun,hz){
+ if(realms.length){
+  const scale=832/width;
+  layout=layout.map(([l,r,h,type,a=0,b=0])=>[Math.round(l*scale),Math.round(r*scale),h,type,['swing','raft'].includes(type)?Math.round(a*scale):a,b]);
+  width=832
+ }
  realms.push({name,width,note,layout,sky,hue,sun,hz,id:realms.length})
 }
 realm('映山台',760,'演武台 · 左右升降，中台往返',[[85,210,222,'lift',38],[311,449,249,'raft',62],[552,690,223,'lift',38,182]],'#839891','#263d3f','#c44d32',196)
@@ -82,7 +88,7 @@ function mechanism(g){
  if(g.sound&&t%180===1)g.sound('env'+id);
  if(!g.chaos||!id)return;
  if(t%360===240){
-  const x=id===10?475:id===9?384:id===6?413:id===7?g.p[Math.floor(t/360)%2].x:g.width/2;
+  const x=id===10?g.width*.52:id===7?g.p[Math.floor(t/360)%2].x:g.width/2;
   g.signal={x,r:id===10?53:41,life:60}
  }
  const s=g.signal;
@@ -126,13 +132,14 @@ function navigate(g,b,a,k,press){
 const propTypes=['','wind','spring','gate','bell','spring','bell','bell','gate','spring','wind'];
 const propNames={wind:'风幡',spring:'灵泉',gate:'影门',bell:'震钟'};
 function propHint(id){
- return {wind:'风幡 · 冲刺穿过，借风再冲',spring:'灵泉 · 驻守格挡，恢复气防',gate:'影门 · 冲刺过门，穿到对侧',bell:'震钟 · 普攻击钟，震退近敌'}[propTypes[id]]
+ return {wind:'风幡 · 冲刺穿过，借风再冲',spring:'灵泉 · 驻守格挡，恢复气防',gate:'影门 · 冲刺过门，穿到对侧',bell:'震钟 · 普攻击钟，震退近敌'}[propTypes[id]]+" · 中场"+relicTypes[id]
 }
 function makeProps(g){
  const type=propTypes[g.mapId],x=Math.round(g.width*.25);
  return [x,g.width-x].map(x=>({x,type,cd:0,burst:0,hold:[0,0]}))
 }
 function interact(g){
+ if(g.relic)triggerRelic(g);
  for(const s of g.props){if(s.cd)s.cd--;if(s.burst)s.burst--}
  for(const s of g.props){
   if(s.cd)continue;
@@ -167,4 +174,42 @@ function interact(g){
   }
   if(g.sound)g.sound('env'+({bell:9,wind:1,gate:8,spring:5}[s.type]))
  }
+}
+
+// 乱斗中场机关，双方均可发动。出招判定必须实际覆盖地面开关。
+const relicTypes=['','涌泉','净莲','弩机','弩机','净莲','涌泉','弩机','净莲','净莲','涌泉'];
+function triggerRelic(g){
+ const s=g.relic;
+ if(s.cd)s.cd--;
+ if(s.age){
+  s.age++;
+  if(s.kind==='弩机'&&s.age>24){
+   s.bolt+=s.dir*12;
+   const o=g.p[1-s.owner];
+   if(o.life&&!o.inv&&!o.phaseTime&&!o.down&&!o.toss&&!o.ice&&g.contact(o,[s.bolt-10,277,20,10])){
+    if(!o.hold&&!o.block&&!o.iron){o.vx=s.dir*13;o.vy=-4;o.ground=false}
+    g.fx('guard',o.x,282,s.dir,o.kind,'弩机',14);s.age=0
+   }
+   if(s.bolt<0||s.bolt>g.width)s.age=0
+  }else if(s.kind!=='弩机'&&s.age>30)s.age=0
+ }
+ if(s.cd)return;
+ const users=g.p.filter(p=>{
+   if(!p.life||p.stun||p.down||p.ice||p.toss||!['low','dive'].includes(p.a))return false;
+   const b=g.box(p);
+   return b&&b[0]<=s.x+16&&b[0]+b[2]>=s.x-16&&b[1]<=310&&b[1]+b[3]>=290
+ });
+ if(!users.length)return;
+ s.cd=480;s.age=1;
+ if(s.kind==='弩机'&&users.length===2){s.age=0;s.cd=60;return}
+ for(const p of users){
+   s.owner=p.i;s.dir=p.d;s.bolt=s.x;
+   if(s.kind==='涌泉'){p.ground=false;p.vy=-13;p.jumps=1;p.airDash=false;p.dc=0}
+   if(s.kind==='净莲'){
+    for(const id of ['poison','bleeding','burning','scorch','cold','weak','wind','root'])delete p.states[id];
+    p.rime=0;p.guard=Math.min(100,p.guard+30)
+   }
+   g.fx('notice',p.x,p.y-72,p.d,p.kind,s.kind,25)
+ }
+ if(g.sound)g.sound('env'+g.mapId)
 }
