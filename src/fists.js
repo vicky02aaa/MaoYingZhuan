@@ -72,21 +72,21 @@ function fistPose(p,m,b,tilt){
  const follow=Math.sin(recovery*Math.PI)*(1-recovery);
  const weight=[.85,1,1.1,1.15,1.55][i],arc=cap((f+3)/(m[1]+2),0,1);
  const sweep=1-(1-arc)**2,angle=v[10]+(v[11]-v[10])*sweep;
- const turn=(angle-v[11])*(k===5 ? .34 : .69);
+ const turn=1.19*(angle-v[11])*(k===5 ? .34 : .69);
  const thrust=k===5&&i===4||k===9&&i===4||k===2&&i<2;
  const bend=thrust?0:turn;
- return {lean:tilt+(v[0]-tilt)*power-10*prep*weight+follow*9,
-  hip:v[1]*power+5*prep+3*follow,angle:angle+follow*.44*Math.sign(v[11]-v[10]),
+ return {lean:tilt+(v[0]-tilt)*power*1.18-14*prep*weight+follow*12,
+  hip:v[1]*power*1.15+7*prep+3*follow,angle:angle+follow*.44*Math.sign(v[11]-v[10]),
   foot(d,x,y){
    const j=d>0?2:4;
    const axe=k===3&&i===4&&d>0?42*(1-sweep):0;
-   return [x+(v[j]-x)*power-d*5*prep,y+(-3-v[j+1]-axe-y-(airborne.includes(p.a)?(d>0?6:14):0))*power-(d>0?prep*9:0)]
+   return [x+(v[j]*1.13-x)*power-d*7*prep,y+(-3-v[j+1]-axe-y-(airborne.includes(p.a)?(d>0?6:14):0))*power-(d>0?prep*9:0)]
   },
   wrist(d,x,y){
    const j=d>0?6:8,theta=bend*(d>0?1:k===4 ? -.85 : .23);
-   const X=v[j],Y=v[j+1]+14,cs=Math.cos(theta),sn=Math.sin(theta);
+   const X=v[j]*1.15,Y=(v[j+1]+14)*1.13,cs=Math.cos(theta),sn=Math.sin(theta);
    const bx=X*cs-Y*sn,by=Y*cs+X*sn-14;
-   return [x+(bx-x)*power-11*prep*weight+d*3*follow,y+(by-y)*power-prep*(d>0?13:-5)]
+   return [x+(bx-x)*power-14*prep*weight+d*5*follow,y+(by-y)*power-prep*(d>0?13:-5)]
   }}
 }
 
@@ -176,6 +176,7 @@ function hitFlare(e,f){
 const pixelAtlas=new Image();
 pixelAtlas.src='assets/pixel658.png';
 function pixelImpact(e,f){
+ if(contact659(e,f))return true;
  if(!pixelAtlas.naturalWidth||display.quality===0)return false;
  const row=e.lowStrike?e.color:10;
  if(!(row>=0&&row<=10))return false;
@@ -189,4 +190,120 @@ function pixelImpact(e,f){
  c.globalAlpha*=Math.min(1,(1-u)*3)*(display.flash?.93:.58);
  c.drawImage(pixelAtlas,frame*88,row*72,88,72,row===10?-17:row===3?-60:-44,-36,88,72);
  c.restore();return true
+}
+
+// 每个角色的十段轨迹：五连、上挑、空中三击、俯冲。角度定义出力方向。
+const comboAtlas=new Image();
+comboAtlas.src='assets/pixel659.png';
+const kickAxis=[
+ [-.6,.5,.12,-1.1,-.4,-1.22,.45,-.8,.13,1.13],
+ [.1,-.3,-.7,.4,0,-1.1,-.5,.5,-.35,1.35],
+ [0,.2,-.4,0,.32,-1.4,.12,-.35,.63,1.5],
+ [-.4,.25,-.85,-.1,.84,-1.32,-.65,.25,-.32,1.18],
+ [-.58,.64,.08,-.7,.32,-1.05,.53,-.64,.05,1.39],
+ [0,-.24,-.75,.31,0,-1.3,.03,.75,-.37,1.04],
+ [.45,-.61,-.1,.18,.96,-1.44,-.43,.22,.95,1.35],
+ [-.47,.16,-.55,.4,0,-1.18,.44,-.42,.14,1.57],
+ [.32,-.6,.07,-.38,.41,-1.32,-.12,.59,-.7,1.22],
+ [0,.34,-.4,.6,0,-1.57,.04,-.6,.36,1.57]
+];
+// 脊柱转体、抬膝、主手外展、反手开合、武器转角
+const acrobat=[
+ [23,25,30,-32,1.45],[14,17,27,-28,1.8],[26,23,28,13,1.04],
+ [27,40,19,-32,1.22],[22,27,32,-31,2.1],[31,18,34,-16,1.68],
+ [26,16,24,17,1.95],[13,21,26,-29,1.53],[24,31,33,-34,1.8],[19,24,27,19,.95]
+];
+function aerialPose(p,m,slot,tilt){
+ const k=p.kind,[bend,knee,arm,off,arc]=acrobat[k],f=p.f-m[0],rise=slot===5,down=slot===9;
+ const t=cap((f+3)/4,0,1),u=1-(1-t)**3;
+ const q=u*(1-cap((f-m[1])/Math.max(1,m[2]),0,1)**2);
+ const wind=Math.sin(Math.PI*cap(p.f/Math.max(1,m[0]),0,1))*(1-u);
+ const roll=Math.sin(Math.PI*t),swing=slot===7?-1:1;
+ const angle=kickAxis[k][slot]+(rise?1:-swing)*arc*(1-u)+.34*cap(f/m[1],0,1)*swing;
+ const lean=rise?-bend*.69:down?bend:slot===7?-bend*.6:bend*(slot===6?.65:.9);
+ return {lean:tilt+(lean-tilt)*q+(rise?18:-14)*wind,hip:(rise?-7:down?5:-3)*q+7*wind,angle,
+ foot(d,x,y){
+  const front=d>0,fly=k===3&&front;
+  const X=front?(fly?44:rise?17:down?21:slot===7?9:25):rise?-18:down?-28:-22;
+  const Y=front?(down?(fly?-1:-8):-(fly?36:knee)):(rise?-3:down?-34:slot===7?-31:-14);
+  return [x+(X-x)*q-d*7*wind,y+(Y-y)*q-(front?12:5)*roll]
+ },
+ wrist(d,x,y){
+  const lead=d>0,paired=off>0,dist=lead?arm:paired?off:Math.abs(off);
+  const a=lead?angle:paired?angle+.26:k===4?-angle+Math.PI:Math.PI+angle*.56;
+  const X=dist*Math.cos(a)+(lead?5:0),Y=-14+dist*Math.sin(a);
+  return [x+(X-x)*q-(lead?14:-5)*wind,y+(Y-y)*q+(rise?16:-19)*wind-8*roll]
+ }}
+}
+function stamp659(atlas,row,index,x,y,width,height,angle,opacity){
+ if(!atlas.naturalWidth||opacity<=0)return;
+ c.save();c.translate(x,y);c.rotate(angle);c.globalAlpha*=Math.min(1,opacity);c.imageSmoothingEnabled=false;
+ c.drawImage(atlas,88*cap(index|0,0,7),72*row,88,72,-width/2,-height/2,width,height);c.restore()
+}
+function comboStroke(p,m,slot){
+ if(!display.effects||slot==null)return;
+ const f=p.f-m[0];if(f< -3||f>m[1]+7)return;
+ const k=p.kind,a=kickAxis[k][slot],r=m[5],up=slot===5,dive=slot===9,fin=slot===4||dive;
+ const u=cap((f+3)/4,0,1),q=1-(1-u)**2,release=cap(1-(f-m[1])/7,0,1);
+ const x=up?22:dive?18:r*.56,y=up?-11-44*q:dive?-48+40*q:-30;
+ const frame=cap((f+2)*.69,0,7),w=(up?91:dive?84:r)*(fin?1.24:1.03);
+ c.save();c.translate(x,y);c.rotate(a);c.globalAlpha*=release*q;
+ const col=scar[k],mode=[1,-1,1,-1,1,-1,1,-1,1,1][slot];
+ if(mode<0)c.scale(1,-1);
+ stamp659(comboAtlas,k,frame,0,0,w,fin?76:52,0,.94);
+ // 拖尾跟随发力轴，避免挡住对手。二档以上增加武器细节。
+ if(display.quality>1){
+  const h=fin?17:10;
+  for(let i=0;i<(fin?7:4);i++){
+   const z=(i*.237+u*.72+f*.039+2)%1,X=(z-.48)*w,Y=Math.sin(z*3.14+i)*h;
+   if(k===0)poly('#19152d',X,Y,X-12,Y-6,X-6,Y,X-11,Y+5);
+   if(k===1)skyRing(X,Y,7,2,i%2?col:'#defaff',1,-.5);
+   if(k===2)poly(i%2?'#ffce55':'#ed4719',X-16,Y-7,X,Y,X-7,Y+2);
+   if(k===3)skyStroke([X-17,Y,X-7,Y-6,X-10,Y,X+4,Y-4],'#e7dcff',1.7);
+   if(k===4)petal(X,Y*1.45,i+f*.21,1.24,i%2?'#ff5e97':'#ffccdd');
+   if(k===5)skyStroke([X-19,Y*.42,X+12,Y*.42],i%2?col:'#fff',1);
+   if(k===6)poly(i%2?'#ffac59':'#4a2432',X,Y-6,X-7,Y+1,X+3,Y+5);
+   if(k===7)iceSpear(X,Y,3,10,.8+z);
+   if(k===8)skyRing(X,Y,6,3,i%2?col:'#dcffa2',1.6,z);
+   if(k===9)skyRing(X,Y,4,8,'#ffda72',1.4,-.32)
+  }
+ }
+ c.restore()
+}
+function contact659(e,f){
+ const slot=e.comboSlot,k=e.color;
+ if(slot==null||!comboAtlas.naturalWidth)return false;
+ const lift=slot===5,slam=slot===9,finish=slot===4,strong=lift||slam||finish;
+ const u=cap(f*(strong?1.24:1.94),0,1);
+ if(u===1)return true;
+ const a=kickAxis[k][slot],power=[.64,.73,.86,.92,1.36,1.14,.76,.91,1.03,1.38][slot];
+ const alpha=(1-u*u)*(display.flash?1:.62),frame=u*8;
+ c.save();c.translate(e.x,e.y);c.scale(e.d,1);
+ const dx=Math.cos(a)*u*24,dy=Math.sin(a)*u*26;
+ stamp659(comboAtlas,k,frame+1,dx,dy,104*power,82*power,k===9||k===6?0:a*.45,alpha);
+ if(strong||display.quality>=3){
+  stamp659(pixelAtlas,k,frame,dx*.5,dy*.5,80*power,65*power,finish?-.25:0,alpha*.7);
+ }
+ if(lift)stamp659(comboAtlas,10,frame,0,-u*36,72,95,0,alpha);
+ if(finish||slam)stamp659(comboAtlas,11,frame,12,0,98,71,a,alpha*.83);
+ if(display.flash&&u<.28)glow(0,0,22*power,scar[k]+'af');
+ if(display.quality>=2){
+  for(let i=0;i<(strong?13:6);i++){
+   const theta=a+Math.sin(i*4.1)*(finish?3.1:1.56),r=(9+Math.sqrt(u)*(24+i%5*10))*power;
+   const x=Math.cos(theta)*r,y=Math.sin(theta)*r+u*u*17;
+   skyStroke([x*.74,y*.74,x,y],i%3?scar[k]:'#fffde4',(1-u)*2.2)
+  }
+ }
+ c.restore();return true
+}
+function floor659(e,f){
+ const k=e.color,t=Math.sqrt(f);
+ c.save();c.translate(e.x,e.y-3);c.globalAlpha*=1-f*f;
+ for(const d of [-1,1]){
+  c.save();c.scale(d,1);
+  stamp659(comboAtlas,k,f*8,t*47,-10,83+29*t,48,-.2,.85);
+  if(display.quality>1)stamp659(pixelAtlas,6,f*8,24*t,-7,114,43,0,.75);
+  c.restore()
+ }
+ skyRing(0,0,6+t*83,3+t*9,scar[k],3*(1-f));c.restore()
 }
