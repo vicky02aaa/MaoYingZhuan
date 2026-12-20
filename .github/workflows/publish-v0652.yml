@@ -1,0 +1,42 @@
+name: Publish verified v0.6.5.2
+on:
+  push:
+    branches: [publish-v0652]
+    paths: [.github/workflows/publish-v0652.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'vicky02aaa/MaoYingZhuan' && github.actor == 'vicky02aaa'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify source and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          base=765bab712264cdea6f59de8b36650d33eb7d43cc
+          new=5066137270989ccb21790fdffa7d99dfea6ac28b
+          test "$(git rev-parse origin/main)" = "$base"
+          echo 'c005a72c785b4715c816f4394baba27d622ea7d82a251176e816edefecc124ec  archive/versions.bundle' | sha256sum -c
+          git fetch --no-tags archive/versions.bundle refs/tags/v0.6.5.2
+          test "$(git rev-parse FETCH_HEAD)" = "$new"
+          git tag v0.6.5.2 "$new"
+          git archive --format=zip -o "$RUNNER_TEMP/MaoYingZhuan-v0.6.5.2-source.zip" v0.6.5.2
+          mkdir "$RUNNER_TEMP/check"
+          (
+            cd "$RUNNER_TEMP/check"
+            unzip -q ../MaoYingZhuan-v0.6.5.2-source.zip
+            python3 build.py
+            echo '68dd61ee4528eae05630530ab06a29da384192c7ee24da07e39ffe6296e62eb2  猫影传-八门-v0.6.5.2.html' | sha256sum -c
+            node tests/ruin652.cjs
+            cp 猫影传-八门-v0.6.5.2.html ../MaoYingZhuan-v0.6.5.2-game.html
+          )
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          joined=$(git commit-tree 'v0.6.5.2^{tree}' -p "$base" -p "$new" -m "同步 v0.6.5.2 破境坠落")
+          git push --atomic origin "$joined:refs/heads/main" refs/tags/v0.6.5.2
+          gh release create v0.6.5.2 --verify-tag --latest --title '猫影传 · 八门 v0.6.5.2 破境坠落' --notes-file "$RUNNER_TEMP/check/更新日志-v0.6.5.2.md" "$RUNNER_TEMP/MaoYingZhuan-v0.6.5.2-game.html" "$RUNNER_TEMP/MaoYingZhuan-v0.6.5.2-source.zip"
