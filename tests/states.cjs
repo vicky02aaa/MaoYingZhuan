@@ -6,7 +6,7 @@ for(let k=0;k<4;k++)for(let i=0;i<2;i++)for(let team of [false,true])for(let gua
  g.intro=0;g.p[0].x=35;g.p[1].x=guard?73:605
  const p=g.p[i],o=g.p[1-i],seen=new Set()
  for(let t=0;t<85;t++){
-   if([0,3,6].includes(t))g.input(i,'i')
+   if(!t||!g.freeze&&(p.phase2||p.phase3))g.input(i,'i')
    const keys=[{},{}];keys[1-i].s=guard;g.tick(keys);seen.add(p.a)
  }
  assert(seen.has('second')&&seen.has('extra'),[k,i,team,guard,...seen].join())

@@ -13,8 +13,8 @@ for(const team of [false,true])for(let k=0;k<4;k++)for(let i=0;i<2;i++){
  function run(t,guard=false){while(t--){let keys=[{},{}];keys[1-i]={s:guard};g.tick(keys)}}
  const start=[16,18,20,15][k],damage=375,stun=[68,78,72,70][k]
  setup();g.input(i,'o');run(start);ok(!p.beans&&o.life===1500,'windup')
- run(1);ok(o.life===1500-damage&&g.freeze===12,'hit')
- run(12);ok(o.stun===stun,'stop');run(stun-1);ok(o.stun===1&&o.life===1500-damage,'one hit')
+ run(1);ok(o.life===1500-damage&&g.freeze===3,'hit')
+ run(3);ok(o.stun===stun,'stop');run(stun-1);ok(o.stun===1&&o.life===1500-damage,'one hit')
  run(1);ok(!o.stun,'end')
  setup();g.input(i,'o');run(62,true);ok(o.life===1500&&o.guard<100,'guard')
  setup();g.input(i,'o');run(start+1);g.input(1-i,'escape');run(13);ok(!o.stun&&o.escapeCD&&o.inv,'escape')

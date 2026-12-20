@@ -10,7 +10,7 @@ for(let k=0;k<4;k++){
  setup();run(899);ok(p.beans===2,'start');run(1);ok(p.beans===2,'15s');run(2700);ok(p.beans===2,'no passive');p.beans=4
  run(1,'o');ok(!p.beans&&p.qi===100,'ultimate')
  setup();p.beans=3;run(1,'o');ok(!p.a&&p.beans===3,'blocked')
- setup();run(16,'i');ok(p.beans===3&&p.phase2,'first');run(18,'i');ok(p.beans===3&&p.combo===2,'second')
+ setup();run(16,'i');ok(p.beans===3&&p.phase2,'first');while(g.freeze)run(1);run(18,'i');ok(p.beans===3&&p.combo===2,'second')
  run(32);p.x=200;o.x=238;o.y=310;o.inv=o.down=0;o.ground=true
  run(36,'extra');ok(p.beans===4&&p.extraCD&&p.cd&&p.qi===100,'K '+k)
  setup(400);run(40,'extra');ok(p.beans===2&&p.extraCD===scrolls[p.scroll][2]*60-39,'miss');run(p.extraCD-1);ok(p.extraCD===1,'clock');run(1);ok(!p.extraCD,'ready')

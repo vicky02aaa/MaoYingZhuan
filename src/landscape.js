@@ -144,6 +144,7 @@ function platforms(g){
  rect(-650,310,g.width+1300,500,hue);rect(0,310,g.width,2,'#ffedbe');
  for(let x=0;x<g.width;x+=30)stroke60('#fff5ca44',1,x,312,x-9,317,x+18,320);
  for(const prop of g.props||[])drawProp(g,prop);
+ if(g.relic)drawRelic(g.relic,g.clock);
  for(let [l,r,h,type,on,ttl] of g.tiles){
   if(!on){stroke60('#fff8d96b',1,l,h,r,h);continue}
   const ice=type==='ice',color=ice?'#a8efef':hue;
@@ -304,4 +305,18 @@ function drawProp(g,s){
  const label=s.cd?Math.ceil(s.cd/60)+'s':({bell:'击钟',wind:'冲刺',spring:'格挡',gate:'冲刺'}[s.type]);
  glyph(label,0,12,s.cd?'#ede4c9':h,10);
  c.restore()
+}
+function drawRelic(s,t){
+ const {x,kind,age}=s,col=kind==='净莲'?'#bbffcb':kind==='涌泉'?'#88e9ff':'#ffd599';
+ c.save();c.translate(x,310);
+ if(age&&kind==='弩机'){
+  if(age<=24)stroke60('#ff894a',1+age/14,0,-28,s.dir*430,-28);
+  else{const dx=s.bolt-x;stroke60(col,3,dx-s.dir*21,-28,dx,-28);poly('#fff5d2',dx+8*s.dir,-28,dx-5*s.dir,-33,dx-5*s.dir,-23)}
+ }else if(age)for(let i=-5;i<=5;i++)oval60(i*6,-age*(kind==='涌泉'?4:2)+i*i,2,5,col,i*.25);
+ c.globalAlpha=s.cd?.56:1;
+ oval60(0,-3,23,5,'#1f2433');skyRing(0,-4,22,5,col,1.4);
+ if(kind==='弩机'){stroke60(col,2,-18,-22,0,-10,18,-22,0,-16,-18,-22);stroke60('#b86f47',5,0,-22,0,-4)}
+ else if(kind==='净莲'){for(let j=-2;j<=2;j++)oval60(j*5,-13+Math.abs(j)*2,4,10,j%2?'#75c295':col,j*.56)}
+ else for(let j=-1;j<=1;j++)stroke60(col,2,j*8,-7,j*9,-21-Math.cos(t*.09+j)*4,j*13,-16);
+ rect(-21,-39,42,13,'#14222cee');glyph(s.cd?Math.ceil(s.cd/60)+'s':kind,0,-29,col,10);c.restore()
 }

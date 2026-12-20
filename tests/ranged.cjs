@@ -10,7 +10,7 @@ for(let k=0;k<4;k++)for(let i=0;i<2;i++){
  function beats(key){
   setup();keys[i][key]=true;g.input(i,key);let a=[],time=0
   for(let t=0;t<230&&a.length<5;t++){
-   if(key==='j'&&t&&t%8===0&&t<=32)g.input(i,'j');const pre=o.life,q=p.qi,frozen=g.freeze
+   if(key==='j'&&p.hit&&!g.freeze)g.input(i,'j');const pre=o.life,q=p.qi,frozen=g.freeze
    run(1);if(frozen)continue
    if(key==='j'?o.life<pre:p.qi<q)a.push(time)
    time++
@@ -25,7 +25,7 @@ for(let k=0;k<4;k++)for(let i=0;i<2;i++){
    for(let t=0;t<20&&!o.stun;t++)run(1)
    check(o.stun>0,'initial hit')
    const life=o.life
-   while(o.stun>1)run(1)
+   while(o.stun>0)run(1)
    if(mode==='jump')g.input(1-i,'k')
    if(mode==='guard')keys[1-i].s=true
    if(mode==='move')keys[1-i][i?'l':'r']=true

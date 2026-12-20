@@ -41,7 +41,7 @@ async function keepView(){
    if(prefs?.setJson)await prefs.setJson('maoView2',data);else localStorage.setItem('maoView2',JSON.stringify(data))
  }catch{}
 }
-const baseRules={hp1:1500,hp2:1500,time:90,tier:2},temper=['悠闲','谨慎','标准','主动','猛攻'];
+const baseRules={hp1:1300,hp2:1300,time:90,tier:2},temper=['悠闲','谨慎','标准','主动','猛攻'];
 let rules={...baseRules};
 try{
  const saved=JSON.parse(localStorage.getItem('maoBout7'));
@@ -306,7 +306,7 @@ function atlas(back=null,choice=brawl){
  previewChaos=choice;
  returnMap=back;
  dialog('atlas','江湖万境 · 择地交锋',row(...['标准竞技','江湖乱斗'].map((n,i)=>button(n,'rule'+i,choice===!!i?'selected':'')),button('随机十境','place-3'),button('映山台 · 演武','place0'),button('经典竹台','place-2'),button('纯平地','place-1'),button('返回','mapBack'))+
- '<p>↓ + 跳跃穿台，贴墙跳跃借力。万境对战非奥义随时间增强（20%→30%→52%），训练固定28%，乱斗开启机关、地形损毁和场景互动。'+(back?'选定后返回选人。':'选定后重新开始。')+'</p><div class="atlas">'+realms.slice(1).map(m=>button('<img src="'+thumb(m.id)+'">'+m.name+'<small>'+(choice?propHint(m.id):m.note)+'</small>','place'+m.id,(locationId??G.mapId)===m.id?'selected':'')).join('')+'</div>')
+ '<p>↓ + 跳跃穿台，贴墙跳跃借力。万境对战非奥义随时间增强（20%→30%→52%），训练固定28%，乱斗可用 ↓J 或空中下砸击中场机关。涌泉升空、净莲净化回防、弩机沿出招方向击退。十境同宽。'+(back?'选定后返回选人。':'选定后重新开始。')+'</p><div class="atlas">'+realms.slice(1).map(m=>button('<img src="'+thumb(m.id)+'">'+m.name+'<small>'+(choice?propHint(m.id):m.note)+'</small>','place'+m.id,(locationId??G.mapId)===m.id?'selected':'')).join('')+'</div>')
 }
 function newGame(mode){
  trial=null;clearReplay();
@@ -394,7 +394,7 @@ function routes(){
  ['专属三段',key(8)+' 每段 3 秒内续按',moves[openers[G.p[0].kind]][6]+' → '+kit[0][6]+' → '+extraSkills[G.p[0].kind][6]],
  [kit[1][6],key(3)+' ＋ '+key(7),'抓防御 · '+kit[3]],
  [scrolls[G.p[0].scroll][0],key(14),scrolls[G.p[0].scroll][1]+' · 可在选人页更换'],
- ['五连击','连按 '+j+'，空挥也能接',styles[G.p[0].kind].title],
+ ['五连击','每段收招前点 '+j+'，不预存',styles[G.p[0].kind].title],
  ['裂门靠',key(0)+' 或 '+key(1)+' ＋ '+j,'贴身起手可破防'],
  [moveOf(G.p[0].kind,'wheel')[6],j+' → '+j+' → '+f+' ＋ '+j+' → '+j,'二段变招后接终结技'],
  ['逐影',l+' → '+j,'冲刺途中出招'],
@@ -418,7 +418,7 @@ function training(){
 function pauseMenu(){
  if(trial){showTrial();return}
  if(G.end)return showEnd();
- dialog('pause','已暂停','<p>'+modeNames[G.mode]+'　·　'+(G.stage?.name||(G.flat?'平地':'竹渡'))+(!G.mode?'　·　按 . 逐帧检查':'')+'</p>'+
+ dialog('pause','已暂停','<p>'+modeNames[G.mode]+'　·　'+(G.stage?.name||(G.flat?'平地':'经典竹台'))+(!G.mode?'　·　按 . 逐帧检查':'')+'</p>'+
  row(button('继续','close','primary'),button('重新开始','reset'),button('选择角色','select'))+
  row(!G.mode?button('训练设置','training'):'',button('按键设置','bind'),button('画面与声音','viewSettings'),button('自定义对战','custom')))
 }

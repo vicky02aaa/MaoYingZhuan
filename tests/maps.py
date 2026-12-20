@@ -19,7 +19,7 @@ with sync_playwright() as w:
  for k in ['j','1']:p.keyboard.down(k)
  step(7)
  for k in ['j','1']:p.keyboard.up(k)
- assert ev('G.p.every(p=>p.life===1493)')
+ assert ev('G.p.every(p=>p.life===1293)')
  print('local duel keyboard trade passed')
  for id in range(11):
   act('atlas');act('place'+str(id));step(56)

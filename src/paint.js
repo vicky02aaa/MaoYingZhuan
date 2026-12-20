@@ -725,13 +725,13 @@ function render(g,debug,shake){
  lastTick=t;
  const pan=display.depth?Math.round(cameraX):0;
  const ultimate=display.effects&&display.flash&&g.effects.some(e=>e.type==='ultimate'&&e.n>10);
- if(ultimate)c.filter='grayscale(100%) brightness(52%)';
+ const dim=()=>{if(ultimate)rect(-30,-20,710,410,'#07132072')};
  if(!g.stage){c.save();c.translate(18,0);c.scale(604/640,1)}
- if(g.stage){backdrop(g);c.filter="none";c.save();c.translate(320,220);c.scale(g.cam.z,g.cam.z);c.translate(-g.cam.x,-g.cam.y);platforms(g)}else if(display.wash){inkStage(g,t,pan);c.filter="none"}else{
+ if(g.stage){backdrop(g);dim();c.save();c.translate(320,220);c.scale(g.cam.z,g.cam.z);c.translate(-g.cam.x,-g.cam.y);platforms(g)}else if(display.wash){inkStage(g,t,pan);dim()}else{
  c.drawImage(scene,-6+Math.round(pan*.18),0,652,360);
  c.drawImage(forest,-15+Math.round(pan*.45),0,670,360);
  c.drawImage(bridge,0,0);
- if(ultimate)c.filter='none';
+ dim();
  if(display.effects){
  for(let i=0;i<46;i++){
  let x=(i*153+50+t*(.12+i%4*.065))%660-10,y=(i*i*34.4+t*(.15+i%3*.075))%320;
@@ -1257,7 +1257,7 @@ function drawSecret(e){
 
 // 状态条独立于粒子选项，关闭特效后仍可判读剩余时间。
 function drawStatus(p,t){
- const symbols={poison:'毒',wind:'≋',cold:'❄',burning:'♨',bleeding:'♦',weak:'◇',root:'⌖',shock:'ϟ',seal:'×',pull:'◎',ambush:'✦',daze:'☆'};
+ const symbols={gust:'风',stone:'甲',fleet:'疾',scorch:'缓',poison:'毒',wind:'≋',cold:'❄',burning:'♨',bleeding:'♦',weak:'◇',root:'⌖',shock:'ϟ',seal:'×',pull:'◎',ambush:'✦',daze:'☆'};
  c.save();
  Object.entries(p.states).forEach(([id,v],i)=>{
    const [label,color]=statesInfo[id],x=(p.i?588:52)+(p.i?-1:1)*(i%4)*65,y=86+Math.floor(i/4)*19;
@@ -1772,7 +1772,7 @@ function boltArt(s,t,col){
  c.restore()
 }
 function execution(g){
- const z=g.finalCut,v=(48-z.frames)/48,k=z.kind,u=1-(1-v)**3;
+ const z=g.finalCut,v=(18-z.frames)/18,k=z.kind,u=1-(1-v)**3;
  c.save();rect(0,0,640,360,display.flash&&v<.05?'#fff2d4':'#172420db');
  brushTrace([0,208,181,184,372,161,640,128],93);
  stroke60('#ce4434',3,0,214,640*u,214-97*u);

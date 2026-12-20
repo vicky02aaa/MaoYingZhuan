@@ -30,7 +30,7 @@ with sync_playwright() as pw:
             assert run("paused&&panel==='trialPause'")
             page.keyboard.press('Escape')
         # 只靠键盘输入与正常 60 Hz 战斗逻辑完成对局。
-        for turn in range(300):
+        for turn in range(600):
             state = run('({done:paused, x:G.p[0].x, enemy:G.p[1].x, y:G.p[0].y, ey:G.p[1].y, ready:!G.p[0].cd||G.p[0].phase2||G.p[0].phase3,scroll:!G.p[0].extraCD,qi:G.p[0].qi, beans:G.p[0].beans, power:G.p[0].power, stun:G.p[0].stun, chain:G.p[0].chain, escape:G.p[0].escapeCD})')
             if state['done']:
                 break
@@ -52,7 +52,7 @@ with sync_playwright() as pw:
             else:
                 key='j'
             page.keyboard.down(key)
-            tick(12 if key in ('d','a') else 20)
+            tick(8 if key in ('d','a') else 10)
             page.keyboard.up(key)
         print('round', depth+1, run('({phase:trial.phase,life:G.p.map(p=>p.life),wn:trial.won,frames:G.t})'))
         if depth<2:
@@ -71,7 +71,7 @@ with sync_playwright() as pw:
     assert run("trial.phase==='done'&&!trial.won")
     click('trialAgain')
     click('trialBegin')
-    assert run('trial.depth===0&&trial.life===1500&&!trial.arts.length')
+    assert run('trial.depth===0&&trial.life===1300&&!trial.arts.length')
     click('trialConfirmLeave')
     click('trialLeave')
     assert run("trial===null")

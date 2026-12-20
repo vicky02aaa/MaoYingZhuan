@@ -19,7 +19,7 @@ for(let k=4;k<10;k++)for(let i of [0,1]){
    if(key==='o')assert.equal(p.beans,0)
    if(key==='j')assert.equal(p.combo,1)
  }
- setup();for(let j=0;j<3;j++){g.input(i,'i');run(16)}
+ setup();for(let j=0;j<3;j++){g.input(i,'i');run(16);while(g.freeze)run(1)}
  run(50);assert.equal(p.meter,0);assert.equal(p.beans,3)
  setup(308);for(let j=0;j<3;j++){g.input(i,'i');run(110)}
  assert(!p.phase2&&!p.phase3&&p.cd>0)

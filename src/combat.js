@@ -93,19 +93,19 @@ function tickStates(g,p){
  }
 }
 const scrolls=[
- ['风障','震退减速',9,4,28,12,42,22,168],
+ ['风障','移速+30%',6,4,28,12,42,22,168],
  ['牵丝','拉回硬直',8,8,4,18,52,26,295],
- ['地涌','岩浪易伤',9,7,18,14,68,32,216],
- ['疾行','雷印麻痹',8,4,6,14,39,21,84],
- ['天罚','锁地震眩',10,24,5,19,104,28,39],
- ['焚城','火浪灼烧',12,13,14,17,61,23,226],
- ['霜翎','逐击冰封',11,6,13,17,19,10,148],
- ['弦月','双斩流血',9,10,32,10,44,13,314]
+ ['地涌','减伤20%',6,7,18,14,68,32,216],
+ ['疾行','移速+20%',6,4,6,14,39,21,84],
+ ['天罚','锁地震眩',7,24,5,19,104,28,39],
+ ['焚城','灼烧缓速',8,13,14,17,61,23,226],
+ ['霜翎','逐击冰封',7,6,13,17,19,10,148],
+ ['弦月','命中流血',6,10,32,10,44,13,314]
 ];
 scrolls.forEach(([title,tip,cd,...m],n)=>moves['scroll'+n]=[...m,title]);
 // 共用装备编号与冷却，秘籍不生成攻击判定框。
-scrolls.push(['归元诀','立即回两豆',22],['镜返式','时缓背袭',12],['虚影步','虚化闪避',18],['金刚身','五秒霸体',24]);
-scrolls.push(['截脉指','封去一豆',12],['飞燕环','三刃护身',15],['归墟阵','牵引聚敌',16],['移形诀','闪身绕背',12]);
+scrolls.push(['归元诀','立即回两豆',22],['镜返式','时缓背袭',12],['虚影步','虚化闪避',14],['金刚身','五秒霸体',18]);
+scrolls.push(['截脉指','封去一豆',12],['飞燕环','三刃护身',15],['归墟阵','牵引聚敌',16],['移形诀','闪身绕背',9]);
 moves.drainPalm=[0,1,0,34,15,0,'截脉'];
 moves.swallowWing=[0,1,0,18,9,0,'飞燕'];
 moves.vortexEnd=[0,1,0,42,20,0,'归墟'];
@@ -119,7 +119,13 @@ const bookInfo=[
  '沧澜宗 · 前方布阵牵引 2 秒，阵内减速，收阵震起定身。起跳或冲刺可脱身。',
  '幻影阁 · 距离 240 内闪至敌后，否则前移 150。首段普攻强化，无无敌帧，墙边落在身前。'
 ];
-const describeBook=n=>n>=8?bookInfo[n-8]:n===6?'命中一、二、三段分别冻结 1.5、2.25、3 秒，可替身。':scrolls[n][1];
+const schoolNotes={0:'震退并减速敌人，自身移速 +30%，持续 3 秒。',2:'岩浪末击易伤，自身普通受击减伤 20%，持续 3 秒。',3:'突进雷印，自身移速 +20%，持续 3 秒。',5:'命中灼烧且减速 30%，持续 3 秒。',7:'任一斩命中流血 3 秒，重复命中刷新。'};
+Object.assign(statesInfo,{gust:['疾风','#87f5dc'],stone:['岩甲','#ffd28b'],fleet:['迅行','#9ddfff'],scorch:['灼缓','#ff9851']});
+function schoolDot(o,a){
+ if(a==='scroll5'){applyState(o,'burning',180,12);applyState(o,'scorch',180)}
+ if(a==='scroll7')applyState(o,'bleeding',180,8)
+}
+const describeBook=n=>schoolNotes[n]??(n>=8?bookInfo[n-8]:n===6?'命中一、二、三段分别冻结 1.5、2.25、3 秒，可替身。':scrolls[n][1]);
 moves.mirrorHit=[0,1,0,68,30,0,'镜返'];
 // 每次出招锁定当时的觉醒状态，防止中途退觉漏判或重复发射。
 const isTechnique=a=>specials.includes(a)||a==='second'||a==='extra'||a.startsWith('scroll');
@@ -186,21 +192,15 @@ class Arena{
  input(i,key,held={}){
  let p=this.p[i];if(this.end||this.intro||this.finalCut)return;
  if(!i)this.feed=[...this.feed.slice(-6),{key,dir:held.u?'↑':held.s?'↓':held.l?'←':held.r?'→':'',t:this.t}];
- // 同帧冲刺与普攻按组合技处理，避免按键到达顺序改变结果。
- const cmd={key,side:!!(held.r||held.l),u:!!held.u,s:!!held.s,x:+!!held.r- +!!held.l,ttl:10,frame:this.t};
- // 只认受击后新按下的替身，避免提前缓存误用。
- if(key==='escape'){
-   if(p.beans&&p.stun&&!p.escapeCD&&!p.broken&&!p.down&&p.chain&&p.life)p.buf.unshift({...cmd,key:'escape'});
-   return
+ // 只传递到当前模拟步。停帧内除了即时替身，输入不跨帧。
+ const cmd={key,side:!!(held.r||held.l),u:!!held.u,s:!!held.s,x:+!!held.r- +!!held.l,frame:this.t};
+ if(key==='escape'){if(this.freeze||this.slow)this.action(p,cmd);else if(p.stun)p.buf=[cmd];return}
+ if(this.freeze||this.slow||p.stun&&!p.down||p.block||p.down&&key!=='k')return;
+ const prev=p.buf[0];
+ if(prev&&prev.key!==key&&['j','lDash'].includes(key)&&['j','lDash'].includes(prev.key)){
+   p.buf=[{...(key==='j'?cmd:prev),dashKey:key==='lDash'?cmd:prev}];return
  }
- const prev=p.buf.at(-1);
- if(key==='lDash'&&prev?.key==='j'&&prev.frame===this.t)p.buf.splice(-1,0,cmd);
- else p.buf.push(cmd);
- // 匹配快速连按的节奏，已排队的纯普攻在前一击确认后再计时。
- if(key==='i'&&!p.stun)cmd.ttl=21+18*p.buf.filter(v=>v.key==='i').length;
- if(key==='j'&&!p.stun)cmd.ttl+=p.buf.filter(v=>v.key==='j').length*12+6;
- if(key==='j'&&!cmd.u&&!cmd.s&&!cmd.side)cmd.ttl+=Math.min(6,Math.max(0,p.buf.filter(b=>b.key==='j').length-1)*3);
- if(p.buf.length>5)p.buf.shift()
+ p.buf=[cmd]
  }
  think(){
  const [a,b]=this.p,dx=a.x-b.x,d=Math.abs(dx),dy=a.y-b.y;
@@ -251,6 +251,8 @@ class Arena{
  if(a.startsWith('scroll')){
    // 起手锁定落点，留给对手走位时间。
    p.sealX=this.p[1-p.i].x;
+   const buff={scroll0:'gust',scroll2:'stone',scroll3:'fleet'}[a];
+   if(buff)applyState(p,buff,180);
    p.originX=p.x;p.impact=null;
    p.chill=0;p.bladeHits=0;p.chillScale=0;p.extraCD=awakeCD(p,scrolls[p.scroll][2]*60);p.extraEarned=false;
    this.fx('notice',p.x,p.y-61,p.d,p.kind,scrolls[p.scroll][0],22)
@@ -308,7 +310,7 @@ class Arena{
  const basic=links.includes(a)||a==='riposte'&&p.kind<2;
  // 空挥仅开放普攻派生，不允许无代价冲刺取消。
  const whiff=links.includes(a)&&!p.hit&&p.f>=combatMove(p.kind,a,p.boost)[0]+combatMove(p.kind,a,p.boost)[1]+1;
- if(k==='j'&&p.cancel>6&&(links.includes(a)||airborne.includes(a)||a==='lift'))return false;
+
  if(a&&!((whiff||links.includes(a)&&p.hit)&&k==='j')&&!(p.cancel&&(
     (basic&&['j','i','extra','uShot'].includes(k))||
     (a==='breach'&&k==='j'&&p.f>=moves.breach[0]+5)||
@@ -317,10 +319,7 @@ class Arena{
     (k==='lDash'&&(basic||a==='air')&&!p.evaded))))return false;
  if((k==='i'&&p.cd)||(k==='extra'&&p.extraCD)||(k==='o'&&p.beans<4))return true;
  if(inDash){
-   const elapsed=stride.length-p.dash;
-   // 提早按攻会先滑到有效距离，再出手。冲过对手后按攻则回身。
-   if(k==='lDash'||elapsed<2)return false;
-   if(k==='j'&&dx*p.dd>0&&elapsed<9&&dist>(p.ground&&!b.u&&!b.s?93:64))return false;
+   if(k==='lDash'||k!=='j'&&stride.length-p.dash<2)return false;
    if(k!=='k'&&dist>1)p.d=Math.sign(dx)
  }
  if(p.states.root&&(k==='k'||k==='lDash'))return true;
@@ -434,11 +433,12 @@ class Arena{
  for(const cmd of p.buf)if(cmd.key==='j'&&cmd.frame===this.t-1&&!cmd.side&&(k.l||k.r)){
    cmd.side=true;cmd.x=x
  }
- for(let m=0;m<p.buf.length;m++)if(this.action(p,p.buf[m])){p.buf.splice(m,1);break}
- // 松开、改按抓投或气不足时结束连续远招。其他输入优先。
- if(fired&&k.uShot&&!k.s&&!p.a&&!p.buf.length&&!p.dash&&p.qi>=15)
+ const cmd=p.buf[0];p.buf=[];
+ if(cmd){
+   if(cmd.dashKey)this.action(p,cmd.dashKey);
+   this.action(p,cmd)
+ }else if(fired&&k.uShot&&!k.s&&!p.a&&!p.dash&&p.qi>=15)
    this.action(p,{key:'uShot',x:0,u:k.u});
- p.buf=p.buf.filter(b=>--b.ttl>0);
  const free=!p.stun&&!p.down&&!p.dash&&!p.a&&!p.block;
  if(free&&k.s&&p.ground){p.hold=true}
  else if(!p.block){p.hold=false;p.parry=0}
@@ -446,8 +446,8 @@ class Arena{
  p.guardAge=p.hold||p.block?p.guardAge+1:0;
  p.walk=free&&!p.hold&&!p.states.root?x:0;
  p.runFrame=p.walk?(p.runFrame+1)%16:0;
- const slow=p.states.cold?[.40,.25,.40,.55][p.rime||0]:p.states.wind?.35:p.states.pull?.30:0;
- let speed=p.walk*awakeRun(p)*(1-slow*(p.iron?.5:1))*(p.phaseTime&&p.perfect?1.4:1)*(p.ground?4.55:3.95);
+ const slow=Math.max(p.states.scorch?.30:0,p.states.cold?[.40,.25,.40,.55][p.rime||0]:p.states.wind?.35:p.states.pull?.30:0);
+ let speed=p.walk*(p.states.gust?1.30:p.states.fleet?1.20:1)*awakeRun(p)*(1-slow*(p.iron?.5:1))*(p.phaseTime&&p.perfect?1.4:1)*(p.ground?4.55:3.95);
  if(p.cancel)p.cancel--;
  if(p.dash){
    const n=stride.length-p.dash;
@@ -483,7 +483,7 @@ class Arena{
  if(a==='extra'&&p.kind===3&&f===1){p.vy=-6;p.ground=false;p.jumps=1}
  if(a==='riposte'&&f<=1)speed=p.d*Math.min([12,4,6,9][p.kind],Math.max(0,(o.x-p.x)*p.d-34));
  if(a==='rush'&&f<=m[1]){
-   speed=p.d*Math.min(f<=1?8:4,Math.max(0,(o.x-p.x)*p.d-27))
+   speed=p.d*Math.min(f<=1?23:8,Math.max(0,(o.x-p.x)*p.d-27))
  }
  if(a==='breach'&&f>=-2&&f<=2)speed=p.d*Math.min(4.8,Math.max(0,(o.x-p.x)*p.d-35));
  if(a==='wheel'||a==='heel')speed=p.d*(f<=m[1]?1.85:0);
@@ -546,7 +546,7 @@ class Arena{
  if(!wasGround&&p.ground){p.landing=5;if(!p.fall)this.fx('dust',p.x,p.y,p.d,p.kind,'',9)}
  if(!wasGround&&p.ground&&p.a==='dive'){this.shake=5;this.fx('dust',p.x,p.y,p.d,p.kind,'',14)}
  if(p.ground&&p.fall){p.fall=false;p.inv=0;p.down=18;p.stun=0;
- if(p.buf.some(b=>b.key==='k'&&b.ttl>=6)){p.buf=[];p.down=0;p.inv=18;this.fx('notice',p.x,p.y-62,p.d,p.kind,'受身')}}
+ if(p.buf.some(b=>b.key==='k')){p.buf=[];p.down=0;p.inv=18;this.fx('notice',p.x,p.y-62,p.d,p.kind,'受身')}}
  }
  box(p){
  if(!p.a)return null;
@@ -611,21 +611,21 @@ class Arena{
  const fin=finishers.indexOf(a);
  if(fin>=0){
    this.fx('ultimate',o.x,o.y-30,dir,fin,m[6],48);
-   this.freeze=Math.max(this.freeze,12)
+   this.freeze=Math.max(this.freeze,3)
  }
  let dam=Math.floor((a==="scroll2"&&p.f<=m[0]+12?12:m[3])*Math.max(fin>=0 ? .75 : .35,.9**o.chain));
  if(source>=4&&p.kind===source)dam=heroDamage(p,o,a,dam);
  if(bolt?.empowered)dam+=26;
  if(o.states.weak)dam=Math.floor(dam*1.12);
  if(p.states.ambush&&/^j[1-5]$/.test(a)){dam=Math.floor(dam*1.25);delete p.states.ambush}
- if(fin<0)dam=paceDamage(this,dam);
+ if(fin<0)dam=paceDamage(this,o.states.stone?Math.round(dam*.8):dam);
  if(this.trial)dam=this.trial.damage(p,o,a,dam);
  if(fin>=0){
    const special=p.boost&&ultimateRates[a];
    const bonus=a==='sky9'?0:a==='sky4'?14*(o.states.bleeding?.petals||0):14*p.meter;
    dam=special?Math.max(1,Math.round(o.maxHP*(special+bonus/BASE_HP))):Math.ceil(o.maxHP*ultimateRates.normal);
    if(o.life>0&&o.life<=o.maxHP*ultimateRates.normal&&dam>=o.life)
-     this.finalCut={frames:48,kind:p.kind,dir,side:p.i};
+     this.finalCut={frames:18,kind:p.kind,dir,side:p.i};
    if(this.trial&&p.i===0&&this.trial.has("finish"))p.qi=Math.min(100,p.qi+20);
    dam=Math.min(dam,o.life)
  }
@@ -682,8 +682,7 @@ class Arena{
    o.stun=duration;applyState(o,a==='scroll4'?'daze':'shock',duration);
    if(a==='scroll4'){o.vy=12;o.ground=false;o.fall=false}
  }
- if(a==='scroll5')applyState(o,'burning',180,12);
- if(a==='scroll7'&&++p.bladeHits===2)applyState(o,'bleeding',180,8);
+ schoolDot(o,a);
  if(a==='mirrorHit')o.stun=Math.round(40*controlScale(o));
  if(a==='drainPalm')applyState(o,'seal',120);
  if(a==='swallowWing'&&p.lastWing)o.stun=Math.round(23*controlScale(o));
@@ -743,6 +742,7 @@ class Arena{
  if(p.kind>=4&&source===p.kind)heroImpact(this,p,o,a,dir,bolt);
  if(!(source===7&&a==="sky7")&&(o.lifts>=3||o.chain>=12)){o.ice=0;o.inv=60;o.vy=4;o.fall=true;o.stun=50}
  this.shake=Math.max(this.shake,fin>=0?8:heavy?4:1.6);fx();
+ if(fin>=0)this.freeze=Math.min(this.freeze,3);
  const element={scroll0:'wind',scroll2:'weak',scroll3:'shock',dashSeal:'shock',scroll4:'daze',scroll5:'burning',burn:'burning',scroll6:'cold',scroll7:'bleeding',mirrorHit:'ambush',drainPalm:'seal',vortexEnd:'pull'}[a];
  this.fx(heavy?'heavy':'hit',o.x-dir*8,o.y-31,dir,p.kind,'−'+dam,23);
  Object.assign(this.effects.at(-1),{element,finishing:a==='extra'||a==='j5'||fin>=0})
@@ -770,8 +770,8 @@ class Arena{
    else if(!p.states.seal&&p.qi<100&&!p.dash&&++p.gasTick>=(p.awake||(p.i===0&&this.trial?.has('breath'))?4:6)){p.gasTick=0;p.qi++}
  }
  // 时缓只降战斗逻辑速率，秘籍时长及冷却继续按 60 Hz 计。
- if(this.slow>0&&--this.slow%4!==0)return;
- if(this.freeze){this.freeze--;return}
+ if(this.slow>0&&--this.slow%4!==0){for(const p of this.p)p.buf=[];return}
+ if(this.freeze){this.freeze--;for(const p of this.p)p.buf=[];return}
  if(this.events)this.partyTick();if(this.stage){terrainTick(this);mechanism(this)}
  let [l,r]=this.p,other=p=>p===l?r:l;
  // 双方按同一帧开始的位置判断贴身，避免后更新的一方提前看到对手跳起。
@@ -966,7 +966,7 @@ class Arena{
      let dmg=combatMove(source,a,p.a===a&&p.boost)[3];
      if(a==='scroll2'&&p.f<=moves.scroll2[0]+12)dmg=12;
      if(steel)dmg=Math.max(1,Math.round(dmg*.65));
-     dmg=paceDamage(this,dmg);if(this.trial)dmg=this.trial.damage(p,o,a,dmg);
+     dmg=paceDamage(this,o.states.stone?Math.round(dmg*.8):dmg);if(this.trial)dmg=this.trial.damage(p,o,a,dmg);
      o.life=Math.max(0,o.life-dmg);o.flash=3;
      if(isTechnique(a)){
        const flag=a.startsWith('scroll')?'extraEarned':'earned';
@@ -974,8 +974,7 @@ class Arena{
      }
      if(a==='scroll3')this.fields.push({p,target:o,age:0});
      if(a==='scroll0')applyState(o,'wind',120);
-     if(a==='scroll5')applyState(o,'burning',180,12);
-     if(a==='scroll7'&&++p.bladeHits===2)applyState(o,'bleeding',180,8);
+     schoolDot(o,a);
      if(p.a===a)p.cancel=10;
      this.fx('guard',o.x,o.y-31,d,o.kind,'霸体 −'+dmg,17);
      continue

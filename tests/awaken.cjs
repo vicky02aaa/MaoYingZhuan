@@ -23,7 +23,7 @@ for(let k=0;k<4;k++)for(let i=0;i<2;i++){
  function pace(active,key){
   setup(active);g.input(i,key)
   let ticks=0,shots=0
-  for(let t=0;t<180;t++){if(key==='j'&&t&&t%7===0&&t<=28)g.input(i,'j');let prev=p.qi,stop=g.freeze;step(1,key);if(!stop)ticks++
+  for(let t=0;t<180;t++){if(key==='j'&&p.hit&&p.cancel<=6&&!g.freeze)g.input(i,'j');let prev=p.qi,stop=g.freeze;step(1,key);if(!stop)ticks++
    if(prev>p.qi)shots++
    if(key==='j'?p.a==='j5'&&p.hit:shots===5)return ticks
   }
@@ -35,7 +35,7 @@ for(let k=0;k<4;k++)for(let i=0;i<2;i++){
  }
  for(const mode of ['move','jump','guard']){
    setup();g.input(i,'uShot');for(let t=0;t<18&&!o.stun;t++)step(1,'uShot')
-   while(o.stun>1)step(1,'uShot')
+   while(o.stun>0)step(1,'uShot')
    const hp=o.life
    if(mode==='jump')g.input(1-i,'k')
    const def=mode==='guard'?{s:true}:mode==='move'?{r:true}:{}
