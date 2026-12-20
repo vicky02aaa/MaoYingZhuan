@@ -1,5 +1,5 @@
 'use strict';
-const BASE_HP=1500,ultimateRates={normal:.25,sky4:416/1500,sky5:444/1500};
+const BASE_HP=1500,ultimateRates={normal:.25,sky4:416/1500,sky5:444/1500,sky9:.30};
 const cap=(v,l,h)=>Math.max(l,Math.min(h,v)), names=['夜无痕','白藏锋'];
 // 前摇、有效、收招、伤害、受击硬直、距离、招式名。以 60 Hz 为准。
 const moves={
@@ -268,7 +268,7 @@ class Arena{
    p.d=Math.sign(o.x-p.x)||p.d;
    this.fx('notice',p.x,p.y-63,p.d,p.kind,arts[p.kind][0][6],22)
  }
- if(finishers.includes(a)){p.beans=0;if((p.kind===4||p.kind===5)&&p.boost)p.awake=0}
+ if(finishers.includes(a)){p.beans=0;if((p.kind===4||p.kind===5||p.kind===9)&&p.boost)p.awake=0}
  }
  action(p,b){
  const k=b.key,a=p.a;
@@ -492,7 +492,7 @@ class Arena{
    const duration=Math.max(4,Math.abs(o.x-x0)/v);
    const lane=p.lane||0,empowered=lane===1&&p.kind===5&&p.meter>0;
    if(empowered){p.meter--;this.fx('notice',p.x,p.y-72,p.d,5,'剑意 · 裂空',20)}
-   this.shots.push({owner:p,source:p.kind,x:x0,y:lane<0?Math.min(298,p.y-10):y0,v:p.d*v,vy:lane<0?0:vy,age:0,duration,trail:[],lane,empowered,blood:p.kind===4&&p.boost})
+   this.shots.push({owner:p,source:p.kind,x:x0,y:lane<0?Math.min(298,p.y-10):y0,v:p.d*v,vy:lane<0?0:vy,age:0,duration,trail:[],lane,mudra:p.kind===9&&p.boost,empowered,blood:p.kind===4&&p.boost})
  }
  if(a==='rise'||a==='fan'){p.vy=-6;p.ground=false;p.jumps=1}
  if(this.sound)this.sound(({j1:'claw',j2:'turn',j3:'sweep',j4:'knee',j5:'finish',breach:'crush',wheel:'turn',heel:'finish',dive:'finish',rush:'finish',shot:'wave'})[a]||'swish')}
@@ -564,6 +564,7 @@ class Arena{
    const {from,end}=p.cut;
    return [Math.min(from,end)-18,p.y-92,Math.abs(end-from)+36,111]
  }
+ if(p.kind===9&&a==='up9')return [p.x-m[5],p.y-105,m[5]*2,130];
  if(p.kind===4&&a==='second')return [p.x-m[5],p.y-99,m[5]*2,111];
  if(p.kind>=4&&(a===openers[p.kind]||a==='second'||a==='extra'||a==='up'+p.kind||a==='down'+p.kind)){
    const r=m[5]+(a===openers[p.kind]?p.charge:0),back=a==='extra'?r*.65:18;
@@ -591,6 +592,7 @@ class Arena{
    return
  }
  if(def==='guard'){
+ if(o.kind===9&&o.guard>(heavy?25:10))sealGain(this,o,1);
  if(a==='scroll2'&&p.f>m[0]+12)o.guard-=20;
  o.guard-=(heavy?25:10)-(this.trial&&o.i===0&&this.trial.has('counter')?4:0);o.block=8;o.parry=0;o.vx=dir*1.8;
  if(o.guard<=0){o.guard=50;o.block=0;o.hold=false;o.stun=36;this.fx('parry',o.x,o.y-28,o.d,o.kind,'破防')}
@@ -611,7 +613,7 @@ class Arena{
  if(this.trial)dam=this.trial.damage(p,o,a,dam);
  if(fin>=0){
    const special=p.boost&&ultimateRates[a];
-   const bonus=a==='sky4'?14*(o.states.bleeding?.petals||0):14*p.meter;
+   const bonus=a==='sky9'?0:a==='sky4'?14*(o.states.bleeding?.petals||0):14*p.meter;
    dam=special?Math.max(1,Math.round(o.maxHP*(special+bonus/BASE_HP))):Math.ceil(o.maxHP*ultimateRates.normal);
    if(o.life>0&&o.life<=o.maxHP*ultimateRates.normal&&dam>=o.life)
      this.finalCut={frames:48,kind:p.kind,dir,side:p.i};
@@ -760,7 +762,7 @@ class Arena{
  // 抓取过程在双方移动完成后统一结算，避免左右玩家先后顺序影响投掷。
  for(const target of this.p)if(target.toss){
    const owner=other(target),k=owner.kind,d=owner.d;
-   if(owner.a!=='grab'||!target.stun||target.inv){target.toss=0;continue}
+   if(owner.a!=='grab'&&!(k===9&&owner.a==='second')||!target.stun||target.inv){target.toss=0;continue}
    const t=(10-target.toss)/9;
    target.x=cap(owner.x+d*(k===0||k===9?34-68*t:32-16*Math.sin(t*Math.PI)),14,(this.width-14));
    target.y=owner.y-[48,22,62,40,55,28,72,50,31,84][k]*Math.sin(t*2.8);
@@ -769,6 +771,10 @@ class Arena{
      target.vx=d*[-10,2,18,1.5,5,8,14,4,3,-10][k];target.vy=[-4,-3,-4,-8,-5,-4,-3,-6,-3,-7][k];
      target.fall=k===2||k===6||k===9;target.stun=32;
      if(!target.bounced&&k<3)target.rebound=k+1;
+     if(k===9&&owner.a==='second'){
+       target.vx=-d*5;target.vy=-4;target.fall=false;
+       owner.d=Math.sign(target.x-owner.x)||-d
+     }
      if(k===0)owner.d=-d;
      if(k===3)owner.cancel=7
    }
@@ -782,6 +788,11 @@ class Arena{
  let o=other(p);
  if(this.reversal?.actor===o)return true;
  if(o.kind>=4&&o.channel>0&&o.a==='down'+o.kind&&a!=='grab'&&!finishers.includes(a)){
+   if(o.kind===9){
+     const precise=o.f<=7;sealGain(this,o,precise?3:1);
+     o.d=Math.sign(p.x-o.x)||o.d;
+     if(precise){this.slow=10;this.slowOwner=o;o.inv=6;this.note(o,'明镜 · 三印')}
+   }
    if(o.kind===5){
      o.returnCut=true;o.meter=Math.min(3,o.meter+1);o.inv=5;
      this.slow=9;this.slowOwner=o
@@ -820,6 +831,11 @@ class Arena{
  this.fields=this.fields.filter(e=>{
    const o=other(e.p);e.age++;
    if(e.heroField){
+     if(e.heroField==='quakePalm'||e.heroField==='echoPalm'){
+       if(e.p.kind!==9)return false;
+       if(e.age>=e.wait&&this.contact(o,palmBox(e))&&add(e.p,e.heroField,e.d,9))return false;
+       return e.age<e.life
+     }
      if((e.heroField==='rift'?this.contact(o,[e.x-e.r,e.y-92,e.r*2,111]):Math.abs(o.x-e.x)<e.r&&Math.abs(o.y-e.y)<73)&&e.age>=e.wait){
        if(add(e.p,e.heroField,Math.sign(o.x-e.x)||e.d,e.kind))return false
      }
@@ -875,7 +891,7 @@ class Arena{
  s.age++;
  const wall=other(s.owner);
  const shield=this.fields.find(e=>e.heroField==='frostwall'&&e.p===wall&&Math.abs(s.x-e.x)<37&&Math.abs(s.y-e.y+36)<48);
- if(shield){shield.life=0;shield.wait=999;this.fx('guard',s.x,s.y,wall.d,wall.kind,'碎冰');return false}
+ if(shield&&!(s.source===9&&!s.lane)){shield.life=0;shield.wait=999;this.fx('guard',s.x,s.y,wall.d,wall.kind,'碎冰');return false}
  if(wall.a==='scroll0'&&wall.f>4&&wall.f<=32&&Math.abs(s.x-wall.x)<=168&&Math.abs(s.y-wall.y+50)<60){
    s.owner=wall;s.v*=-1;s.vy*=-1;s.back=false;s.age=0;s.offset=0;s.duration=Math.max(4,Math.abs(other(wall).x-s.x)/Math.abs(s.v));
    this.fx('parry',s.x,s.y,wall.d,wall.kind,'返风')
@@ -888,7 +904,7 @@ class Arena{
      s.v=cap(dx,-10,10);s.vy=cap(dy,-5,5)
    }
  }
- const radius=s.lane===1?(s.empowered?45:32):s.lane===-1?14:s.source===9?Math.min(33,12+s.age*.85):[8,12,9,10,17,19,14,11,12][s.source];
+ const radius=s.mudra?monkRadius(s):s.lane===1?(s.empowered?45:32):s.lane===-1?14:s.source===9?Math.min(33,12+s.age*.85):[8,12,9,10,17,19,14,11,12][s.source];
  const w=s.source===9?radius:s.source===4?19:11;
  if(s.x<wallInset||s.x>this.width-wallInset){
   this.fx('dust',cap(s.x,wallInset,this.width-wallInset),s.y,Math.sign(s.v),s.source,'',9);return false
@@ -917,7 +933,7 @@ class Arena{
  }
  for(const h of hits){
    const [p,o,a,d,def,source]=h;
-   if((o.iron||o.kind===6&&o.stance&&o.a===openers[6])&&!def&&!(source===7&&frostFrames[a])&&a!=='scroll6'&&a!=='grab'&&!finishers.includes(a)){
+   if((o.iron||o.kind===9&&o.meter===6&&['art9','extra','j5'].includes(o.a)||o.kind===6&&o.stance&&o.a===openers[6])&&!def&&!(source===7&&frostFrames[a])&&a!=='scroll6'&&a!=='grab'&&!finishers.includes(a)){
      // 单独结算伤害，完全跳过位移、冰封、拉扯和断招。
      let dmg=combatMove(source,a,p.a===a&&p.boost)[3];
      if(a==='scroll2'&&p.f<=moves.scroll2[0]+12)dmg=12;

@@ -858,7 +858,7 @@ function render(g,debug,shake){
      c.rotate(Math.atan2(s.y-(s.trail?.[0]?.[1]??s.y),Math.abs(s.v)));
      poly('#dfedff',-22,-6,15,0,-22,6,-12,0);poly(col,-20,5,15,0,-10,0)
    }else if(s.source===9){
-     const r=s.lane<0?14:s.lane>0?32:Math.min(33,12+s.age*.85);skyRing(0,0,r,r,col,2);
+     const r=monkRadius(s);mudra(0,0,r/29,s.lane===1?.12:1.24);skyRing(0,0,r,r,col,2);
      for(let j=0;j<10;j++)dot(r*Math.cos(j*rad/10+t*.15),r*Math.sin(j*rad/10+t*.15),3,'#ffec96')
    }else if(s.source===4){blossomDisc(s,t)}
    else if(s.source===5){poly(col,-12,-21,6,-6,9,0,6,6,-12,21,1,0);skyStroke([-9,-17,6,0,-9,17],'#fff',2)}
@@ -1419,9 +1419,14 @@ function legendGauge(p,team){
  rect(x-57,y-12,114,16,'#070f20dc');
  const txt=p.kind===5&&p.a==='art5'&&p.f===4&&p.charge>=18&&p.charge<=26?'松手！':p.kind===5&&p.awake?'无念':p.kind===4&&p.awake?'妖姬':p.kind===4&&p.fury?'暴走':p.charge&&p.f===4&&p.a===openers[p.kind]?'蓄力 '+Math.round(p.charge/45*100)+'%':p.stance?(p.kind===6?'守势':'柔劲'):h.resource;
  glyph(txt,x-24,y,h.color,10);
+ if(p.kind===9){
+   for(let i=0;i<6;i++)dot(x+5+i*8,y-4,3.3,i<p.meter?p.meter===6?'#fff6b1':'#ffbc43':'#536170');
+   return
+ }
  for(let i=0;i<3;i++)poly(i<p.meter?h.color:'#536170',x+9+i*15,y-4,x+14+i*15,y-9,x+19+i*15,y-4,x+14+i*15,y+1)
 }
 function legendField(e,t){
+ if(['echoPalm','quakePalm'].includes(e.heroField))return palmMark(e);
  if(e.heroField==='rift')return;
  const col=scar[e.kind];
  if(e.heroField==='phantom'){
@@ -1440,7 +1445,7 @@ function legendSky(p,o,t){
  const [left,top,width,height]=p.skyBox||field(p,o);
  const x=p.skyAim??cap(o.x,left,left+width),y=o.y-36;
  c.save();
- if(display.flash)rect(-50,0,740,360,k===5?'#0a1217e0':'#070418de');
+ if(display.flash)rect(-512,-512,Math.max(1664,left+width+1024),1300,k===5?'#0a1217e0':'#070418de');
  rect(left,top,width,height,col+'18');line(left,p.y-1,left+width,p.y-1,col,2);
  for(const edge of [left,left+width])line(edge,top,edge,top+height,col,2);
  if(f>=0&&f<m[1])skyStroke([p.x,p.y-30,x,y],col+'88',9);
@@ -1500,13 +1505,17 @@ function legendSky(p,o,t){
      if(f>=0)for(let j=1;j<16;j++)skyRing(x+j*7*Math.cos(a),y+j*5*Math.sin(a),4,2,j%2?'#e2befa':'#af68fc',1.4)
    }
  }else{
-   for(let i=0;i<3;i++)skySeal(320,200,80+i*32,t*.018*(i%2?1:-1),col,18);
-   for(let i=0;i<12;i++){
-     const a=i*rad/12+t*.013,u=320+Math.cos(a)*156,v=200+Math.sin(a)*134;
-     line(320+Math.cos(a)*75,200+Math.sin(a)*75,u,v,'#ffbb437a',17);
-     c.save();c.translate(u,v);c.rotate(a);rect(-15,-12,22,24,'#aa5825');
-     for(let n=0;n<4;n++){rect(-5,-13+n*7,18,6,'#fff0a1');rect(5,-12+n*7,6,4,'#ffa723')}
-     rect(-6,-5,8,18,'#ef9634');c.restore()
+   const center=p.x+(x-p.x)*.52;
+   for(let i=0;i<2;i++)skySeal(center,p.y-108,95+i*32,t*.012*(i?1:-1),'#ffd38766',16);
+   for(let i=0;i<44;i++){
+     const a=i*2.4,r=65+(i*57+t*2)%135;
+     const u=center+Math.cos(a)*r,v=p.y-108+Math.sin(a)*r*.74;
+     oval60(u,v,1+i%2,3+i%6,i%3?'#ffcd65':'#fff7c7',a+1.57)
+   }
+   if(f>=0)for(let j=-3;j<=3;j++){
+     const end=x+j*18;
+     stroke60('#ffce7266',6,end,y-150,end,y+27);
+     stroke60('#fff3ae',1,end,y-123,end,y+27)
    }
  }
  if(f>=0){
