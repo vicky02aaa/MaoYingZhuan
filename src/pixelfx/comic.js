@@ -37,7 +37,7 @@ const ComicFX=(()=>{
    z.seen.add(e);
    const type=classify(e);if(!type)continue;
    mapped.add(e);
-   if(e.landed&&g.effects.some(a=>a.slamFloor&&a.x===e.x&&a.y===e.y&&a.n===a.max))continue;
+   if(e.landed&&g.effects.some(a=>a.slamFloor&&a.x===e.x&&a.y===e.y&&a.max-a.n===e.max-e.n))continue;
    pending.push({e,type,priority:ranks[type]||0})
   }
   pending.sort((a,b)=>b.priority-a.priority);
@@ -52,7 +52,7 @@ const ComicFX=(()=>{
    const caption=priority>0&&display.flash&&display.quality>1&&g.t>=z.next;
    if(caption)z.next=g.t+14;
    const tier=movePresentation.presentationOf(e.color,e.move,false).tier;
-   h.emit(type,{x:e.x,y:e.y,d:e.d,eventId:++z.id,rank:e.rank,caption,tier,e})
+   h.emit(type,{x:e.x,y:e.y,d:e.d,eventId:++z.id,rank:e.rank,caption,tier,e,worldWidth:g.width})
   }
  }
  function paint(c,s,u){
@@ -84,9 +84,10 @@ const ComicFX=(()=>{
    c.save();
    const b=((s.seed+i*37)%97)/97;
    if(ground){
-    c.translate((i%2?1:-1)*(4+k*(12+b*34)),-k*(2+9*b));
+    c.translate((i%2?1:-1)*(10+k*(24+b*42)),-k*(2+9*b));
     c.scale(i%2?1:-1,1);
-    shape(i%3?col:'#fff4de',-10,1,1,-2,4,-6*b,12,0)
+    shape('#503f3b',-13,2,2,-4,9,-10*b,16,1);
+    shape(i%3?col:'#fff4de',-10,1,1,-2,8,-8*b,14,0)
    }else{
     c.rotate(wall||shield?(i/(count-1)-.5)*2.5:light?(b-.5)*1.4:i*6.283/count+.17);
     const r=(shield?23:light?12:9)+k*(11+24*b),l=(light?10:18+22*b)*(1-f)*(s.tier>1?1.2:1);
@@ -100,7 +101,7 @@ const ComicFX=(()=>{
   c.restore();
   if(!s.caption||f>.87||!display.flash||q===1)return;
   c.save();
-  c.translate(Math.max(38,Math.min(602,s.x+d*55)),Math.max(36,s.y-48-k*12));
+  c.translate(Math.max(38,Math.min(s.worldWidth-38,s.x+d*63)),Math.max(36,s.y-48-k*12));
   c.rotate(-.22);c.globalAlpha*=Math.min(1,(.87-f)*4);
   shape(ink,-36,15,-20,-14,35,-14,21,15);
   shape(col,-37,17,21,15,35,-9,24,19);

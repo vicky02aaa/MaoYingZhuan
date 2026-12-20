@@ -36,5 +36,9 @@ function exercise(){
   assert.equal(h.items.filter(x=>x.instance&&x.spec.type==='heavy').length,h.size());
   display.effects=false;ComicFX.tick(g);assert.equal(h.size(),0);display.effects=true;
  }
+ g.reset();
+ g.fx('dust',280,310,1,0,'',9);g.effects.at(-1).landed=true;
+ g.fx('dust',280,310,1,0,'',14);g.effects.at(-1).slamFloor=true;
+ g.tick();ComicFX.tick(g);assert.equal(ComicFX.host(g).size(),1,'delayed landing');
  console.log('depletion, budgets and clearing ok')
 }

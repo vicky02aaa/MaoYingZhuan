@@ -21,6 +21,11 @@ async function run(){
   for(let i=0;i<70&&!await js('!!window.__omGame');i++)await sleep(80);
   if(errors.length)throw Error(errors.join('\n'));
   const result=await js('('+exercise.toString()+')()');
+  if(result.movie?.length){
+   fs.mkdirSync('movie',{recursive:true});
+   result.movie.forEach((v,i)=>fs.writeFileSync('movie/'+i+'.jpg',Buffer.from(v.split(',')[1],'base64')));
+  }
+  delete result.movie;
   const images=result.images;delete result.images;
   console.log(JSON.stringify(result));
   if(last)assert.deepStrictEqual(result.log,last);
@@ -33,7 +38,7 @@ async function run(){
 }
 run().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{chrome.kill();setTimeout(()=>process.exit(process.exitCode||0),250)});
 async function exercise(){
- const modern=typeof ComicFX!=='undefined',images=[],log=[],types=[];
+ const movie=[],modern=typeof ComicFX!=='undefined',images=[],log=[],types=[];
  await Promise.all([pixelfxHitSpark,pixelAtlas,comboAtlas].map(i=>i.decode()));
  const tests=runChecks(),failed=Object.keys(tests).filter(k=>!tests[k].pass);
  const check=(v,msg)=>{if(!v)throw Error(msg)};
@@ -59,11 +64,14 @@ async function exercise(){
   drawOne(g);
   const crop=document.createElement('canvas');crop.width=462;crop.height=290;
   const x=i===6?818:365;
-  crop.getContext('2d').drawImage(canvas,x,390,462,290,0,0,462,290);
+  crop.getContext('2d').drawImage(canvas,x,i===6?340:390,462,290,0,0,462,290);
   images.push(crop.toDataURL());
   if(modern){
    const h=ComicFX.host(g),f=h.frame;tick(g);drawOne(g);check(f===h.frame,'paused');
-   for(let j=0;j<35;j++){g.tick();tick(g)}
+   for(let j=0;j<30;j++){
+    if(j<20){drawOne(g);movie.push(canvas.toDataURL('image/jpeg',.91))}
+    g.tick();tick(g)
+   }
    check(!h.items.some(it=>it.spec.type===type),'expired '+type)
   }
  }
@@ -72,5 +80,18 @@ async function exercise(){
  for(const name of ['keydown','keyup'])window.dispatchEvent(new KeyboardEvent(name,{code:'KeyJ',key:'j',bubbles:true}));
  for(let i=0;i<20;i++)updateGame();
  const key=G.p[1].life<life;
- return {modern,images,types,log,key,total:Object.keys(tests).length,failed}
+ const timing=[];
+ for(const quality of [1,2,3,4]){
+  display.quality=quality;
+  const g=new Arena(0,[0,1],true);g.p[0].x=270;g.p[1].x=325;
+  const samples=[];
+  for(let n=0;n<36;n++){
+   g.tick();if(n%6===0)g.fx('heavy',320,279,1,0,'',23);
+   tick(g);const t=performance.now();drawOne(g);
+   if(n>=6)samples.push(performance.now()-t)
+  }
+  samples.sort((a,b)=>a-b);
+  timing.push({quality,mean:+(samples.reduce((a,b)=>a+b)/30).toFixed(2),p95:+samples[28].toFixed(2)})
+ }
+ return {modern,movie,timing,images,types,log,key,total:Object.keys(tests).length,failed}
 }
