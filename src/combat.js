@@ -67,9 +67,10 @@ const statesInfo={
  shock:['麻痹','#ffe17e'],seal:['封气','#ffaf95'],pull:['牵引','#75dcff'],
  ambush:['伏击','#d5adff'],daze:['震眩','#ffd27b']
 };
-function applyState(p,id,time,dot=0){
+const awakenedDamage=(p,n,a)=>p.awake||p.boost&&p.a===a&&finishers.includes(a)?Math.round(n*115/100):n;
+function applyState(p,id,time,dot=0,owner=null){
  const prev=p.states[id];
- p.states[id]={time,total:time,interval:prev?.interval||60,dot}
+ p.states[id]={time,total:time,interval:prev?.interval||60,dot,empowered:!!owner?.awake,carry:0}
 }
 function controlScale(p){
  const scale=[1,.7,.45][p.controlDebt];
@@ -85,7 +86,9 @@ function tickStates(g,p){
    if(v.dot&&!--v.interval){
      v.interval=60;
      if(p.life&&!p.phaseTime&&!p.inv){
-       const dot=paceDamage(g,v.dot);p.life=Math.max(0,p.life-dot);
+       let dot=paceDamage(g,v.dot);
+       if(v.empowered){const extra=dot*15+v.carry,bonus=Math.round(extra/100);v.carry=extra-100*bonus;dot+=bonus}
+       p.life=Math.max(0,p.life-dot);
        g.fx('tickDamage',p.x,p.y-51,p.d,id,'−'+dot,24)
      }
    }
@@ -121,9 +124,9 @@ const bookInfo=[
 ];
 const schoolNotes={0:'震退并减速敌人，自身移速 +30%，持续 3 秒。',2:'岩浪末击易伤，自身普通受击减伤 20%，持续 3 秒。',3:'突进雷印，自身移速 +20%，持续 3 秒。',5:'命中灼烧且减速 30%，持续 3 秒。',7:'任一斩命中流血 3 秒，重复命中刷新。'};
 Object.assign(statesInfo,{gust:['疾风','#87f5dc'],stone:['岩甲','#ffd28b'],fleet:['迅行','#9ddfff'],scorch:['灼缓','#ff9851']});
-function schoolDot(o,a){
- if(a==='scroll5'){applyState(o,'burning',180,12);applyState(o,'scorch',180)}
- if(a==='scroll7')applyState(o,'bleeding',180,8)
+function schoolDot(o,a,p){
+ if(a==='scroll5'){applyState(o,'burning',180,12,p);applyState(o,'scorch',180)}
+ if(a==='scroll7')applyState(o,'bleeding',180,8,p)
 }
 const describeBook=n=>schoolNotes[n]??(n>=8?bookInfo[n-8]:n===6?'命中一、二、三段分别冻结 1.5、2.25、3 秒，可替身。':scrolls[n][1]);
 moves.mirrorHit=[0,1,0,68,30,0,'镜返'];
@@ -150,7 +153,7 @@ function combatMove(k,a,boost){
    m[0]=Math.max(1,Math.round((m[0]+7)/awakeSpeed)-7);
    m[2]=Math.round(m[2]/awakeSpeed)
  }else if(isTechnique(a)){
-   m[3]=Math.round(m[3]*1.15);m[5]=Math.round(m[5]*1.15)
+   m[5]=Math.round(m[5]*1.15)
  }
  boostedMoves.set(key,m);return m
 }
@@ -217,10 +220,10 @@ class Arena{
  if(!this.mode)return {s:this.dummy===1};
  if(this.mode===2)return {};
  if(--this.plan<=0){
- const tier=this.tier??2;this.plan=[24,14,7,6,3][tier]+Math.floor(this.rand()*[17,12,9,8,4][tier]);this.ai={};let k=this.ai,r=this.rand();
+ const tier=this.tier??2;this.plan=[27,17,9,7,4][tier]+Math.floor(this.rand()*[17,12,9,8,4][tier]);this.ai={};let k=this.ai,r=this.rand();
  const press=key=>this.input(1,key,k);
  if(this.stage&&navigate(this,b,a,k,press))return k;
- if(tier<2&&!b.stun&&r<[.66,.36][tier]){if(d<110)k.s=true;return k}
+ if(!b.stun&&!b.phase2&&!b.phase3&&r<[.72,.44,.15,.09,.045][tier]){if(d<110)k.s=true;return k}
  if(tier<2&&!b.stun)r=this.rand();
  if(b.phase2||b.phase3)press('i');
  else if(a.hold&&d<42&&r>.64){k.s=true;press('uShot')}
@@ -229,7 +232,7 @@ class Arena{
  else if(b.stun){if(r<.4)press('k')}
  else if(b.a&&b.hit&&b.cancel){if(b.a==='lift')press('k');else if(b.a==='air')press('i');else press('j')}
  else if(a.a&&d<80&&r<([.55,.5,.42,.32,.22][tier])){k.s=true}
- else if(tier>2&&!b.a&&d<=[0,0,0,140,195][tier]&&Math.abs(dy)<53&&r<(tier===4?.84:.57)){
+ else if(tier>2&&!b.a&&d<=[0,0,0,140,195][tier]&&Math.abs(dy)<53&&r<(tier===4?.75:.49)){
    if(b.beans===4)press('o');else if(tier===4&&d<=48&&r<.56)press('j');else if(!b.cd)press('i');else if(d<54)press('j');else if(!b.dc&&b.qi>=20){k[dx>0?'r':'l']=true;press('lDash')}else press('uShot')
  }
  else if(d>48){
@@ -331,7 +334,7 @@ class Arena{
  let wall=!p.ground&&(p.x<=30||p.x>=this.width-30)?p.x<this.width/2?1:-1:0;
  if(wall&&p.jumps<2){p.vx=wall*12;p.wall=wall;p.vy=-10;p.jumps=2;p.kickOff=9;
   this.fx('dash',p.x,p.y-12,wall,p.kind,'',14);this.fx('notice',p.x,p.y-52,wall,p.kind,'蹬墙',18)}
- else {if(p.coyote)p.jumps=0;p.coyote=0;if(p.jumps>=2)return false;p.vy=p.jumps?-8.52:-9.55;if(p.ground&&this.stage){p.vx+=p.ride||0;p.vy+=p.rise||0}p.jumps++}
+ else {if(p.coyote)p.jumps=0;p.coyote=0;if(p.jumps>=(p.awake?3:2))return false;p.vy=p.jumps?-8.52:-9.55;if(p.ground&&this.stage){p.vx+=p.ride||0;p.vy+=p.rise||0}p.jumps++;if(p.jumps===3)this.fx('notice',p.x,p.y-45,p.d,p.kind,'踏云',16)}
  if(inDash){if(!p.kickOff)p.vx=p.dd*3.8;p.dash=0;p.inv=0}
  p.ground=false;p.a='';p.cancel=0;p.hold=false;p.slip=0;this.fx('dust',p.x,p.y,p.d,p.kind,'',12);return true
  }
@@ -621,10 +624,12 @@ class Arena{
  if(p.states.ambush&&/^j[1-5]$/.test(a)){dam=Math.floor(dam*1.25);delete p.states.ambush}
  if(fin<0)dam=paceDamage(this,o.states.stone?Math.round(dam*.8):dam);
  if(this.trial)dam=this.trial.damage(p,o,a,dam);
+ if(fin<0)dam=awakenedDamage(p,dam,a);
  if(fin>=0){
    const special=p.boost&&ultimateRates[a];
    const bonus=a==='sky9'?0:a==='sky4'?14*(o.states.bleeding?.petals||0):14*p.meter;
    dam=special?Math.max(1,Math.round(o.maxHP*(special+bonus/BASE_HP))):Math.ceil(o.maxHP*ultimateRates.normal);
+   dam=awakenedDamage(p,dam,a);
    if(o.life>0&&o.life<=o.maxHP*ultimateRates.normal&&dam>=o.life)
      this.finalCut={frames:18,kind:p.kind,dir,side:p.i};
    if(this.trial&&p.i===0&&this.trial.has("finish"))p.qi=Math.min(100,p.qi+20);
@@ -683,7 +688,7 @@ class Arena{
    o.stun=duration;applyState(o,a==='scroll4'?'daze':'shock',duration);
    if(a==='scroll4'){o.vy=12;o.ground=false;o.fall=false}
  }
- schoolDot(o,a);
+ schoolDot(o,a,p);
  if(a==='mirrorHit')o.stun=Math.round(40*controlScale(o));
  if(a==='drainPalm')applyState(o,'seal',120);
  if(a==='swallowWing'&&p.lastWing)o.stun=Math.round(23*controlScale(o));
@@ -970,14 +975,14 @@ class Arena{
      if(a==='scroll2'&&p.f<=moves.scroll2[0]+12)dmg=12;
      if(steel)dmg=Math.max(1,Math.round(dmg*.65));
      dmg=paceDamage(this,o.states.stone?Math.round(dmg*.8):dmg);if(this.trial)dmg=this.trial.damage(p,o,a,dmg);
-     o.life=Math.max(0,o.life-dmg);o.flash=3;
+     dmg=awakenedDamage(p,dmg,a);o.life=Math.max(0,o.life-dmg);o.flash=3;
      if(isTechnique(a)){
        const flag=a.startsWith('scroll')?'extraEarned':'earned';
        if(!p[flag]){p[flag]=true;p.beans=Math.min(4,p.beans+1)}
      }
      if(a==='scroll3')this.fields.push({p,target:o,age:0});
      if(a==='scroll0')applyState(o,'wind',120);
-     schoolDot(o,a);
+     schoolDot(o,a,p);
      if(p.a===a)p.cancel=10;
      this.fx('guard',o.x,o.y-31,d,o.kind,'霸体 −'+dmg,17);
      continue

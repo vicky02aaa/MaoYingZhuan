@@ -12,7 +12,7 @@ for(let k=0;k<4;k++)for(let i=0;i<2;i++){
  function step(t,key,def={}){let keys=[{},{}];if(key)keys[i][key]=true;keys[1-i]=def;while(t--)g.tick(keys)}
  for(const active of [false,true]){
   setup(active);p.qi=0;step(60);ok(p.qi===(active?15:10),'gas')
-  setup(active);g.input(i,'uShot');step(45);ok(1500-o.life===[30,30,43,35][k],'damage')
+  setup(active);g.input(i,'uShot');step(45);ok(1500-o.life===(active?[35,35,49,40]:[30,30,43,35])[k],'damage')
  }
  for(const a of [openers[k],'second','extra','scroll0','scroll1','scroll2','scroll3']){
    setup();g.start(p,a);let m=moveOf(k,a);p.f=m[0]+(a==='scroll0'?25:a==='scroll2'?13:1)

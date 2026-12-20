@@ -597,7 +597,7 @@ function draw(){
  if(a.phase3)s='三段 '+(Math.ceil(a.phase3/6)/10).toFixed(1)+' 秒　再按 '+keyName(bind[0][8])+'　第三段 · '+extraSkills[a.kind][6];
  if(a.pursue&&b.stun)s='撞墙追击　·　再按 '+keyName(bind[0][4])+'　'+arts[a.kind][4];
  if(G.depth&&!debug)s='下层 · '+depths[G.mapId]+' · '+propHint(G.mapId);else if(G.props?.length&&!debug&&!a.a&&!a.phase2&&!a.phase3&&!a.pursue)s='乱斗 · '+propHint(G.mapId);
- if(a.awake&&!debug&&!a.phase2&&!a.phase3&&!a.pursue)s+='　│　觉醒 · 攻速约 +22%　冷却 −20%　移速 +'+Math.round((awakeRun(a)-1)*100)+'%';
+ if(a.awake&&!debug&&!a.phase2&&!a.phase3&&!a.pursue)s+='　│　觉醒 · 三连跳 · 伤害 +15% · 攻速约 +22%　冷却 −20%　移速 +'+Math.round((awakeRun(a)-1)*100)+'%';
  write('stats',(record?'● 录制 '+(tape.length/60).toFixed(1)+'s　':loop?'循环回放　':'')+(panel==='step'?'逐帧　. 前进　Esc 继续　│　':'')+s);
  let p=a.show>=b.show?a:b;
  let html=p.show?'<span class="total">'+p.combo+'</span> 连击<br>'+p.sum+' 伤害':'';

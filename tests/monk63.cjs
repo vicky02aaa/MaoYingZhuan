@@ -11,7 +11,7 @@ for(const side of [0,1]){
    const {g,p,o,run}=setup(140)
    if(awake){p.power=100;g.input(side,'wake');run(1);assert.equal(p.meter,6)}
    p.beans=4;g.input(side,'o');run(65)
-   assert.equal(o.life,awake?1050:1125);assert(!p.awake)
+   assert.equal(o.life,awake?982:1125);assert(!p.awake)
  }
  {
    const {g,p,o,run}=setup()

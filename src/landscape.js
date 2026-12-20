@@ -323,23 +323,6 @@ function drawRelic(s,t){
  rect(-21,-39,42,13,'#14222cee');glyph(s.cd?Math.ceil(s.cd/60)+'s':kind,0,-29,col,10);c.restore()
 }
 
-function underworld(g){
- const k=g.mapId,ink='#091420',fire=k===5||k===10?'#75faff':k===7?'#ccacff':'#ff9953';
- grad(0,360,ink,g.stage.hue+'bf',ink);
- for(let i=-1;i<12;i++){
-  const x=i*70-(g.cam.x-416)*.1,y=67+Math.sin(i*13+k)*43;
-  if([3,7,8,9].includes(k)){
-   rect(x,0,13,360,'#081322ad');rect(x,48,71,9,ink);line(x+22,0,x+22,y,'#17151c',2);
-   glow(x+22,y,49,fire+'77');rect(x+17,y,10,21,fire);rect(x+16,y,12,3,ink)
-  }else{
-   poly('#091622ce',x-44,-8,x+45,-8,x+12,y+28,x,y-5);
-   poly('#101e2bca',x-56,360,x+19,180+y,x+34,234+y,x+67,360);
-   line(x+11,0,x+12,y+23,fire+'55',1)
-  }
-  for(let j=0;j<5;j++)rect(x+j*14,(i*97+j*33+900-g.clock*(.25+j*.08)%360)%360,2,4,fire+'99')
- }
- glyph(depths[k],320,95,'#ffe5aa',14)
-}
 function drawRuin(g){
  const h=g.hazard,k=g.mapId;
  if(!g.depth){
@@ -380,47 +363,4 @@ function rocks(g,x,y,t,size){
   poly(i%3?'#ad6945':'#ffe5a0',-w,-w,w*2,-w*.6,0,-w*.2);
   c.restore()
  }
-}
-function drawCollapse(g,shake){
- const t=g.drop,k=g.mapId,hot=[1,5,10].includes(k)?'#75faff':'#ff8938',f=cap((t-8)/34,0,1),v=f*f;
- const x=320+(g.breach-g.cam.x)*g.cam.z;
- if(t<10)backdrop(g);else underworld(g);
- rect(-10,-10,670,390,'#080b18a6');
- if(shake)c.translate(Math.sin(t*3)*5*(1-f),Math.cos(t*2)*3);
- for(let i=0;i<47;i++){
-  const u=(i*89)%660,y=(900+i*133-v*1750)%510-100;
-  line(u,y,u,y+20+i%7*13,i%4?'#ffefce52':hot,1+i%3)
- }
- const floor=292-v*695;
- for(let d of [-1,1]){
-  c.save();c.translate(x+d*t*2,floor);c.rotate(-d*t*.026);
-  for(let j=0;j<14;j++){
-   const a=j*52*d,b=a+52*d;
-   poly('#182435',a,0,b,0,b,29+j%4*8,a+20*d,59,a,24);
-   line(a,0,b,0,hot,5);line(a,3,b,3,'#fff7c6',2)
-  }
-  c.restore()
- }
- if(t<21){
-  glow(x,floor,190,hot+'99');
-  for(let j=0;j<18;j++){
-   const a=j*2.4,r=50+t*19;
-   poly(j%2?hot:'#fff1bc',x-4,floor,x+Math.sin(a)*r,floor-Math.abs(Math.cos(a))*r,x+5,floor)
-  }
-  skyRing(x,floor,31*t,6*t,'#fff4ba',4,0)
- }
- for(let j=0;j<12;j++){
-  const a=(j*197)%700-30,y=(j*111+820-v*720)%570-130;
-  c.save();c.translate(a,y);c.rotate(j+t*.07);rect(-36,-6,72,13,'#111c28');rect(-36,-6,72,3,hot);c.restore()
- }
- for(const p of g.p){
-  const a=(320+(p.x-g.cam.x)*g.cam.z)*(1-f)+(p.x<=g.p[1-p.i].x?242:398)*f;
-  const y=285-115*Math.sin(f*Math.PI);
-  c.save();c.translate(a,y);c.scale(1.25,1.25);c.rotate(p.d*Math.sin(f*Math.PI)*(p.stun?2.8:-.42));
-  cat({...p,x:0,y:0,a:'',ground:false,vy:10,trail:[]},g.t+t);c.restore()
- }
- rocks(g,x,298-v*288,t,1.75);
- if(t>30)rect(-10,310+(42-t)*16,670,60,g.stage.hue);
- rect(-10,-10,670,37,'#07121c');rect(-10,333,670,38,'#07121c');
- glyph('破 境  ·  '+depths[k],320,66,'#ffe3aa',21)
 }
