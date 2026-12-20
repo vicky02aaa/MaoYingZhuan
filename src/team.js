@@ -108,7 +108,7 @@ class Squad extends Arena{
   }
   super.step(p,o,k);
   if(p.kind===2&&p.a==='shot'&&p.f===moveOf(2,'shot')[0]+1){
-   const s=this.shots.at(-1);if(s?.owner===p&&!s.lane){s.short=true;for(let dy of [-2.65,2.65])this.shots.push({...s,vy:s.vy+dy})}
+   const s=this.shots.at(-1);if(s?.owner===p&&!s.lane&&s.source===2){s.short=true;for(let dy of [-2.65,2.65])this.shots.push({...s,trail:[],vy:s.vy+dy})}
   }
  }
  box(p){
@@ -386,6 +386,7 @@ const branches=[
 ].map(row=>row.split(' '));
 for(let k=0;k<10;k++){
  const kit=styles[k],bonus=[13,15,18,13,24,10,19,12,17,30][k];
+ const art=rangedArts[k];branches[k].splice(2,2,art[1],art[2]);kit.shot=kit.shot.slice();kit.shot[6]=art[0];kit.tip=art[3];
  for(let i=1;i<=5;i++){
    const a='j'+i,m=kit[a]=moveOf(k,a).slice();
    m[5]+=bonus;
