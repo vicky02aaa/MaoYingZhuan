@@ -635,7 +635,7 @@ function updateGame(){
  let [keys,list]=tape[cursor++%tape.length];
  held[1]={...keys};for(let [k,h] of list)G.input(1,k,h)
  }
- G.tick(held);InkFX.tick(G)
+ G.tick(held);ComicFX.tick(G);InkFX.tick(G)
 }
 function frame(now){
  acc+=Math.min(80,now-last);last=now;

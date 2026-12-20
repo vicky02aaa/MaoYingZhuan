@@ -573,7 +573,7 @@ class Arena{
  if(p.y<150&&p.vy<0&&p.y<110)p.vy=Math.max(p.vy,-3);
  if(this.stage){if(p.ground)p.coyote=0;else if(wasGround&&!p.jumps&&p.skip===-1)p.coyote=6;p.ride=p.rise=0}
  if(!p.ground&&p.jumps===0)p.jumps=1;
- if(!wasGround&&p.ground){p.landing=5;if(!p.fall)this.fx('dust',p.x,p.y,p.d,p.kind,'',9)}
+ if(!wasGround&&p.ground){p.landing=5;if(!p.fall){this.fx('dust',p.x,p.y,p.d,p.kind,'',9);this.effects.at(-1).landed=true}}
  if(!wasGround&&p.ground&&p.a==='dive'){this.shake=5;this.fx('dust',p.x,p.y,p.d,p.kind,'',14);this.effects.at(-1).slamFloor=true}
  if(p.ground&&p.fall){p.fall=false;p.inv=0;p.down=18;p.stun=0;
  if(p.buf.some(b=>b.key==='k')){p.buf=[];p.down=0;p.inv=18;this.fx('notice',p.x,p.y-62,p.d,p.kind,'受身')}}
@@ -785,7 +785,7 @@ class Arena{
   if(this.sound){this.sound('impact'+rank);if(strikeSlot[a]!=null)this.sound('accent'+source+strikeSlot[a])}
   o.recoilDir=dir*o.d;o.recoilRank=rank
  }
- Object.assign(this.effects.at(-1),{rangeLane:a==='shot'&&bolt?bolt.lane:undefined,comboSlot:strikeSlot[a],lowStrike:a==='low',rank:rank||(a==='shot'?4:0),element,finishing:a==='extra'||a==='j5'||fin>=0})
+ Object.assign(this.effects.at(-1),{move:a,rangeLane:a==='shot'&&bolt?bolt.lane:undefined,comboSlot:strikeSlot[a],lowStrike:a==='low',rank:rank||(a==='shot'?4:0),element,finishing:a==='extra'||a==='j5'||fin>=0})
  }
  tick(keys=[{},{}]){
  if(this.end)return;

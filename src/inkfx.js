@@ -69,6 +69,7 @@ const InkFX=(()=>{
   advance(g,s);
   for(const e of g.effects){
    if(s.seen.has(e))continue;s.seen.add(e);
+   if(ComicFX.owns(e))continue;
    const shatter=e.type==='break'||e.txt==='破防';
    const n=shatter?46:e.type==='guard'?13:e.type==='parry'?30:e.slamFloor?34:e.rangeLane!=null?26:e.rank?5+3*e.rank:0;
    if(n)burst(s,e.x,e.y,e.d,e.color,n,shatter?6:4,shatter||e.slamFloor?2:0,shatter?'#ffa449':e.type==='guard'?'#75dfff':tone[e.color])

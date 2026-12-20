@@ -1,0 +1,46 @@
+name: Comic FX regression and release
+on:
+  push:
+    branches: [release-v066-pfx2]
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify scripts and build
+        run: |
+          for f in src/*.js src/*/*.js client.js; do node --check "$f"; done
+          for f in tests/*.cjs; do if [[ "$f" != tests/browser-pfx2.cjs ]]; then node "$f"; fi; done
+          python3 build.py
+      - name: Compare both games in Chrome
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y fonts-noto-cjk
+          export CHROMIUM=$(which google-chrome)
+          google-chrome --version
+          node tests/browser-pfx2.cjs *pfx.2.preview.1.html *pfx.2.html
+      - name: Compose comparison
+        run: |
+          python3 -m pip install Pillow
+          python3 tests/compare-pfx2.py
+          mkdir -p evidence
+          cp *.html.json comparison.jpg evidence/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f evidence
+          git commit -m "Record browser evidence for $GITHUB_SHA"
+          git push origin HEAD:refs/heads/evidence-pfx2-$GITHUB_RUN_ID
+      - name: Release verified build
+        if: hashFiles('release-pfx2.md') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git archive --format=zip -o MaoYingZhuan-v0.6.6-pfx.2.zip "$GITHUB_SHA" src assets tests index.html client.js style.css build.py README.md release-pfx2.md
+          gh release create v0.6.6-pfx.2 --target "$GITHUB_SHA" --title "猫影传 · 八门 v0.6.6-pfx.2 · 七式入画" --notes-file release-pfx2.md *pfx.2.html MaoYingZhuan-v0.6.6-pfx.2.zip comparison.jpg *pfx.2.html.json
+          gh release view v0.6.6-pfx.2 --json url,assets,tagName

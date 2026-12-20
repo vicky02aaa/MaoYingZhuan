@@ -793,6 +793,7 @@ function render(g,debug,shake){
  for(const p of g.p)if(p.a.startsWith('scroll'))drawSchool(p);
  for(const p of g.p)if(finishers.includes(p.a))drawHeavens(p,g.p[1-p.i],t);
  InkFX.begin(g);
+ ComicFX.draw(g,'back',c);
  const order=g.p[0].a&&!g.p[1].a?[g.p[1],g.p[0]]:g.p;
  for(let p of order){
  let y=310;if(!g.flat)for(let [l,r,h,,active] of (g.tiles||pads))if(active!==false&&p.x>=l&&p.x<=r&&p.y<=h)y=Math.min(y,h);
@@ -919,10 +920,19 @@ function render(g,debug,shake){
  c.restore();
  if(debug)rect(s.x-8,s.y-5,16,10,'#ffa55c77');
  }
+ ComicFX.draw(g,'front',c);
  for(let e of g.effects){
  if(!display.effects&&e.type!=='break'&&e.type!=='parry'&&e.type!=='guard')continue;
  let f=1-e.n/e.max,x=e.x,y=e.y;
  c.save();c.globalAlpha=Math.min(1,1.8*(1-f));
+ if(ComicFX.owns(e)){
+   if(e.txt){
+    const guard=e.type==='guard'||e.type==='parry',broken=e.txt==='破防';
+    const tint=broken?'#ffdb78':e.element?statesInfo[e.element][1]:guard?'#8df6ff':e.finishing?'#ffad5a':'#ffe59f';
+    glyph(e.txt,cap(x+e.d*12,32,g.width-32),y-22-f*28,tint,broken||e.finishing?16:12)
+   }
+   c.restore();continue
+ }
  InkFX.event(e,f);
  if(e.rank&&display.effects&&e.rangeLane==null&&!pixelImpact(e,f))hitFlare(e,f);
  if(e.type==='wallBurst'){
