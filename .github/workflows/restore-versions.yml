@@ -1,0 +1,112 @@
+name: Restore MaoYingZhuan versions
+on:
+  push:
+    branches: [release-backfill-0628]
+permissions:
+  contents: write
+concurrency: maoyingzhuan-backfill
+jobs:
+  restore:
+    if: github.repository == 'vicky02aaa/MaoYingZhuan' && github.actor == 'vicky02aaa'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check history and publish missing releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        shell: python
+        run: |
+          """Restore checked game commits, then fill missing GitHub releases. Never replace a tag or asset."""
+          import hashlib, os, re, subprocess as sp, json, pathlib, time, urllib.request, urllib.error, sys, zipfile
+          P=pathlib.Path
+          refs={"phase2-preview":"c47ea749319f2bf9e02cee3347d5cc33dca3ecf1","v0.2.0":"e98b0b02a303f42fd5056dd9b0765d50ac7b1179","v0.3.0":"9768fd97a17b1a647bfb0125abf6256fb8abd9e5","v0.3.1":"93da82af53967b411907aec3429c2cb5ea808820","v0.3.10":"b944d3313db12801ed54322599e59bc3776c67be","v0.3.2":"5355468aa176532e505535ecd9886d856680d46c","v0.3.3":"679418bd8533c9eec52f24fc3661ecb9c93fd487","v0.3.4":"d3d5d07027cca2d051292dddb3e3f96a3884cb2c","v0.3.5":"d3578f2690adf85b9762f25ce2a7edde2eb877ae","v0.3.6":"c79558c6a866aa4b8fc2013ca6030bd54b8f5405","v0.3.7":"853e87ee019824f17e85f050b28de8916506ea53","v0.3.8":"5d09e9d2b9ba0f76df98b853bd394fd8157c3666","v0.3.9":"56d4582642086f34bbdda911df96677ea3326d7f","v0.4.0":"e152083859aff126b76ebf79ec56e02f4a6dbdfe","v0.4.1":"22a33099c628a4e213ab1305aa0a3e3405432c52","v0.4.2":"2579f17dcc428d926acd85a9d10889f5bf528d2e","v0.4.3":"24f2762a59e14199e53577454fc1d374470f6ed6","v0.4.4":"a495e8f5a992143c2c02ad2e588042bf1e781316","v0.4.5":"a09286033f051984443e02e92e80b65b4c12d1b9","v0.4.6":"0971aeeee42675ed9c5f47217c8b64ade19b6a65","v0.4.7":"a57685daf5c8f75b4c2dcf800412d1c429ffeca9","v0.4.8":"73a64a0f4a95500e24542917d9d534c8e956bdcd","v0.4.9":"b065af3b905762db0607204bdfeea802f3e2b68d","v0.5.0":"c8116ed787cd6bf085e514a1952b227bc52683b0","v0.5.1":"54567afb905ab36ae37fb38650d646e49e65cfc5","v0.5.2":"8c3fab1122730d37dae238a5b736425e7b6b6549","v0.5.3":"82b152f8e7b211050d25f9c89c59115cbe16f717","v0.5.4":"556ea3a321739232806bb2c908d2fe82257d5b7b","v0.5.5":"74263f7aaba237cf0a36f670f572118e56fc9eb8","v0.5.6":"ae7ac7174fb94a6ac72c74ba1802e12338be1fd0","v0.5.7":"4b9bc834c43f39fd88e9a77c34e7ef61513d551e","v0.5.8":"6924dad173fe6fae29b3254479a151bc2f806563","v0.6.0":"05a0d9b9ce765992a0e864ff224004b7e27a13c8","v0.6.1":"aa70548f979f43a9b5f636fd69c176af23ca9d2b","v0.6.1-ink":"bfc252da54473e8f73a236d55abaf80b79bcacd4","v0.6.2":"8f60499938aa9da0cfe7df586f47a5bd7a8c5756","v0.6.2.1":"c41ee04af66c05be99da13ada137099d34fd2a51","v0.6.2.2":"943a61001fd1f44a004b3d29ea1c9442a4e5ba1d","v0.6.2.3":"4fb692a84ebb31fd626e080025479a7e3e989528","v0.6.2.4":"60b99da4732d3d6b1f275ac44559d6d9527262d8","v0.6.2.5":"8689e11e3e68dc7f52298621942c7e6e25d9899f","v0.6.2.6":"3ce3a60a72f9541310db7c9c595b3b23c811c43d","v0.6.2.7":"33868f00870dd77743cecae933d3b1d6fed80afd","v0.6.2.8":"a61f7f3f1f6894b97e9f38792537c97303a1a29c"}
+          old=set(list(refs)[:14])
+          latest='v0.6.2.8'
+          def git(*args):
+              return sp.check_output(['git',*args]).decode().strip()
+          def import_history():
+              bundle='archive/versions.bundle'
+              assert hashlib.sha256(P(bundle).read_bytes()).hexdigest()=='01af5e10007e51757047c0769895594ea99e396455b67c1bb5b2d1e163216ddc'
+              git('fetch','--no-tags',bundle,'refs/heads/master')
+              pushes=[]
+              for tag,sha in refs.items():
+                  ref='refs/tags/'+tag
+                  if sp.run(['git','show-ref','--verify','--quiet',ref]).returncode:
+                      assert tag not in old,tag
+                      git('tag',tag,sha)
+                      pushes.append(ref)
+                  assert git('rev-parse',ref)==sha,tag
+              top=git('rev-parse','origin/main')
+              if top=='3e4e457eccecf34909ea9353e208e4c14be56d0b':
+                  joined=git('commit-tree',latest+'^{tree}','-p',refs[latest],'-p',refs['v0.4.1'],'-m','合并猫影传两段历史，主分支同步至 v0.6.2.8')
+                  pushes.append(joined+':refs/heads/main')
+              else:
+                  assert git('rev-parse',top+'^{tree}')==git('rev-parse',latest+'^{tree}')
+              if pushes:git('push','--atomic','origin',*pushes)
+          def make(tag):
+              root=P(os.environ['RUNNER_TEMP'])/tag
+              root.mkdir(exist_ok=True)
+              name='MaoYingZhuan-'+tag
+              src=root/(name+'-source.zip')
+              git('archive','--format=zip','-o',str(src),tag)
+              with zipfile.ZipFile(src) as z:
+                  assert not z.testzip()
+                  read=lambda p:z.read(p).decode()
+                  html=read('index.html').replace('<link rel="stylesheet" href="style.css">','<style>'+read('style.css')+'</style>')
+                  html=re.sub(r'<script src="([^"]+)"></script>',lambda m:'<script>\n'+read(m[1])+'\n</script>',html)
+              assert '<script src=' not in html and '<canvas' in html and (tag=='phase2-preview' or tag in html),tag
+              js='\n'.join(re.findall(r'<script>(.*?)</script>',html,re.S))
+              assert js
+              sp.run(['node','--check'],input=js.encode(),check=True)
+              game=root/(name+'-game.html')
+              game.write_text(html)
+              if tag==latest:assert hashlib.sha256(game.read_bytes()).hexdigest()=='b7c39e2a4a90f5f6756f984e77b5d5893ab56e9f362c7929bf2bdbe7877510e2'
+              return game,src
+          repo='vicky02aaa/MaoYingZhuan'
+          api='https://api.github.com/repos/'+repo+'/releases'
+          def request(url,body=None,method=None):
+              binary=isinstance(body,bytes)
+              data=body if binary or body is None else json.dumps(body).encode()
+              assert url.startswith((api,'https://uploads.github.com/repos/'+repo+'/releases/'))
+              headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Content-Type':'application/octet-stream' if binary else 'application/json','User-Agent':'MaoYingZhuan-release'}
+              for i in range(4):
+                  try:
+                      with urllib.request.urlopen(urllib.request.Request(url,data,headers,method=method),timeout=75) as r:return json.load(r)
+                  except urllib.error.HTTPError as e:
+                      print(e.code,e.read()[:350],flush=True)
+                      if e.code not in (429,403,502,503) or i==3:raise
+                      time.sleep(int(e.headers.get('Retry-After',60)))
+          def release():
+              builds={t:make(t) for t in refs if t not in ('v0.4.0','v0.3.10')}
+              seen={r['tag_name']:r for r in request(api+'?per_page=100')}
+              for tag,pair in builds.items():
+                  row=seen.get(tag)
+                  if row and not row['draft']:continue
+                  title=git('log','-1','--format=%s',tag).replace(tag,'').strip(' ·')
+                  if tag=='v0.4.1':title='八门 · 门派技配置'
+                  if tag=='v0.4.2':title='八门 · 历史源码快照'
+                  if tag=='phase2-preview':title='影动 · 二期预览'
+                  note='依据留存版本补发。下载 game.html 文件后，可用桌面浏览器离线打开。source.zip 为对应标签的完整源码。\n\n提交 `'+git('rev-parse',tag+'^{commit}')+'`\n\n'+ '\n'.join('- `'+hashlib.sha256(p.read_bytes()).hexdigest()+'`  '+p.name for p in pair)
+                  if not row:
+                      row=request(api,dict(tag_name=tag,target_commitish=git('rev-parse',tag+'^{commit}'),name='猫影传 '+tag+' · '+title,body=note,draft=True,prerelease=tag=='phase2-preview'))
+                  assert row['body']==note and row['draft']
+                  assets={a['name']:a for a in row['assets']}
+                  for p in pair:
+                      time.sleep(1)
+                      a=assets.get(p.name) or request('https://uploads.github.com/repos/'+repo+'/releases/'+str(row['id'])+'/assets?name='+p.name,p.read_bytes())
+                      assert a['state']=='uploaded' and a['size']==p.stat().st_size
+                      if a.get('digest'):assert a['digest']=='sha256:'+hashlib.sha256(p.read_bytes()).hexdigest()
+                  time.sleep(1)
+                  request(api+'/'+str(row['id']),dict(draft=False,make_latest='true' if tag==latest else 'false'),'PATCH')
+                  print('Published',tag,flush=True)
+                  time.sleep(1)
+          if __name__=='__main__':
+              import_history()
+              release()
