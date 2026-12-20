@@ -506,7 +506,7 @@ class Arena{
    const duration=Math.max(4,Math.abs(o.x-x0)/v);
    const lane=p.lane||0,empowered=lane===1&&p.kind===5&&p.meter>0;
    if(empowered){p.meter--;this.fx('notice',p.x,p.y-72,p.d,5,'剑意 · 裂空',20)}
-   this.shots.push({owner:p,source:p.kind,x:x0,y:lane<0?Math.min(298,p.y-10):y0,v:p.d*v,vy:lane<0?0:vy,age:0,duration,trail:[],lane,mudra:p.kind===9&&p.boost,empowered,blizzard:p.kind===7&&p.boost,blood:p.kind===4&&p.boost})
+   this.shots.push(forgeRange(this,p,o,{owner:p,source:p.kind,x:x0,y:lane<0?Math.min(298,p.y-10):y0,v:p.d*v,vy:lane<0?0:vy,age:0,duration,trail:[],lane,mudra:p.kind===9&&p.boost,empowered,blizzard:p.kind===7&&p.boost,blood:p.kind===4&&p.boost}))
  }
  if(a==='rise'||a==='fan'){p.vy=-6;p.ground=false;p.jumps=1}
  if(this.sound)this.sound(({j1:'claw',j2:'turn',j3:'sweep',j4:'knee',j5:'finish',breach:'crush',wheel:'turn',heel:'finish',dive:'finish',rush:'finish',shot:'wave'})[a]||'swish')}
@@ -756,6 +756,7 @@ class Arena{
  if(source===7&&frostFrames[a])snowBind(this,p,o,a);
  if(p.kind===4&&source===4)moonHit(this,p,o,a,dam,bolt);
  if(p.kind>=4&&source===p.kind)heroImpact(this,p,o,a,dir,bolt);
+ if(a==='shot'&&bolt?.ox!=null)rangedImpact(this,p,o,bolt,dir);
  if(!(source===7&&a==="sky7")&&(o.lifts>=3||o.chain>=12)){o.ice=0;o.inv=60;o.vy=4;o.fall=true;o.stun=50}
  this.shake=Math.max(this.shake,fin>=0?8:heavy?4:1.6);fx();
  if(fin>=0)this.freeze=Math.min(this.freeze,3);
@@ -767,7 +768,7 @@ class Arena{
   if(this.sound)this.sound('impact'+rank);
   o.recoilDir=dir*o.d;o.recoilRank=rank
  }
- Object.assign(this.effects.at(-1),{rank,element,finishing:a==='extra'||a==='j5'||fin>=0})
+ Object.assign(this.effects.at(-1),{rank:rank||(a==='shot'?4:0),element,finishing:a==='extra'||a==='j5'||fin>=0})
  }
  tick(keys=[{},{}]){
  if(this.end)return;
@@ -919,6 +920,7 @@ class Arena{
    return e.age<90
  });
  this.shots=this.shots.filter(s=>{
+ if(s.mode)return advanceRange(this,s,add);
  // 轨迹在出手时定下，反弹后重新计时。保留八帧真实轨迹供绘制。
  if(s.trail){
    s.trail.unshift([s.x,s.y]);if(s.trail.length>8)s.trail.pop();
@@ -946,7 +948,7 @@ class Arena{
    this.fx('parry',s.x,s.y,wall.d,wall.kind,'返风')
  }
  if(s.source===1){
-   if(!s.back&&(s.x<=5||s.x>=(this.width-5)||s.age>=70)){s.x=cap(s.x,5,(this.width-5));s.back=true;s.v*=-1}
+   if(!s.back&&(s.x<=5||s.x>=(this.width-5)||s.age>=70)){s.x=cap(s.x,wallInset,this.width-wallInset);s.back=true;s.v*=-1}
    if(s.back){
      const dx=s.owner.x-s.x,dy=s.owner.y-30-s.y;
      if(Math.hypot(dx,dy)<16||s.age>152)return false;
@@ -1014,4 +1016,101 @@ class Arena{
  }
  }else for(let p of this.p)if(!p.life&&!p.stun&&!p.down){p.life=p.maxHP;p.inv=18;p.states={}}
  }
+}
+
+// 远招在出手帧采样落点。每次施放共用一个命中标志，分裂、回卷、余辉不重复结算。
+const rangedArts=[
+ ['穿云墨鸦','群鸦逆袭','缚影钉','墨鸦命中回防御槽','鸦群上冲，制造空追','影钉伏地，定身易伤'],
+ ['回雪双轮','霜柱回旋','逆潮寒江','轮刃落空折返','旋流卷向中心','冰潮往返，拉回减速'],
+ ['赤炉散焰','熔星坠','爆炎地脉','近中距三束灼烧','陨火砸落后震飞','火脉逐段引爆'],
+ ['霹雳引','九霄雷狱','走电脉冲','锁点落雷，留下雷标','雷标加宽对空雷柱','地电推进，削减气力'],
+ ['绯刃合月','逆樱升','落花血阵','双刃夹击叠樱痕','花瓣升空并回绯印','血阵牵引，追加樱痕'],
+ ['一线居合','天隙斩','水面残切','延迟拔刀，斩过整线','消耗剑意扩宽纵斩','贴地横切，施加易伤'],
+ ['裂土破军','拔山震','陷阵崩','地裂突进，震退','岩柱拔地，高浮空','塌陷后将敌人震倒'],
+ ['雪凰飞','冰瀑天幕','霜莲径','冰凰越障，冻结','冰瀑封空，加一层霜','霜莲留场，冻结减速'],
+ ['钩魂锁','穿心蛛网','伏蛇阵','链镰回拉并施毒','蛛网拦截，牵引滞空','毒阵埋伏，定身'],
+ ['推山佛掌','千手托天','镇岳法印','巨掌渐大，守势回拉','佛掌托起并积印','落印定身，回防御槽']
+];
+function forgeRange(g,p,o,s){
+ const k=s.source,l=s.lane,d=p.d,x=p.x,y=p.y;
+ const lock=cap((o.x-x)*d,24,Math.min(680,g.width));
+ const aim=cap(x+d*lock,14,g.width-14);
+ const floor=(g.tiles||[]).filter(([a,b,h,,on])=>on&&aim>=a&&aim<=b&&Math.abs(o.y-h)<5).map(v=>v[2])[0]??310;
+ Object.assign(s,{ox:x,oy:y,dir:d,aim,base:floor,top:Math.max(32,Math.min(o.y-85,floor-142)),targetY:o.y-28});
+ if(!l&&![3,4,5,6,8].includes(k))return s;
+ const mode=l>0?['ravens','spiral','meteor','storm','petals','split','spire','falls','web','lift'][k]:
+ l<0?['pin','tide','fuse','wire','bloom','shear','sink','lotus','snake','seal'][k]:
+ [null,null,null,'bolt','pincer','draw','fault',null,'hook'][k];
+ const wait=l>0?[8,10,15,13,8,7,12,11,9,9][k]:l<0?[12,3,6,4,13,8,16,10,12,14][k]:[0,0,0,5,5,5,2,0,1][k];
+ const width=l>0?[30,51,45,o.mark?62:31,47,s.empowered?62:26,42,52,55,43][k]:l<0?[31,35,43,35,52,22,63,55,45,66][k]:[0,0,0,25,18,14,39,0,14][k];
+ const span=({pin:62,tide:46,fuse:41,wire:36,bloom:16,sink:9,lotus:51,snake:72,seal:14,fault:46,hook:32,pincer:11,web:25,storm:10,falls:13,draw:4,shear:5})[mode]||9;
+ Object.assign(s,{mode,wait,span,width,age:0,boxes:[],spent:0});
+ return s
+}
+function advanceRange(g,s,add){
+ if(s.spent)return --s.spent>0;
+ const {mode:m,base:B,aim:X,ox:O,oy:Y,dir:d,width:w,top:T}=s;
+ const f=++s.age-s.wait,t=cap(f/s.span,0,1),h=B-T;
+ if(f>s.span)return false;
+ const boxes=s.boxes=[],box=(x,y,rx,ry)=>boxes.push([x-rx,y-ry,rx*2,ry*2]);
+ const strip=(x1,x2,y,r)=>box((x1+x2)/2,y,Math.abs(x1-x2)/2,r);
+ const lineEnd=cap(O+d*660,12,g.width-12);
+ const front=a=>O+d*a;
+ switch(m){
+ case 'draw':strip(O,lineEnd,Y-29,17);break;
+ case 'shear':strip(O,lineEnd,Y-9,10);break;
+ case 'bolt':box(X,s.targetY-32,w,59);break;
+ case 'pincer':for(const side of [-1,1])box(X+side*(1-t)*Math.min(110,g.width-X,X),s.targetY+side*31*(1-t),w,18);break;
+ case 'hook':box(front(20+Math.min(f<0?0:f*22,686)),Y-29+(s.targetY-Y+29)*Math.min(1,t*1.9),w,16);break;
+ case 'fault':case 'wire':case 'tide':case 'fuse':{
+  const travel=m==='tide'?Math.min(520,Math.abs(X-O)+80)*(1-Math.abs(2*t-1)):t*(m==='wire'?785:714);
+  const x=front(16+(m==='fuse'?Math.floor(travel/61)*61:travel));
+  const high=m==='fault'?49:m==='fuse'?33:m==='wire'?14:24;
+  box(x,Y-high/2,w,high/2);break
+ }
+ case 'ravens':case 'lift':case 'spire':case 'petals':case 'spiral':{
+  const rise=m==='spire'?Math.min(1,t*2):m==='lift'?Math.sqrt(t):t;
+  const u=m==='spiral'?Math.sin(t*6.28)*19:m==='ravens'?d*(t-.5)*28:0;
+  const H=m==='spire'?Math.max(31,h*rise):m==='spiral'?85:62;
+  box(X+u,m==='spire'?B-H/2:B-26-(h-42)*rise,w,H/2);break
+ }
+ case 'falls':case 'meteor':{
+  const y=T+(h-19)*Math.min(1,t*(m==='falls'?1.55:1.15));
+  box(X,y,w,m==='falls'?52:39);break
+ }
+ case 'web':box(X,B-h*.49,w,h*.49);break;
+ case 'split':case 'storm':box(X,(B+T)/2,w,h/2);break;
+ default:box(X,B-12,w,m==='seal'?23:m==='sink'?20:15)
+ }
+ s.x=boxes[0][0]+boxes[0][2]/2;s.y=boxes[0][1]+boxes[0][3]/2;
+ if(f<0)return true;
+ const o=g.p[1-s.owner.i];
+ if(!f&&g.sound)g.sound(s.source>=4?'hero'+s.source:'shot');
+ if(['draw','hook','wire','tide','shear','fault','fuse'].includes(m)){
+  const barrier=g.fields.find(e=>e.p===o&&e.heroField==='frostwall'&&e.life&&boxes.some(([x,y,b,h])=>x<e.x+28&&x+b>e.x-28&&y+h>e.y-76&&y<e.y));
+  if(barrier&&(barrier.x-o.x)*d<=10){barrier.life=0;barrier.wait=999;g.fx('guard',barrier.x,barrier.y-32,d,o.kind,'碎冰',16);return false}
+ }
+ if(boxes.some(b=>g.contact(o,b))&&add(s.owner,'shot',d,s.source,s)){
+  s.spent=8;return true
+ }
+ return true
+}
+function rangedImpact(g,p,o,s,d){
+ const k=s.source,m=s.mode;
+ if(m==='pin'||m==='snake')applyState(o,'root',m==='pin'?34:43);
+ if(m==='tide'||m==='web'||m==='hook'||m==='bloom')o.vx=-d*(m==='hook'?14:8);
+ if(m==='spiral')o.vx=cap((s.aim-o.x)*.5,-8,8);
+ if(m==='wire')o.qi=Math.max(0,o.qi-12);
+ if(m==='meteor'||m==='spire'||m==='lift')o.vy=-8.6;
+ if(m==='petals'&&p.kind===4)p.meter=Math.min(3,p.meter+1);
+ if(m==='bloom'&&o.states.bleeding)o.states.bleeding.petals=Math.min(3,(o.states.bleeding.petals||1)+1);
+ if(m==='fault')o.vx=12*d;
+ if(m==='sink'){o.vy=-2;o.ground=false;o.fall=true}
+ if(m==='falls')snowMark(o,1);
+ if(m==='lift'&&p.kind===9)sealGain(g,p,1);
+ if(m==='seal')p.guard=Math.min(100,p.guard+15);
+ if(k===0&&!s.lane)p.guard=Math.min(100,p.guard+8);
+ if(k===1&&s.back)o.vx=-d*7;
+ g.shake=Math.max(g.shake,([2,2,3,4,3,4,5,3,2,5][k]));
+ if(g.sound)g.sound('impact'+[2,2,3,4,3,4,5,3,2,5][k])
 }

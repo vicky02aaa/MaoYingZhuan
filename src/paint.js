@@ -852,12 +852,14 @@ function render(g,debug,shake){
  }
  }
  for(let s of g.shots){
+ if(s.mode){rangeArt(s,t,debug);continue}
  let d=Math.sign(s.v),col=scar[s.source];
  if(display.effects&&s.trail?.length){
    c.save();const path=[s.x,s.y,...s.trail.flat()];skyStroke(path,col+'38',10);skyStroke(path,col,2);
    s.trail.forEach(([x,y],i)=>{for(let j of [-1,1])rect(x,y+j*(3+i*Math.sin(i+t)),2,2,col)});c.restore()
  }
  c.save();c.translate(s.x,s.y);c.scale(d,1);c.rotate(Math.atan2(s.vy,Math.abs(s.v)));
+ if(s.ox!=null&&display.effects)flightArt(s,t,col);
  boltArt(s,t,col);glow(-5,0,27,col+'cc');
  if(s.source>=4){
    if(s.source===7){
@@ -886,6 +888,9 @@ function render(g,debug,shake){
  }else if(s.source===3){
    for(let i=0;i<7;i++)line(-i*7,Math.sin(i*4+t)*5,-i*7-7,Math.sin((i+1)*4+t)*5,'#cab0ff',2);
    poly('#ac7afc',-12,0,-3,-8,10,0,-3,8);poly('#fffbd3',-6,0,-2,-4,6,0,-2,4)
+ }else if(s.ox!=null){
+   poly('#131b27',-39,-8,-9,-6,0,-9,15,0,2,1,-4,7,-36,10,-18,0);
+   skyStroke([-34,8,-9,1,2,-5,12,0],col,2);dot(1,-4,1.8,'#ffefaf')
  }else{
  const tail=Math.min(64,s.age*9);
  for(let j=-2;j<=2;j++){
