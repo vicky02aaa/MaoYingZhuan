@@ -380,7 +380,7 @@ function classicActor(p,t,ghost=false,alt=false){
    p={...p,a,f:p.f<=start?Math.round(p.f*m[0]/start):p.f-start+m[0]};
    if(!ghost&&display.effects&&p.f<=m[0]+4)burstRing(p.x,p.y-27,14+p.f*2,.6,false)
  }
- let k=p.kind,a=p.a,m=combatMove(k,a,p.boost),phase=m?p.f-m[0]:-99,hit=m&&phase>0&&phase<=m[1]+3,wind=m&&phase<=0,
+ let k=p.kind,a=p.a,m=activeMove(p),phase=m?p.f-m[0]:-99,hit=m&&phase>0&&phase<=m[1]+3,wind=m&&phase<=0,
  run=p.walk&&p.ground,step=run?Math.sin(t*.46)*10:0,
  col=k?'#d6e1e1':'#46526e',shadow=k?'#7f94aa':'#181b30',bright=k?'#fff5da':'#667795',
  red=alt?'#df86ef':scar[k],trim=alt?'#ffd2ff':k?'#8dfaff':'#ffad45',fur=k?'#fff5e2':'#313650',
@@ -908,7 +908,7 @@ function render(g,debug,shake){
  if(!display.effects&&e.type!=='break'&&e.type!=='parry'&&e.type!=='guard')continue;
  let f=1-e.n/e.max,x=e.x,y=e.y;
  c.save();c.globalAlpha=Math.min(1,1.8*(1-f));
- if(e.rank&&display.effects)hitFlare(e,f);
+ if(e.rank&&display.effects&&!pixelImpact(e,f))hitFlare(e,f);
  if(e.type==='wallBurst'){
    for(let i=-5;i<=5;i++)line(x,y,x+e.d*(1+f*55)*(1-Math.abs(i)*.1),y+i*(4+9*f),'#ffe396')
    glyph(e.txt,x+e.d*56,y-39-f*20,'#fff2a6',13)
@@ -979,7 +979,7 @@ function render(g,debug,shake){
 // 动画只读战斗帧，顿帧和逐帧训练时不会漂移。
 const schoolColors=['#55ffce','#ff82c5','#ffb44d','#b890ff','#799fff','#ff592b','#80ecff','#ffe28e'];
 function drawSchool(p){
- const n=p.scroll, color=schoolColors[n], m=combatMove(p.kind,p.a,p.boost);
+ const n=p.scroll, color=schoolColors[n], m=activeMove(p);
  if(n!==1&&n!==4)return drawGrandArt(p,n,m,color);
  const age=p.f-m[0], charge=Math.min(1,p.f/m[0]);
  const fade=Math.max(0,1-Math.max(0,age-m[1])/m[2]);
@@ -1341,7 +1341,7 @@ function legendHead(k,alt,blink){
  if(k===9){for(let j=-1;j<=1;j++)poly('#884021',j*4-2,-6,j*4+2,-6,j*4,-1);dot(3,-3,1.6,'#fef48c')}
 }
 function legendBody(p,t,ghost,alt){
- const k=p.kind,h=roster[k],col=alt?'#ffbd68':h.color,a=p.a||'',m=combatMove(k,a,p.boost),f=m?p.f-m[0]:0;
+ const k=p.kind,h=roster[k],col=alt?'#ffbd68':h.color,a=p.a||'',m=activeMove(p),f=m?p.f-m[0]:0;
  const index=/^j[1-5]$/.test(a)?+a[1]-1:a==='second'?2:a==='extra'?4:1;
  const hit=m?Math.max(0,1-Math.abs(f-2)/(f<2?m[0]+2:9)):0;
  const t0=t*h.tempo,run=p.walk||p.dash,step=run?Math.sin(t0*2.8)*11:0;

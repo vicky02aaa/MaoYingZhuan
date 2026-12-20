@@ -171,3 +171,22 @@ function hitFlare(e,f){
  }
  c.restore()
 }
+
+// PixelFX atlas. The combat tick drives all samples, including hitstop and replay.
+const pixelAtlas=new Image();
+pixelAtlas.src='assets/pixel658.png';
+function pixelImpact(e,f){
+ if(!pixelAtlas.naturalWidth||display.quality===0)return false;
+ const row=e.lowStrike?e.color:10;
+ if(!(row>=0&&row<=10))return false;
+ const u=f*(row===10?1.95:1.18);
+ if(u>=1)return true;
+ const size=[1.12,1.48,1.36,1.48,1.42,1.54,1.62,1.42,1.35,1.15,.68+.08*e.rank][row];
+ const y=[3,11,-13,2,-2,0,15,11,13,2,0][row];
+ const frame=Math.min(7,Math.floor(u*8));
+ c.save();c.translate(Math.round(e.x),Math.round(e.y+y));c.scale(e.d*size,size);
+ c.imageSmoothingEnabled=false;
+ c.globalAlpha*=Math.min(1,(1-u)*3)*(display.flash?.93:.58);
+ c.drawImage(pixelAtlas,frame*88,row*72,88,72,row===10?-17:row===3?-60:-44,-36,88,72);
+ c.restore();return true
+}

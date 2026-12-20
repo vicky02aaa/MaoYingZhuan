@@ -118,7 +118,7 @@ function weapon60(k,a,t,p,q,hand){
  stroke60(celInk,3,-7,0,5,0);stroke60(gold60,1.7,4,-4,4,4);stroke60(a,1.6,-8,0,-5,0)
 }
 function celActor(p,t,ghost,alt){
- const k=p.kind,[fur,shade,hair,base,light,width,rest,tilt,stride,tail]=display.wash?washClothes(k,ghost):designs[k],a=p.a||'',m=combatMove(k,a,p.boost);
+ const k=p.kind,[fur,shade,hair,base,light,width,rest,tilt,stride,tail]=display.wash?washClothes(k,ghost):designs[k],a=p.a||'',m=activeMove(p);
  const accent=alt?'#eab14b':display.wash?mineral[k]:scar[k],trim=p.awake?'#fff8ab':accent,beat=strikePose(p,m),cast=skillMotion(p,m);
  const f=m?p.f-m[0]:0,run=p.walk||p.dash,air=!p.ground,guard=p.hold||p.block,hurt=p.stun||p.wasHit;
  const phase=t*(.105+k*.004)+k,cycle=p.runFrame*rad/16,pace=run?Math.sin(cycle):0;

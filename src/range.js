@@ -161,7 +161,7 @@ const lowForms=[
 ];
 function lowPose(p,m,tilt){
  const [l,h,start,end,x,y,b,z,toe,heel,knee]=lowForms[p.kind],f=p.f-m[0];
- const u=cap((f+3)/4,0,1),w=cap(p.f/(m[0]-2),0,1)*(1-u);
+ const u=cap((f+3)/4,0,1),w=cap(p.f/Math.max(1,m[0]-2),0,1)*(1-u);
  const q=(1-(1-u)**2)*(1-cap((f-m[1])/m[2],0,1)**2),a=Math.sin(u*Math.PI);
  const back=p.kind===3||p.kind===8;
  return {lean:tilt*(1-q)+l*q+(back?15:-12)*w,hip:h*q+4*w-3*a,angle:start*w+end*q,

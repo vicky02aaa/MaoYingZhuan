@@ -140,6 +140,13 @@ const boostedMoves=new Map();
 const startBeans=2,awakeSpeed=1.22;
 const awakeRun=p=>p.awake?1+.36*(p.awake/480)**1.5:1;
 const awakeCD=(p,n)=>p.awake?Math.ceil(n*.8):n;
+// 下段占用普通连段中的同一拍。只取时序，保留实际招式的伤害、硬直与攻击距离。
+function activeMove(p){
+ const move=combatMove(p.kind,p.a,p.boost);
+ if(!move||!p.lowBeat||p.beatMove!==p.a)return move;
+ const beat=combatMove(p.kind,'j'+p.lowBeat,p.boost);
+ return [...beat.slice(0,3),...move.slice(3)]
+}
 function combatMove(k,a,boost){
  if(airborne.includes(a)){
    const j=combatMove(k,'j'+(airborne.indexOf(a)+1),boost);
@@ -252,6 +259,9 @@ class Arena{
  return this.ai
  }
  start(p,a){
+ const previous=p.lowBeat&&p.beatMove===p.a?p.lowBeat:/^j[1-4]$/.test(p.a)?Number(p.a[1]):0;
+ const chasing=p.a==='low'&&p.lowLink&&(a==='lift'||a===lowArts[p.kind][2]);
+ p.lowBeat=a==='low'||chasing?Math.min(5,previous+1):0;p.beatMove=p.lowBeat?a:'';
  Object.assign(p,{lowLink:false,skyAt:undefined,skyAim:undefined,skyBox:null,reply:0,prevBoost:p.boost,lane:0,boost:!!p.awake,prevMove:p.a,prevF:p.f,a,f:0,hit:false,cancel:0,inv:0,hold:false,parry:0,walk:0,dash:0,slip:0});
  if(finishers.includes(a)&&this.sound)this.sound('seal'+p.kind);
  if(specials.includes(a)){p.cd=awakeCD(p,skillCooldown);p.phase2=p.phase3=0;p.earned=false}
@@ -320,7 +330,7 @@ class Arena{
  }
  const basic=links.includes(a)||a==='riposte'&&p.kind<2;
  // 空挥仅开放普攻派生，不允许无代价冲刺取消。
- const whiff=links.includes(a)&&!p.hit&&p.f>=combatMove(p.kind,a,p.boost)[0]+combatMove(p.kind,a,p.boost)[1]+1;
+ const whiff=links.includes(a)&&!p.hit&&p.f>=activeMove(p)[0]+activeMove(p)[1]+1;
 
  if(a&&!((whiff||links.includes(a)&&p.hit)&&k==='j')&&!(p.cancel&&(
     (basic&&['j','i','extra','uShot'].includes(k))||
@@ -426,7 +436,7 @@ class Arena{
  if(p.landing)p.landing--;
  for(const f of ['pursue','kickOff','reply','stun','broken','block','slip','dodgeCD','dc','lock','inv','regen','show','flash','tech','down','wasHit'])if(p[f])p[f]--;
  // 点按与长按都必须完成整段收招，不能借下一发提前取消。
- const finished=p.a&&p.f>=combatMove(p.kind,p.a,p.boost).slice(0,3).reduce((a,b)=>a+b);
+ const finished=p.a&&p.f>=activeMove(p).slice(0,3).reduce((a,b)=>a+b);
  const fired=finished&&p.a==='shot';
  if(finished){
    
@@ -469,7 +479,7 @@ class Arena{
    if(!--p.dash)p.slip=4
  }
  if(p.a){
- let a=p.a,m=combatMove(p.kind,a,p.boost);
+ let a=p.a,m=activeMove(p);
  if(p.kind>=4&&a===openers[p.kind]&&roster[p.kind].hold&&p.f===4&&k.i&&p.charge<45&&!p.buf.some(v=>v.key==='i')){
    p.charge++;p.f--
  }
@@ -493,7 +503,7 @@ class Arena{
  if(a==='extra'&&!p.kind&&f>1&&f<=4)speed=p.d*13;
  if(a==='extra'&&p.kind===3&&f===1){p.vy=-6;p.ground=false;p.jumps=1}
  if(a==='riposte'&&f<=1)speed=p.d*Math.min([12,4,6,9][p.kind],Math.max(0,(o.x-p.x)*p.d-34));
- if(a==='rush'&&f<=m[1]){
+ if(a==='rush'&&f<=m[1]&&(!p.lowBeat||f>=-4)){
    speed=p.d*Math.min(f<=1?23:8,Math.max(0,(o.x-p.x)*p.d-27))
  }
  if(a==='low'&&f>=-3&&f<=1&&p.ground)speed=p.d*Math.min(lowArts[p.kind][5],Math.max(0,(o.x-p.x)*p.d-32));
@@ -569,7 +579,7 @@ class Arena{
  }
  box(p){
  if(!p.a)return null;
- let m=combatMove(p.kind,p.a,p.boost),a=p.a;if(p.f<=m[0]||p.f>m[0]+m[1]||!m[5])return null;
+ let m=activeMove(p),a=p.a;if(p.f<=m[0]||p.f>m[0]+m[1]||!m[5])return null;
  if(a==='grab'){
    const o=this.p[1-p.i];
    if(!p.ground||!o.ground||o.stun||o.dash||Math.abs(o.y-p.y)>12)return null
@@ -608,7 +618,7 @@ class Arena{
  hurt(p){return [p.x-12,p.y-51,24,51]}
  contact(p,b){let [x,y,w,h]=this.hurt(p);return b&&b[0]<=x+w&&b[0]+b[2]>=x&&b[1]<=y+h&&b[1]+b[3]>=y}
  hit(p,o,a,dir,def,source=p.kind,bolt){
- const m=combatMove(source,a,p.boost&&p.a===a),base=moveOf(source,a),heavy=base[3]>=55,fx=()=>{this.freeze=Math.max(this.freeze,airborne.includes(a)?(moveOf(source,'j'+(airborne.indexOf(a)+1))[3]>=55?4:2):base[3]>=100?6:heavy?4:2)};
+ const m=combatMove(source,a,p.boost&&p.a===a),base=moveOf(source,a),tempo=p.lowBeat&&a===p.beatMove&&p.a===a?moveOf(source,'j'+p.lowBeat):base,heavy=base[3]>=55,fx=()=>{this.freeze=Math.max(this.freeze,airborne.includes(a)?(moveOf(source,'j'+(airborne.indexOf(a)+1))[3]>=55?4:2):tempo[3]>=100?6:tempo[3]>=55?4:2)};
  if(def==='counter'){this.start(o,'snow');o.f=10;this.fx('parry',o.x,o.y-30,o.d,o.kind,'藏锋');fx();return}
  // 正面防御可被裂门靠击破。门派反击和无敌仍然有效。
  if((a==='breach'||p.kind===6&&a===openers[6]&&p.charge>=25)&&def==='guard'){
@@ -774,7 +784,7 @@ class Arena{
   if(this.sound)this.sound('impact'+rank);
   o.recoilDir=dir*o.d;o.recoilRank=rank
  }
- Object.assign(this.effects.at(-1),{rank:rank||(a==='shot'?4:0),element,finishing:a==='extra'||a==='j5'||fin>=0})
+ Object.assign(this.effects.at(-1),{lowStrike:a==='low',rank:rank||(a==='shot'?4:0),element,finishing:a==='extra'||a==='j5'||fin>=0})
  }
  tick(keys=[{},{}]){
  if(this.end)return;
