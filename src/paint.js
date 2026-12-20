@@ -1520,6 +1520,12 @@ function legendGauge(p,team){
  rect(x-57,y-12,114,16,'#070f20dc');
  const txt=p.kind===5&&p.a==='art5'&&p.f===4&&p.charge>=18&&p.charge<=26?'松手！':p.kind===5&&p.awake?(p.school===2?'断空流':'无影流'):p.kind===4&&p.awake?'妖姬':p.kind===4&&p.fury?'暴走':p.charge&&p.f===4&&p.a===openers[p.kind]?'蓄力 '+Math.round(p.charge/45*100)+'%':p.stance?(p.kind===6?'守势':'柔劲'):h.resource;
  glyph(txt,x-24,y,h.color,10);
+ if(p.kind===5&&p.a==='art5'&&p.f===4){
+   rect(x-56,y+5,112,12,'#091526');
+   rect(x-52,y+10,104,3,'#536982');rect(x-52+104*18/45,y+9,104*9/45,5,'#ffda6d');
+   if(p.bladeForm===2)rect(x-52+104*27/45,y+10,104*18/45,3,'#ff7546');
+   rect(x-52+104*p.charge/45,y+7,2,9,'#fff')
+ }
  if(p.kind===6){
    rect(x-57,y+4,114,13,'#181224e8');
    glyph(p.forge?'重铸 '+(p.forge/60).toFixed(1):p.awake?'鬼神':p.stance?'守势':'攻势',x-25,y+14,'#ffdb91',9);
@@ -1777,7 +1783,7 @@ function skillArt(p,m,b){
    }
  }else if(k===5&&p.cut&&[openers[5],'second','extra','down5'].includes(p.a)){
    const from=(p.cut.from-p.x)*p.d,end=(p.cut.end-p.x)*p.d;
-   const slope=[-10,32,-48][p.cut.stage],width=stage===2?7:4;
+   const slope=(p.cut.still?[-19,75,-90]:[-10,32,-48])[p.cut.stage],width=p.cut.still?9:stage===2?7:4;
    for(let j=-1;j<=1;j++){
      ribbon57([from,slope*j*.45+8*j,(from+end)*.5,-4*j,end,-slope*j*.55-7*j],j===0?'#82ffff':'#438bd1',j===0?width:1.6)
    }

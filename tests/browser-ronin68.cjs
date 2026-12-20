@@ -42,12 +42,12 @@ async function exercise(){
  await Promise.all([pixelfxHitSpark,pixelAtlas,comboAtlas].map(i=>i.decode()));
  const tests=runChecks(),failed=Object.keys(tests).filter(k=>!tests[k].pass);
  Object.assign(display,{effects:true,depth:false,wash:true,classic:false,flash:true,quality:2});
- for(const [mode,form,shot] of [['chain',0,6],['shadow',1,10],['chase',1,31],['steel',2,10],['art',2,35],['bolt',2,33],['sky',1,41],['sky',2,41]]){
+ for(const [mode,form,shot] of [['chain',0,6],['shadow',1,10],['chase',1,31],['steel',2,10],['art',2,31],['bolt',2,42],['sky',1,41],['sky',2,41]]){
   const g=new Duel(2,[5,0],true);g.intro=0;const [p,o]=g.p;
   p.power=100;p.beans=4;p.x=mode==='chain'||mode==='chase'?288:218;o.x=mode==='chain'||mode==='chase'?325:422;
   if(form)g.input(0,'wake',{u:form===2});else g.input(0,'j');
   let sent='',follow=false,max=0;
-  for(let i=0;i<66;i++){
+  for(let i=0;i<(mode==='shadow'||mode==='steel'?24:mode==='chain'?94:mode==='art'?86:66);i++){
    if(i===21){
     if(mode==='sky')g.input(0,'o');
     if(mode==='bolt')g.input(0,'uShot',{u:true});
@@ -67,6 +67,7 @@ async function exercise(){
     if(modern&&i%2===0)movie.push(canvas.toDataURL('image/jpeg',.88))
    }
   }
+  if(modern&&mode==='chain'&&max!==5)throw Error('five hits '+max);
   if(modern&&form&&p.school!==form)throw Error('school '+mode);
   if(modern&&mode==='chase'&&p.x<=o.x)throw Error('failed cross '+JSON.stringify(log));
   if(modern&&mode==='sky'&&o.life>=1500)throw Error('missed ultimate')
@@ -74,5 +75,13 @@ async function exercise(){
  G.p[0].x=300;G.p[1].x=335;const life=G.p[1].life;
  for(const name of ['keydown','keyup'])window.dispatchEvent(new KeyboardEvent(name,{code:'KeyJ',key:'j',bubbles:true}));
  for(let i=0;i<60;i++){updateGame();standard.push([G.p[0].a,G.p[0].f,G.p[1].life])}
+ if(modern){
+  for(const route of [1,2]){
+   const g=new Duel(0,[5,0],true);g.p[0].power=100;G=g;held=[{},{}];
+   const fire=(code,down)=>window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,bubbles:true}));
+   if(route===2)fire('KeyW',true);fire('KeyH',true);fire('KeyH',false);if(route===2)fire('KeyW',false);
+   updateGame();if(g.p[0].school!==route)throw Error('keyboard route '+route)
+  }
+ }
  return {modern,movie,standard,log,images,key:G.p[1].life<life,total:Object.keys(tests).length,failed}
 }

@@ -302,7 +302,7 @@ function resources(p,i){
  const charge=$('charge'+i);
  Array.from(charge.previousSibling.children).forEach((e,n)=>e.classList.toggle('lit',n<p.beans));
  write('charge'+i,p.beans===4?'奥义就绪':'奥义 '+p.beans+' / 4');
- write('awake'+i,p.awake?(p.kind===5?(p.school===2?'断空 ':'无影 '):'觉醒 ')+seconds(p.awake):p.power===100?keyName(bind[i][13])+' 觉醒':'觉醒 '+p.power);
+ write('awake'+i,p.awake?(p.kind===5?(p.school===2?'断空 ':'无影 '):'觉醒 ')+seconds(p.awake):p.power===100?(p.kind===5?keyName(bind[i][13])+' 无影 / ↑断空':keyName(bind[i][13])+' 觉醒'):'觉醒 '+p.power);
  $('power'+i).style.width=(p.awake?p.awake/4.8:p.power)+'%';
  $('awake'+i).classList.toggle('lit',p.power===100);
  write('mana'+i,p.empty?'回气 '+seconds(p.empty):'气 '+p.qi)

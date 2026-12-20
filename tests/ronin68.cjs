@@ -28,6 +28,33 @@ function test(){
   const run=new TrialRun(5,0,()=>.3),fight=run.enter(0);fight.end={};fight.p[1].life=0;run.settle(fight);
   assert(run.offer.every(a=>a.id.startsWith('iai')));run.choose(i);assert.equal(run.arts.length,1)
  }
+ for(const id of ['iaiMirror','iaiTide','iaiWind']){
+  const {g,p,o}=pair();g.trial=new TrialRun(5,0,()=>.2);g.trial.arts=[iaiArts.find(a=>a.id===id)];
+  g.trial.path=[{damage:1}];p.meter=2;
+  if(id==='iaiMirror'){
+   g.input(0,'i');for(let j=0;j<10;j++)g.tick();
+   assert.equal(g.fields.filter(e=>e.heroField==='rift').length,1)
+  }else if(id==='iaiTide'){
+   o.x=510;g.input(0,'uShot',{s:true});for(let j=0;j<31&&!o.stun;j++)g.tick();
+   assert(o.vx<0&&o.life<1500)
+  }else{
+   g.input(0,'j');for(let j=0;j<20&&!p.cancel;j++)g.tick();while(g.freeze)g.tick();
+   g.input(0,'lDash',{u:true});g.tick();for(let j=0;j<18&&!p.windLink;j++)g.tick();
+   assert(p.windLink&&o.vy<0);
+   while(g.freeze)g.tick();g.input(0,'j');g.tick();assert.equal(p.a,'air')
+  }
+ }
+ for(const route of [0,1,2]){
+  const {g,p,o}=pair(route);g.input(0,'i');let phase=0,seen=new Set();
+  for(let i=0;i<90;i++){
+   if(!g.freeze&&((p.phase2&&!phase)||(p.phase3&&phase===1))){g.input(0,'i');phase++}
+   g.tick();if(p.cut)seen.add(p.cut.stage)
+  }
+  assert.equal(seen.size,3);assert(o.life<1350);if(route===2)assert.equal(p.x,295)
+ }
+ const miss=pair();miss.p.meter=2;miss.o.x=600;miss.g.input(0,'j');
+ for(let j=0;j<24;j++){if(j===3)miss.g.input(0,'lDash',{u:true});miss.g.tick()}
+ assert.equal(miss.p.meter,2);assert.equal(miss.p.qi,100);
  assert(!new TrialRun(4,0).drafts.flat().some(a=>a.id.startsWith('iai')));
  console.log('ronin68: both sides, routes, costs, input, projectiles, finishers, trial ok')
 }
