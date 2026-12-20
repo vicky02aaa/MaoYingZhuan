@@ -1,4 +1,4 @@
-name: Flow 0.6.7 regression
+name: Flow 0.6.7 verification and publication
 on:
   push:
     branches: [dev-v067-flow]
@@ -42,3 +42,13 @@ jobs:
           git add -f evidence
           git commit -m "Record browser evidence for $GITHUB_SHA"
           git push origin HEAD:refs/heads/evidence-flow067-$GITHUB_RUN_ID
+      - name: Publish verified v0.6.7
+        if: github.event.head_commit.message == '发布 v0.6.7 行云流水'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git archive --format=zip -o MaoYingZhuan-v0.6.7.zip "$GITHUB_SHA" src assets tests index.html client.js style.css build.py README.md CHANGELOG-v0.6.7.md QA-v0.6.7.md
+          cp *v0.6.7.html MaoYingZhuan-v0.6.7.html
+          cp *v0.6.7.html.json browser-v0.6.7.json
+          gh release create v0.6.7 --target "$GITHUB_SHA" --title "猫影传 · 八门 v0.6.7「行云流水」" --notes-file CHANGELOG-v0.6.7.md MaoYingZhuan-v0.6.7.html MaoYingZhuan-v0.6.7.zip browser-v0.6.7.json comparison.jpg highlights.mp4 QA-v0.6.7.md
+          gh release view v0.6.7 --json url,assets,tagName

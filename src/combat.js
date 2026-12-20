@@ -292,9 +292,10 @@ class Arena{
  if(finishers.includes(a)){p.beans=0;if((p.kind===4||p.kind===5||p.kind===9)&&p.boost)p.awake=0}
  }
  timeline(p){
-   if(!p.a)return {phase:p.stun?'硬直':p.dash?'冲刺':'待机',total:0,window:0};
+   const chase=p.floorChase||0;
+   if(!p.a)return {phase:p.down?'倒地':p.stun?'硬直':p.dash?'冲刺':!p.ground?(p.vy<0?'上升':'下落'):p.hold?'格挡':'待机',total:0,window:0,chase};
    const [start,active,recovery]=activeMove(p),last=start+active;
-   return {start,last,total:last+recovery,phase:p.f<=start?'前摇':p.f<=last?'生效':'后摇',window:p.cancel}
+   return {start,last,chase,total:last+recovery,phase:p.f<=start?'前摇':p.f<=last?'生效':'后摇',window:p.cancel}
  }
  canJumpLink(p){return !!(p.cancel&&p.ground&&['j3','j4'].includes(p.a)&&!p.states.root)}
  canDashLink(p){

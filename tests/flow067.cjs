@@ -30,7 +30,7 @@ for(let i=0;i<135;i++){
  for(const a of ['j3','j4']){
   const g=pair(),[p,o]=g.p;g.start(p,a);p.f=activeMove(p)[0]+1;
   assert.equal(g.action(p,{key:'k'}),false);
-  g.hit(p,o,a,1,'');assert(g.action(p,{key:'k'}));assert(!p.ground&&!p.a)
+  g.hit(p,o,a,1,'');assert(g.action(p,{key:'k'}));assert(!p.ground&&!p.a);assert.equal(g.timeline(p).phase,'上升')
  }
  const g=pair(),[p,o]=g.p;
  g.start(p,'air2');p.ground=false;p.cancel=4;p.hit=true;
@@ -39,6 +39,7 @@ for(let i=0;i<135;i++){
  assert(g.action(p,{key:'j',u:true}));assert.equal(p.a,'dive');g.hit(p,o,'dive',1,'');
  assert.equal(p.qi,65);for(let i=0;i<10&&!o.floorUsed;i++)g.step(o,p,{});
  assert(o.floorUsed&&!o.down&&o.vy<0&&p.floorChase);
+ assert.equal(g.timeline(p).chase,18);
  g.start(p,'dive');p.reboundDive=true;g.hit(p,o,'dive',1,'');assert.equal(p.qi,65);
  const v=pair(),[a,b]=v.p;v.start(a,'j1');a.f=3;v.input(0,'j');v.tick();assert(!a.buf.length);for(let n=0;n<9;n++)v.tick();assert.equal(a.a,'j1');
  a.stun=8;v.tick();assert(!a.buf.length);
