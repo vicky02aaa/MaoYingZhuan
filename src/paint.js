@@ -808,6 +808,7 @@ function render(g,debug,shake){
    glow(38,0,35,'#ff8ab6bb');c.restore()
  }
  drawManualState(p,t);drawStatus(p,t);
+ if(p.rime||p.thaw||p.shards)rimeGlyph(p,t);
  let x=p.x,Y=p.y-67;
  if(!p.a&&!p.stun&&!p.down&&p.life&&p.y>130){let k=p.i?'#88ffff':'#ff845c';poly(k,x-4,Y,x+4,Y,x,Y+4);glyph(p.i?g.mode===1?'CPU':!g.mode&&g.dummy!==2?'木人':'2P':'1P',x,Y-2,k,8)}
  if(p.broken&&!p.a){for(let j=0;j<3;j++){
@@ -855,6 +856,8 @@ function render(g,debug,shake){
  boltArt(s,t,col);glow(-5,0,27,col+'cc');
  if(s.source>=4){
    if(s.source===7){
+     snowStar(0,0,s.blizzard?19:11,t*.21);
+     if(s.blizzard)for(const d of [-1,1])iceSpear(-16,d*9,4,26,1.57+d*.18);
      c.rotate(Math.atan2(s.y-(s.trail?.[0]?.[1]??s.y),Math.abs(s.v)));
      poly('#dfedff',-22,-6,15,0,-22,6,-12,0);poly(col,-20,5,15,0,-10,0)
    }else if(s.source===9){
@@ -1435,7 +1438,8 @@ function legendField(e,t){
    if(e.age>=e.wait-2)ribbon57([e.x-e.r,e.y-12,e.x,e.y-51,e.x+e.r,e.y-19],'#fa2767',2)
  }
  else if(e.heroField==='frostwall'){
-   for(let j=-2;j<=2;j++)poly('#bdf8ffbf',e.x+j*14-9,e.y,e.x+j*16,e.y-77+12*Math.abs(j),e.x+j*14+9,e.y)
+   for(let j=-2;j<=2;j++)iceSpear(e.x+j*13,e.y,11,(83-13*Math.abs(j))*Math.min(1,e.age/e.wait),j*.095);
+   snowStar(e.x,e.y-36,15,t*.05)
  }else{
    skyRing(e.x,e.y,e.r,10,col,2);for(let j=0;j<15;j++)glow(e.x+Math.sin(j*6.7+t*.03)*60,e.y-10-(j*7+t)%42,22,'#a65aff44')
  }
@@ -1488,15 +1492,7 @@ function legendSky(p,o,t){
      poly(j%2?'#ffb34e':'#f43b20',X,Y,X-4,Y+11,X+5,Y+5)
    }}
  }else if(k===7){
-   for(let j=0;j<75;j++)glyph('❄',(j*83+t*2)%660,(j*57+t*3)%354,'#cbfaff',8+j%8);
-   for(let j=-5;j<=5;j++){
-     const u=x+35*j;poly('#66d5ffb3',u-26,o.y,u+8*j,o.y-(180+61*Math.sin(j*7))*q,u+22,o.y);
-     const top=o.y-(180+61*Math.sin(j*7))*q;
-     poly('#ddffffb9',u-26,o.y,u+8*j,top,u+7,o.y-60);
-     poly('#2286c8aa',u+7,o.y-60,u+8*j,top,u+22,o.y);
-     line(u-26,o.y,u+8*j,top,'#efffff',2);
-     skySeal(u,top+20,9,t*.09,'#ebffff',6)
-   }
+   polarNight(p,x,y,t,q,f,left,width)
  }else if(k===8){
    for(let i=0;i<6;i++){
      const a=t*.047+i*rad/6;

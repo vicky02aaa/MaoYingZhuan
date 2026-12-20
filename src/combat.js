@@ -89,7 +89,7 @@ function tickStates(g,p){
        g.fx('tickDamage',p.x,p.y-51,p.d,id,'−'+dot,24)
      }
    }
-   if(!--v.time)delete p.states[id]
+   if(!--v.time){delete p.states[id];if(id==='cold')p.rime=0}
  }
 }
 const scrolls=[
@@ -163,7 +163,7 @@ const links=['j1','j2','j3','j4','heel','rush'];
 const follow={j1:'j2',rush:'j2',j2:'j3',j3:'j4',j4:'j5',heel:'j5'};
 const breakRange=52;
 function actor(i,kind,x){
- return {meter:0,stance:false,charge:0,channel:0,veil:0,states:{},controlDebt:0,controlClock:0,strike:0,phaseTime:0,perfect:false,iron:0,mirror:0,restore:0,ice:0,i,kind,x,y:310,d:i?-1:1,life:BASE_HP,maxHP:BASE_HP,scroll:equipped[i][kind],power:0,phase3:0,qi:100,empty:0,gasTick:0,beans:startBeans,extraCD:0,duoCD:0,kickOff:0,guard:100,vx:0,vy:0,ground:true,jumps:0,airDash:false,walk:0,
+ return {rime:0,thaw:0,shards:0,snowStep:false,meter:0,stance:false,charge:0,channel:0,veil:0,states:{},controlDebt:0,controlClock:0,strike:0,phaseTime:0,perfect:false,iron:0,mirror:0,restore:0,ice:0,i,kind,x,y:310,d:i?-1:1,life:BASE_HP,maxHP:BASE_HP,scroll:equipped[i][kind],power:0,phase3:0,qi:100,empty:0,gasTick:0,beans:startBeans,extraCD:0,duoCD:0,kickOff:0,guard:100,vx:0,vy:0,ground:true,jumps:0,airDash:false,walk:0,
  a:'',f:0,hit:false,cancel:0,stun:0,block:0,hold:false,parry:0,lock:0,regen:0,inv:0,cd:0,dash:0,dc:0,dd:1,slip:0,dodgeCD:0,dodge:false,
  pursue:0,pin:0,phase2:0,toss:0,rebound:0,bounced:false,escapeCD:0,reply:0,landing:0,guardAge:0,runFrame:0,prevMove:'',prevF:0,closeFrames:0,broken:0,chain:0,damage:0,lifts:0,combo:0,sum:0,show:0,skip:-1,down:0,tech:0,buf:[],keys:{},trail:[],flash:0,wasHit:0,evaded:false,wall:0}
 }
@@ -341,6 +341,11 @@ class Arena{
  if(p.qi<20)return true;if(p.kind===4&&moonStep(this,p,o,b))return true;if(!p.ground)p.airDash=true;
  p.qi-=20;p.gasTick=0;if(!p.qi)p.empty=180;
  if(a)p.evaded=true;
+ p.snowStep=p.kind===7&&b.u&&p.meter>0;
+ if(p.snowStep){
+   p.meter--;p.ground=false;p.jumps=Math.max(p.jumps,1);p.airDash=true;
+   this.fx('notice',p.x,p.y-66,p.d,7,'雪渡',18)
+ }
  p.a='';p.cancel=0;p.dash=stride.length;p.dd=b.x||p.d;p.dc=stride.length;
  p.nearMiss=false;p.dodge=!p.dodgeCD;if(p.dodge)p.dodgeCD=30;
  p.inv=0;p.hold=false;p.slip=0;p.vx=0;
@@ -440,13 +445,14 @@ class Arena{
  p.guardAge=p.hold||p.block?p.guardAge+1:0;
  p.walk=free&&!p.hold&&!p.states.root?x:0;
  p.runFrame=p.walk?(p.runFrame+1)%16:0;
- const slow=p.states.cold?.40:p.states.wind?.35:p.states.pull?.30:0;
+ const slow=p.states.cold?[.40,.25,.40,.55][p.rime||0]:p.states.wind?.35:p.states.pull?.30:0;
  let speed=p.walk*awakeRun(p)*(1-slow*(p.iron?.5:1))*(p.phaseTime&&p.perfect?1.4:1)*(p.ground?4.55:3.95);
  if(p.cancel)p.cancel--;
  if(p.dash){
    const n=stride.length-p.dash;
    speed=p.dd*stride[n];
-   if(!p.ground)p.vy=-.56;
+   if(p.snowStep){speed*=1.22;p.vy=n<5?-7:1}
+   else if(!p.ground)p.vy=-.56;
    if(p.dodge&&n>=2&&n<=5)p.inv=1;
    if(!--p.dash)p.slip=4
  }
@@ -492,7 +498,7 @@ class Arena{
    const duration=Math.max(4,Math.abs(o.x-x0)/v);
    const lane=p.lane||0,empowered=lane===1&&p.kind===5&&p.meter>0;
    if(empowered){p.meter--;this.fx('notice',p.x,p.y-72,p.d,5,'剑意 · 裂空',20)}
-   this.shots.push({owner:p,source:p.kind,x:x0,y:lane<0?Math.min(298,p.y-10):y0,v:p.d*v,vy:lane<0?0:vy,age:0,duration,trail:[],lane,mudra:p.kind===9&&p.boost,empowered,blood:p.kind===4&&p.boost})
+   this.shots.push({owner:p,source:p.kind,x:x0,y:lane<0?Math.min(298,p.y-10):y0,v:p.d*v,vy:lane<0?0:vy,age:0,duration,trail:[],lane,mudra:p.kind===9&&p.boost,empowered,blizzard:p.kind===7&&p.boost,blood:p.kind===4&&p.boost})
  }
  if(a==='rise'||a==='fan'){p.vy=-6;p.ground=false;p.jumps=1}
  if(this.sound)this.sound(({j1:'claw',j2:'turn',j3:'sweep',j4:'knee',j5:'finish',breach:'crush',wheel:'turn',heel:'finish',dive:'finish',rush:'finish',shot:'wave'})[a]||'swish')}
@@ -564,6 +570,7 @@ class Arena{
    const {from,end}=p.cut;
    return [Math.min(from,end)-18,p.y-92,Math.abs(end-from)+36,111]
  }
+ if(p.kind===7&&(a==='up7'||a==='extra'))return [p.x-m[5],p.y-119,m[5]*2,160];
  if(p.kind===9&&a==='up9')return [p.x-m[5],p.y-105,m[5]*2,130];
  if(p.kind===4&&a==='second')return [p.x-m[5],p.y-99,m[5]*2,111];
  if(p.kind>=4&&(a===openers[p.kind]||a==='second'||a==='extra'||a==='up'+p.kind||a==='down'+p.kind)){
@@ -681,7 +688,16 @@ class Arena{
  if(a==='vortexEnd')applyState(o,'root',Math.round(36*controlScale(o)));
 
  if(a==='scroll5'){o.vx=Math.sign(o.x-p.x)*9;o.vy=-4;o.ground=false;o.fall=true}
- if(o.ice&&!(source===7&&frostFrames[a]))o.ice=0;
+ if(o.ice&&!(source===7&&frostFrames[a])){
+   if(o.rime){
+     meltSnow(o);
+     if(source===7&&['low','j5'].includes(a)){
+       o.rime=0;delete o.states.cold;this.freeze=Math.max(this.freeze,7);
+       this.fx('notice',o.x,o.y-69,dir,7,'碎月 · 破冰',24)
+     }
+   }
+   o.ice=0
+ }
  if(a==='scroll6'){
    p.chill=(p.chill||0)+1;o.vx=0;o.vy=0;
    if(!p.chillScale)p.chillScale=controlScale(o);
@@ -742,9 +758,9 @@ class Arena{
  for(const p of this.p){
 
    tickStates(this,p);
-   if(p.ice===1&&this.freeze)applyState(p,"cold",120);
+   if(p.ice===1&&this.freeze)meltSnow(p);
    if(p.ice&&this.freeze){p.ice--;p.stun=Math.max(0,p.stun-1)}
-   for(const key of ['veil','phase2','phase3','strike','phaseTime','iron','mirror','restore','escapeCD','extraCD','cd','duoCD'])if(p[key])p[key]--;
+   for(const key of ['thaw','shards','veil','phase2','phase3','strike','phaseTime','iron','mirror','restore','escapeCD','extraCD','cd','duoCD'])if(p[key])p[key]--;
    if(p.bench)for(const key of ['cd','extraCD'])if(p.bench[key])p.bench[key]--;
    if(p.empty)p.empty--;
    else if(!p.states.seal&&p.qi<100&&!p.dash&&++p.gasTick>=(p.awake||(p.i===0&&this.trial?.has('breath'))?4:6)){p.gasTick=0;p.qi++}
@@ -825,7 +841,7 @@ class Arena{
  };
  for(let p of this.p)if(!p.hit&&this.contact(other(p),this.box(p)))p.hit=add(p,p.a,p.a==='scroll7'&&p.f>26?-p.d:p.d);
  for(const o of this.p)if(o.ice){
-   if(o.ice===1)applyState(o,'cold',120);
+   if(o.ice===1)meltSnow(o);
    o.ice=o.stun?o.ice-1:0
  }
  this.fields=this.fields.filter(e=>{
@@ -904,8 +920,8 @@ class Arena{
      s.v=cap(dx,-10,10);s.vy=cap(dy,-5,5)
    }
  }
- const radius=s.mudra?monkRadius(s):s.lane===1?(s.empowered?45:32):s.lane===-1?14:s.source===9?Math.min(33,12+s.age*.85):[8,12,9,10,17,19,14,11,12][s.source];
- const w=s.source===9?radius:s.source===4?19:11;
+ const radius=s.blizzard?(s.lane===1?42:s.lane===-1?20:19):s.mudra?monkRadius(s):s.lane===1?(s.empowered?45:32):s.lane===-1?14:s.source===9?Math.min(33,12+s.age*.85):[8,12,9,10,17,19,14,11,12][s.source];
+ const w=s.blizzard?18:s.source===9?radius:s.source===4?19:11;
  if(s.x<wallInset||s.x>this.width-wallInset){
   this.fx('dust',cap(s.x,wallInset,this.width-wallInset),s.y,Math.sign(s.v),s.source,'',9);return false
  }
