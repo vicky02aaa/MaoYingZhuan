@@ -98,7 +98,7 @@ class Expedition extends Duel{
  else if(r.m===1&&r.w===1)x=p.x+(n%2?-1:1)*(104+Math.floor(n/2)*31);
  if(x<28||x>this.width-28)x=p.x-side*(100+n%5*30);
  const u=Object.assign(actor(1,0,cap(x,20,this.width-20)),fighter(0));
- const hp=Math.round((k>=16?189:93+k%5*8)*(1+r.d*.17+r.w*.018));
+ const hp=Math.round((k>=16?189:93+k%5*8)*(1+r.d*.20+r.w*(.018+.008*r.d)));
  this.mobs.push(Object.assign(u,{enemy:true,job:k,life:hp,maxHP:hp,wait:68+n%6*18-r.d*9,arrive:22,bench:fighter(0),helper:-1,bond:'',mark:0}));
  this.sent++
  }
@@ -122,7 +122,7 @@ class Expedition extends Duel{
  const dx=p.x-o.x,d=Math.abs(dx),go={[dx>0?'r':'l']:true};
  if(d>70&&this.age%80<56)return go;
  if(this.age<this.turn||p.stun||p.down||p.show&&p.combo>=2&&this.age<(this.relax||0))return {};
- this.turn=this.age+[156,125,95,73][r.d]+Math.floor(this.rand()*45);
+ this.turn=this.age+[156,110,72,54][r.d]+Math.floor(this.rand()*45);
  if(d>90)return go;
  if(this.rand()<[.025,.055,.09,.13][r.d]){this.blocks++;return {s:true}}
  this.attempts++;this.input(1,this.boss&&this.rand()<.36?'i':'j',{});return {}
@@ -175,7 +175,7 @@ class Expedition extends Duel{
  }
  if(--o.wait>0||t<this.turn||active>=limit||dist>reach||p.stun||p.down||p.life<r.max*.25&&t%160<90||k===15)continue;
  o.wait=[222,182,152,119][r.d]+Math.floor(this.rand()*85);
- this.turn=t+[72,60,44,32][r.d];this.attempts++;
+ this.turn=t+[72,55,38,25][r.d];this.attempts++;
  if(k===13||k===14){for(const z of all)if(z.enemy){if(k===13)z.life=Math.min(z.maxHP,z.life+16);else z.wait=Math.max(30,z.wait-25)}this.fx('notice',o.x,o.y-40,1,2,k===13?'回春':'鼓舞');continue}
  o.wind=k===12?90:reach>100?48:k===5?60:30;
  const target=reach>100||raid?x:o.x+o.d*reach*.58;
@@ -213,6 +213,7 @@ class Expedition extends Duel{
  start(p,a){super.start(p,a);if(!p.i)this.swing=(this.swing||0)+1}
  damage(o,n){
  if(o.crown?.change||o.life<=0||o.inv||o.phaseTime||this.finalCut)return;
+ if(this.run.d&&this.boons.length>8)n*=Math.max(.28,1/(1+(this.boons.length-8)*[0,.019,.033,.038][this.run.d]));
  o.life=Math.max(0,o.life-Math.round(n*(o.crown?.broken?1.3:1)));o.flash=5;
 
  }
@@ -224,6 +225,7 @@ class Expedition extends Duel{
  this.lines.push({x,y,u:o.x,v:o.y-27,t:10,color});this.damage(o,n)
  }
  proc(o,a,n){
+ if(o.crown&&o.crown.change)return;
  const p=this.p[0],m=this.mods,t=++this.count;
  onStrike90(this,o,a,n);
  this.damage(o,n*(m[0]*.08+(o.enemy?m[7]*.35:0))+(t%5?0:m[5]*55));
@@ -306,6 +308,7 @@ class Expedition extends Duel{
  advance(){
  const [p,b]=this.p,r=this.run,m=this.mods,f=this.fused,t=++this.age;
  if(this.king)emperorTick(this);if(!this.king?.change)passives90(this);elite90(this);
+ if(r.d>1&&this.elite&&b.rank90&&t%(r.d===3?122:166)===70)this.danger(p.x,42,90,6,54);
  this.lines=this.lines.filter(a=>--a.t>0);
  if(!this.king&&b.life<=b.maxHP*.5&&this.boss&&this.phase===1){
  this.phase=2;this.nextCast=t+25;this.tier=Math.min(4,this.tier+1);this.fx('hit',b.x,b.y-40,b.d,b.kind,'破境',40)
@@ -354,7 +357,7 @@ class Expedition extends Duel{
  const {x,k,atk}=a;this.fx('hit',x,282,1,b.kind,'',18);
  if(Math.abs(x-p.x)>a.r+9||p.inv||p.phaseTime||p.dodge||p.y<(k===6?0:243)||guardTier(this,p)>=4)return false;
  if(p.parry){p.beans=Math.min(6,p.beans+1);p.parry=0;return false}
- const n=Math.round(atk*(1-this.armor)*[1,1.22,1.64,2.05][r.d]*[.6,.86,1,1.24][r.d]*(p.hold?.18:1)*(this.loot[1]?.82:1));
+ const n=Math.round(atk*(1-this.armor)*[1,1.24,1.8,2.25][r.d]*[.6,.86,1,1.24][r.d]*(p.hold?.18:1)*(this.loot[1]?.82:1));
  p.life=Math.max(0,p.life-n);p.flash=4;chargeSoul(p,n*.02);
  if(!p.hold&&!p.iron&&!guardTier(this,p)&&!a.src){
  p.stun=Math.max(p.stun,7);if(k===4)p.ice=40;if(k===3)p.vy=-6;
@@ -409,6 +412,7 @@ class Expedition extends Duel{
  }
  if(this.loot[3]||this.fused[7]){c.save();c.translate(p.x-p.d*30,p.y-52+Math.sin(this.age/9)*5);c.fillStyle='#168577';c.beginPath();c.moveTo(-11,-12);for(let [x,y] of [[-3,-6],[3,-6],[11,-12],[8,3],[0,9],[-8,3]])c.lineTo(x,y);c.fill();c.fillStyle='white';c.fillRect(-5,-2,3,3);c.fillRect(2,-2,3,3);c.restore()}
  for(const l of this.lines){c.strokeStyle=l.color;c.lineWidth=2;c.beginPath();c.moveTo(l.x,l.y);c.lineTo(l.u,l.v);c.stroke()}
+ pets90(this,p);
  for(const e of this.echoes){c.save();c.globalAlpha=.47;cat({...p,x:e.x,y:e.y,d:e.d,a:'j3',f:6},this.t,true);c.restore()}
  if(this.king)imperialEffects(this);
  c.restore()
@@ -460,7 +464,7 @@ function pickJ(){
  const a=relic90(id),k=a?.kind??Math.floor(id/15),n=levelJ(r,k),color=tints90[a?.rank||0];
  const preview=hpCard(id)?'　'+r.max+' → '+(r.max+(a.j===6?Math.floor(r.max*.2):hp90[a.j])):'';
  return '<article style="--rare:'+color+'">'+button('<small>0'+(i+1)+'　'+ranks90[a?.rank||0]+' · '+(a?groups90[a.group]:'旧传')+'</small><strong>'+cardJ(id)+'</strong><span>'+(a?.info||bonus[id%15])+preview+'</span><small>'+schools[k]+'　'+Math.min(n+1,3)+'/3　'+finalArts[k]+'<br>'+artsDesc[k]+'</small>','jhPick'+i,n===2?'evolve':'')+
- '<div>'+button(r.locked===id?'解锁':'锁定','jhLock'+i)+button('禁用','jhBan'+i)+'</div></article>'
+ '<div>'+button(r.locked===id?'解锁':'锁定','jhLock'+i)+(r.bans.length<25?button('禁用','jhBan'+i):'')+'</div></article>'
  }).join('');
  dialog('jPick',r.opening?'开局赠礼 · 免费选一式':r.prize===2?'境主遗珍':r.prize?'精英秘藏':'参悟武学','<section class="jh"><p>'+jStatus(r)+'　气血 '+r.life+' / '+r.max+(r.found>=0?'　获得 '+treasure[r.found]:'')+'</p><div class="jCards">'+cards+'</div><p>按 1 / 2 / 3 选择　·　同脉三式自动融合　·　剩余 '+r.remaining+' 次　·　禁用仅本局有效</p></section>'+row(r.reroll?button('重抽 × '+r.reroll,'jhRoll'):'',button('保存并退出','jhExit')))
 

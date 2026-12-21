@@ -45,6 +45,8 @@ async function run(){
  await js("let trial90=newPath(0,2,4,24);trial90.w=35;launchJ(trial90);G.intro=0;draw();true");await snap('king');
  const movie=await js('('+demo.toString()+')()');result.count=movie;
  await snap('final');
+ const showcase=await js('('+pose.toString()+')()');
+ for(const [i,data] of showcase.entries())fs.writeFileSync('pose'+i+'.jpg',Buffer.from(data.split(',')[1],'base64'));
   fs.mkdirSync('movie',{recursive:true});
  for(let i=0;i<result.count;i+=12)(await js('take.slice('+i+','+(i+12)+')')).forEach((v,j)=>fs.writeFileSync('movie/'+(i+j)+'.jpg',Buffer.from(v.split(',')[1],'base64')));
  if(errors.length)throw Error(errors.join('\n'));
@@ -99,7 +101,15 @@ function demo(){
  if(i===345)b.life=Math.floor(b.maxHP*.29);
  if(i%22===0)G.input(0,i%88===0?'i':'uShot',{});
  if(i%110===0)G.input(0,'k',{});
- updateGame();draw();if(i%2===0)take.push(canvas.toDataURL('image/jpeg',.86))
+ updateGame();clockJ(1000/60);draw();if(i%2===0)take.push(canvas.toDataURL('image/jpeg',.86))
  }
  return take.length
+}
+function pose(){
+ const pictures=[];
+ for(let k=0;k<10;k++){
+ let r=newPath(0,3,3,9);r.w=50;launchJ(r);G.intro=0;const h=G.king;G.p[0].x=243;G.p[1].x=420;h.phase=G.phase=k<4?1:k<7?2:3;G.p[1].life=Math.floor(G.p[1].maxHP*[1,1,.56,.26][h.phase]);
+ royalCast(G,k);for(let i=0;i<h.wind+[1,-16,4,0,12,12,10,8,7,5][k];i++)emperorTick(G);draw();pictures.push(canvas.toDataURL('image/jpeg',.85))
+ }
+ return pictures
 }

@@ -935,7 +935,7 @@ function render(g,debug,shake){
  drawManualState(p,t);drawStatus(p,t);
  if(p.rime||p.thaw||p.shards)rimeGlyph(p,t);
  let x=p.x,Y=p.y-67;
- if(!p.a&&!p.stun&&!p.down&&p.life&&p.y>130){let k=p.i?'#88ffff':'#ff845c';poly(k,x-4,Y,x+4,Y,x,Y+4);glyph(p.i?g.mode===1?'CPU':!g.mode&&g.dummy!==2?'木人':'2P':'1P',x,Y-2,k,8)}
+ if(!p.crown&&!p.enemy&&!p.a&&!p.stun&&!p.down&&p.life&&p.y>130){let k=p.i?'#88ffff':'#ff845c';poly(k,x-4,Y,x+4,Y,x,Y+4);glyph(p.i?g.mode===1?'CPU':!g.mode&&g.dummy!==2?'木人':'2P':'1P',x,Y-2,k,8)}
  if(p.broken&&!p.a){for(let j=0;j<3;j++){
    const z=t*.17+j*rad/3;rect(p.x+Math.cos(z)*14-5,p.y-59+Math.sin(z)*4,4,2,'#ffdc7e')
  }}
@@ -1105,7 +1105,7 @@ function render(g,debug,shake){
  }
  if(g.run)g.paintWorld();
  if(g.stage){foreground(g);c.restore()}else {if(!g.king)boundaryWalls(g);c.restore()}
- if(!g.p.some(h=>h.a==='thunder'||h.a==='blaze'))for(const p of g.p)if(p.kind>=4)legendGauge(p,g.rows);else if(p.kind===2||p.kind===3){
+ if(!g.p.some(h=>h.a==='thunder'||h.a==='blaze'))for(const p of g.p.filter(o=>!o.crown&&!o.enemy))if(p.kind>=4)legendGauge(p,g.rows);else if(p.kind===2||p.kind===3){
    const x=p.i?433:207,y=g.rows?122:108,fire=p.kind===2,col=fire?'#ff9960':'#98f4ff';
    rect(x-54,y-12,108,16,'#070f20ed');glyph(fire?'炉心':'雷印',x-30,y,col,10);
    for(let j=0;j<3;j++){

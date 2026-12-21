@@ -12,7 +12,8 @@ for(let [group,n] of [8,7,7,9,5,5,4,8,5,7,10,6].entries()){
  for(let j=0;j<n;j++)for(let i=0;i<5;i++){
  const id=150+archive90.length,kind=group===10?j:(group*3+j*7+i*5)%10;
  let fx=(j*5+i+group*2)%18,rank=(i*3+j*2+group)%7;
- let title=groups90[group]+' · '+(group===10?'':styles90[i])+trigger90[fx]+' '+(j+1);
+ const paths=['苍龙','绯月','断岳','流云','逐日','惊鸿','天狼','焚天','雷鸣','霜华'];
+ let title=paths[j]+' · '+trigger90[fx];
  const when=['常驻','普攻','远招','技能','奥义','觉醒攻击','冲刺','元素命中','灵兽','神兵','本命招式','连击'][group];
  let gap=[0,3,2,2,1,3,1,3,1,1,2,5][group]+(j%3);
  if([4,6,8,9].includes(group))gap=1;
@@ -21,7 +22,11 @@ for(let [group,n] of [8,7,7,9,5,5,4,8,5,7,10,6].entries()){
  rank=i===0?Math.min(j,6):rank;title=i===0?bases90[j]:['','锋芒','磐石','会心','吐纳'][i]+' · '+bases90[j];
  info=i===0?'最大气血 '+(j===6?'+20% · 复活 +1':'+'+hp90[j]+(j===4?' · 减伤 3%':j===5?' · 回半血':'')):['','增伤 '+(4+j)+'%','减伤 '+(2+j*.5)+'%','暴击率 +'+(4+j)+'%','每秒回气 '+(2+j)][i]
  }
- if(group===7)info=elements[j]+'印 · '+info;
+ if(group===7){title=elements[j]+'印 · '+trigger90[fx];info=elements[j]+'印 · '+info}
+ if(group===8)title=['玄狐','白虎','朱雀','苍鹰','雪狼'][j]+' · '+trigger90[fx];
+ if(group===9)title=['照夜','饮血','断川','飞虹','浮生','龙渊','太阿'][j]+' · '+trigger90[fx];
+ if(group===3)info+=[' · 扇形斩',' · 分身',' · 突进',' · 烈风',' · 落雷'][i];
+ if(group===2)info+=[' · 穿透',' · 弹射',' · 两翼',' · 追踪',' · 冰针'][i];
  if(group===8||group===9)info='每 '+(3+j*.5)+' 秒 · '+effect90[fx];
  if(group===10){title=names[j]+' · '+styles90[i]+trigger90[fx];info=names[j]+'专属 · '+info}
  if(group===11&&i===0){title=['无尽连城','一气化三清','万剑朝宗','以血为刃','死而后生','乾坤倒转'][j];info=['第三式命中有 35% 重置技能','每 5 秒双分身追击','每十击落下剑雨','每损失 10% 血额外增伤 5%','额外复活一次并积满觉醒','完美防反释放环形冲击'][j];rank=4+j%3}
@@ -74,14 +79,30 @@ function equip90(g){
 }
 function activate90(g,a,o){
  const p=g.p[0],v=12+a.rank*6+a.j*2,h=g.targets(),t=g.age;
+ if(a.group===3){
+ if(a.i===0)for(let z of h)if((z.x-p.x)*p.d>0&&Math.abs(z.x-p.x)<138)g.ray(p.x,p.y-53,z,22);
+ if(a.i===1)echo90(g,o,17);
+ if(a.i===2){p.vx=p.d*5;g.damage(o,35)}
+ if(a.i===3)for(let z of h)if(z.enemy&&Math.abs(z.x-p.x)<140){z.vy=-6;z.stun=17}
+ if(a.i===4)g.ray(o.x,80,o,49,'#b0d9ff')
+ }
+ if(a.group===2){
+ const other=h.filter(z=>z!==o);
+ if(a.i===0)for(let z of other)if((z.x-o.x)*p.d>0)g.ray(o.x,o.y-23,z,21);
+ if(a.i===1)for(let z of other.slice(0,2))g.ray(o.x,o.y-30,z,26);
+ if(a.i===2)for(let side of [-1,1])g.ray(p.x,p.y-38,other.find(z=>(z.x-p.x)*side>0),28);
+ if(a.i===3)g.ray(p.x,p.y-55,g.nearest(p.x),36);
+ if(a.i===4){g.damage(o,30);if(!o.crown)o.ice=18}
+ }
+ if(a.group===7){o.jMark=a.j;o.jMarkUntil=t+180}
  switch(a.fx){
  case 0:o.guard=Math.max(0,o.guard-v);g.damage(o,v);break;
  case 1:g.heal(v);break;
  case 2:p.qi=Math.min(100,p.qi+Math.ceil(v/3));break;
  case 3:g.ray(p.x,p.y-30,g.nearest(p.x),v*2);break;
  case 4:p.guard=Math.min(100,p.guard+v);break;
- case 5:for(const z of h)if(!z.crown)z.x+=Math.sign(p.x-z.x)*Math.min(v*2,Math.abs(z.x-p.x));break;
- case 6:if(!o.crown)o.ice=Math.max(o.ice,v);else fracture(g,9);break;
+ case 5:for(const z of h)if(!z.crown&&!z.rank90)z.x+=Math.sign(p.x-z.x)*Math.min(v*2,Math.abs(z.x-p.x));break;
+ case 6:if(!o.crown&&!o.rank90)o.ice=Math.max(o.ice,v);else fracture(g,9);break;
  case 7:for(const z of h.slice(0,3))g.ray(o.x,o.y-40,z,v,'#83dfff');break;
  case 8:o.dot=t+v*4;break;
  case 9:g.damage(o,o.enemy&&!o.rank90&&o.life<o.maxHP*.32?o.life:v);break;
@@ -110,6 +131,16 @@ function onStrike90(g,o,action,n){
  }
  if(g.rules90.includes(0)&&skill&&p.nine?.stage===2&&g.rand()<.35)p.cd=0;
  if(g.rules90.includes(2)&&g.count%10===0)for(const z of g.targets())g.ray(z.x-43,90,z,83)
+}
+function pets90(g,p){
+ const t=g.age;
+ for(let kind of [8,9])if(g.boons.some(b=>b.group===kind)){
+ c.save();c.translate(p.x-p.d*(kind===8?42:23),p.y-(kind===8?48:76)+Math.sin(t*.065)*5);c.scale(p.d,1);
+ c.strokeStyle='#1a1420';c.lineWidth=1.5;c.beginPath();
+ if(kind===8){c.fillStyle='#65e1dd';c.moveTo(-14,-13);for(let [x,y] of [[-4,-8],[4,-8],[13,-13],[8,4],[0,10],[-8,5]])c.lineTo(x,y);c.closePath();c.fill();c.stroke();c.fillStyle='#1c3041';c.fillRect(-6,-1,4,2);c.fillRect(3,-1,4,2)}
+ else{c.rotate(-.45+Math.sin(t*.1)*.1);c.fillStyle='#ffe19f';c.moveTo(-10,-3);c.lineTo(14,0);c.lineTo(-10,3);c.closePath();c.fill();c.stroke();c.fillRect(-9,-6,2,12)}
+ c.restore()
+ }
 }
 function passives90(g){
  const p=g.p[0],t=g.age,o=g.nearest(p.x);
@@ -144,7 +175,7 @@ function enemyRoll90(g){
 function mark90(g,o){
  o.rank90=true;
  const r=g.run;
- o.maxHP=o.life=Math.round((680+r.w*26)*[1,.86,1.1,1.33][r.d]*g.rating*(g.affixes.includes(7)?1.15:1)/Math.sqrt(g.leaders));
+ o.maxHP=o.life=Math.round((690+r.w*38)*[1,.88,1.32,1.72][r.d]*g.rating*(g.affixes.includes(7)?1.15:1)/Math.sqrt(g.leaders));
  o.giant=g.affixes.includes(7)
 }
 function elite90(g){

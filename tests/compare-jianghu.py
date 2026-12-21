@@ -13,3 +13,8 @@ import glob
 n=len(glob.glob('movie/*.jpg'))
 tile(['movie/'+str(i*n//30) for i in range(30)],384,5).save('motion.jpg',quality=84)
 tile(['movie/'+str(i*n//12) for i in range(12)],320,3).save('frames.jpg',quality=86)
+
+tile(['pose'+str(i) for i in range(10)],520,2).save('moves.jpg',quality=90)
+tile(['pose'+str(i) for i in range(10)],340,2).save('poses.jpg',quality=86)
+seq=[Image.open('movie/'+str(i*n//48)+'.jpg').resize((480,270),Image.Resampling.LANCZOS) for i in range(48)]
+seq[0].save('demo.gif',save_all=True,append_images=seq[1:],duration=210,loop=0,optimize=False)
