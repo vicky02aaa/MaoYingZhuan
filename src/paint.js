@@ -716,20 +716,20 @@ function drawHeavens(p,o,t){
 function roninPanel(p,t){
  const title=crimsonNames[p.kind],ult=p.a==='sky'+p.kind,form=ult?(title?p.aspect:p.bladeForm):p.school,age=ult?p.f:t-p.drawAt;
  if(!display.effects||!display.flash||display.quality<2||(!ult&&(!p.awake||p.drawAt==null))||age<0||age>=(ult?33:21))return;
- const dark=form===2,col=p.kind===7?(dark?'#b9beff':'#91ffff'):p.kind===8?(dark?'#dda7ff':'#c0ff7e'):p.kind===4?(dark?'#ffa9ef':'#ff597d'):p.kind===6?(dark?'#ffdf79':'#ff8148'):dark?'#ffc557':form?'#77ffdc':'#cadbfe',w=ult?308:227,h=ult?71:48;
+ const dark=form===2,col=p.kind===9?(dark?'#fff2af':'#ffaa3b'):p.kind===7?(dark?'#b9beff':'#91ffff'):p.kind===8?(dark?'#dda7ff':'#c0ff7e'):p.kind===4?(dark?'#ffa9ef':'#ff597d'):p.kind===6?(dark?'#ffdf79':'#ff8148'):dark?'#ffc557':form?'#77ffdc':'#cadbfe',w=ult?308:227,h=ult?71:48;
  const x=p.i?632-w:8,y=ult?48:46;
  const u=cap(age/6,0,1),fade=cap(((ult?33:21)-age)/6,0,1);
  c.save();c.translate(x-(1-u)**2*140*(p.i?-1:1),y);c.globalAlpha=fade;
  poly('#0b121e',-2,h+5,27,-4,w+5,-4,w-23,h+4);
  c.beginPath();c.moveTo(0,h);c.lineTo(29,0);c.lineTo(w,0);c.lineTo(w-27,h);c.closePath();c.clip();
- rect(0,0,w,h,p.kind===7?'#143b65':p.kind===8?(dark?'#390d5f':'#153e31'):p.kind===4?'#580d36':p.kind===6?'#522b17':dark?'#491f20':'#10304a');
+ rect(0,0,w,h,p.kind===9?(dark?'#233454':'#8e2417'):p.kind===7?'#143b65':p.kind===8?(dark?'#390d5f':'#153e31'):p.kind===4?'#580d36':p.kind===6?'#522b17':dark?'#491f20':'#10304a');
  for(let j=0;j<22;j++){
   const y=(j*29)%h;
   skyStroke([0,y+28,w,y-19],j%5?'#fffcdf32':col,j%5?.6:1.4)
  }
  dot(w*.23,h*.5,h*.65,col);
  c.save();c.translate(w*.24,h*.46);c.scale((ult?3.45:2.35)+.016*age,(ult?3.45:2.35)+.016*age);
- if(p.kind===8)face60(8,col,'attack',t,6);
+ if(p.kind===8||p.kind===9)face60(p.kind,col,'attack',t,6);
  else celActor({...p,x:0,y:title?48:41,d:1,a:'',awake:form?20:0,school:form,veil:0,stun:0,hold:false,walk:0,down:0,wasHit:0,ground:true,dash:0},t,false,false);
  c.restore();
  poly('#071123ea',w*.36,h,w*.47,0,w,0,w,h);
@@ -1519,7 +1519,7 @@ function legendBody(p,t,ghost,alt){
 function legendGauge(p,team){
  const x=p.i?433:207,y=team?122:108,h=roster[p.kind];
  rect(x-57,y-12,114,16,'#070f20dc');
- const txt=p.kind===5&&p.a==='art5'&&p.f===4&&p.charge>=18&&p.charge<=26?'松手！':p.kind===5&&p.awake?(p.school===2?'断空流':'无影流'):p.kind===4&&p.awake?(p.school===2?'千刃':'妖姬'):p.kind===4&&p.fury?'暴走':p.charge&&p.f===4&&p.a===openers[p.kind]?'蓄力 '+Math.round(p.charge/45*100)+'%':p.stance?(p.kind===6?'守势':'柔劲'):h.resource;
+ const txt=p.kind===9?(p.stance?'柔 · 六印':'刚 · 六印'):p.kind===5&&p.a==='art5'&&p.f===4&&p.charge>=18&&p.charge<=26?'松手！':p.kind===5&&p.awake?(p.school===2?'断空流':'无影流'):p.kind===4&&p.awake?(p.school===2?'千刃':'妖姬'):p.kind===4&&p.fury?'暴走':p.charge&&p.f===4&&p.a===openers[p.kind]?'蓄力 '+Math.round(p.charge/45*100)+'%':p.stance?(p.kind===6?'守势':'柔劲'):h.resource;
  glyph(txt,x-24,y,h.color,10);
  if(p.kind===5&&p.a==='art5'&&p.f===4){
    rect(x-56,y+5,112,12,'#091526');
@@ -1666,6 +1666,21 @@ function legendSky(p,o,t){
      if(f>=0)for(let j=1;j<16;j++)skyRing(x+j*7*Math.cos(a),y+j*5*Math.sin(a),4,2,j%2?'#e2befa':'#af68fc',1.4)
    }
  }else{
+   if(p.aspect===1){
+     for(let j=0;j<9;j++){
+       const v=x+(j-4)*64,h=60+Math.abs(Math.sin(j*7))*90;
+       poly('#d74a1c99',v-32,p.y,v-9,p.y-h*q,v+5,p.y-h*q-43,v+31,p.y);
+       skyStroke([v-16,p.y,v-2,p.y-h*q*.48,v-8,p.y-h*q],'#ffd04d',3)
+     }
+     if(f>=0){slice(-.86,280,6);slice(.86,280,6)}
+   }else if(p.aspect===2){
+     for(let j=0;j<16;j++){
+       const u=j*rad/16+t*.014,r=199-62*q;
+       mudra(x+Math.sin(u)*r,y-Math.cos(u)*r*.68,1.25+q*.32,u+Math.PI)
+     }
+     skySeal(x,y,122,t*.018,'#ffeab2',12);
+     mudra(x,y-92*(1-q),3.7,Math.PI)
+   }
    const center=p.x+(x-p.x)*.52;
    for(let i=0;i<2;i++)skySeal(center,p.y-108,95+i*32,t*.012*(i?1:-1),'#ffd38766',16);
    for(let i=0;i<44;i++){

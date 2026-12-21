@@ -16,6 +16,7 @@ const trialArts=[
  {id:'heal',name:'回春法',note:'立即回复 32% 最大气血。'}
 ];
 const crimsonArts={
+ 9:[{id:'leap',name:'踏莲',note:'缩地命中回复8气。'},{id:'holdFast',name:'擒龙',note:'抓取命中额外获得一枚佛印。'},{id:'bell',name:'钟鸣',note:'三式花费三印后返还一印。'}],
  7:[{id:'hoar',name:'霜信',note:'第三扇额外叠一层霜。'},{id:'mirrorWall',name:'镜庭',note:'冰墙持续时间增加一秒。'},{id:'snowWake',name:'留白',note:'雪渡在起点留下一面短暂冰墙。'}],
  8:[{id:'fang',name:'青牙',note:'第三击多叠一层毒。'},{id:'nightWeb',name:'暗网',note:'毒阵触发时的定身延长十二帧。'},{id:'sting',name:'回蛰',note:'三式引爆毒层后补上一层毒。'}],
  4:[{id:'bud',name:'并蒂',note:'第三刀一次叠两瓣樱痕。'},{id:'dance',name:'轻红',note:'踏樱消耗降至10气。'},{id:'thorn',name:'花刺',note:'三段技收尾引爆樱痕后留下追斩。'}],

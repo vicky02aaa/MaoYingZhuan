@@ -216,12 +216,22 @@ function celActor(p,t,ghost,alt){
        poly('#ff662a',10,-3,35,-28,37,-48,40,-22,28,1);
        stroke60('#ffe090',2,12,-3,32,-21,37,-43);c.restore()
      }
+   }else if(k===9){
+     const sun=path69===1;
+     for(let j=0;j<(sun?8:12);j++){
+       c.save();c.rotate(j*rad/(sun?8:12)+t*(sun?.026:-.014));
+       if(sun){
+         poly('#ab3519',-9,-37,0,-63-11*q,9,-37,0,-30);
+         poly('#ffba34',-4,-38,0,-57-11*q,5,-38,0,-33)
+       }else mudra(0,-50-13*q,.38,0);
+       c.restore()
+     }
    }else skyRing(0,-6,44+q*8,35,'#ff3267',2);
    c.restore()
  }
  if(k===6&&!ghost)ironDance(p,t,m,f,q,oni,chestX,chestY);
  if(k===7&&!ghost)winterDance(p,t,q,f,m,frost,chestX,chestY);
- if(k===9&&!ghost)kingAura(p,t,q,wind,f,m);
+ if(k===9&&!ghost)kingAura(p,t,q,wind,f,m,chestX,chestY);
  if(!ghost&&m){
   comboStroke(p,m,slot);
   if(beat&&(monk||frost))strikeTrail(p,m,beat);
@@ -253,7 +263,14 @@ function celActor(p,t,ghost,alt){
   if(fist)[x,Y]=fist.foot(d,x,Y);
   if(rig.walk)Y-=Math.max(0,d*Math.cos(cycle))*R[9];
   if(air&&!m){x+=d*R[9]*.65;Y-=d<0?R[9]*.7:1}
-  if(k===9&&a==='j3'&&d===1){
+  if(k===9&&a==='j5'&&d===1){
+   const x1=hip+11+27*q,y1=y-6-8*q,x2=x1+5+33*q,y2=y1+15-23*q;
+   stroke60(celInk,12,hip,y,x1,y1,x2,y2);
+   stroke60(base,9,hip,y,x1,y1,x2,y2);
+   stroke60(trim,2,hip,y-4,x1,y1-4,x2,y2-4);
+   stroke60(celInk,7,x2,y2+4,x2+3,y2-5);continue
+  }
+  if(k===9&&a==='j4'&&d===1){
    const knee=24*q+8,ky=-14-22*q;
    stroke60(celInk,10,hip,y,knee,ky,knee-8,ky+14);
    stroke60(base,7,hip,y,knee,ky,knee-8,ky+14);
@@ -477,8 +494,8 @@ function funeralMoon(p,o,t,f,q){
 
 // 躯干倾角、重心、左右手终点。膝击和过肩摔在骨架中单独解算。
 const monkForms={
- j1:[13,1,36,-23,-6,-7],j2:[22,6,9,-24,24,-27],j3:[-11,-4,17,-12,9,-25],
- j4:[16,5,5,-6,36,-27],j5:[18,4,39,-32,36,-18],shot:[9,3,34,-21,24,-11],
+ j1:[15,2,41,-19,-4,-11],j2:[22,3,8,-19,43,-24],j3:[27,5,14,-29,22,-9],
+ j4:[-12,-5,18,-10,7,-29],j5:[-21,0,17,-22,-14,-7],rush:[30,3,37,-20,-12,-6],shot:[9,3,34,-21,24,-11],
  lift:[-10,-6,13,-46,-13,-3],low:[21,11,28,-5,-23,-17],art9:[23,4,20,-24,-20,-7],
  second:[4,2,32,-16,26,-20],extra:[26,6,26,-2,20,3],up9:[-3,-5,30,-31,-30,-31],
  down9:[0,6,10,-26,7,-16],sky9:[-4,0,14,-24,13,-12]
@@ -499,14 +516,14 @@ function palmMark(e){
  else for(let j=-3;j<=3;j++)stroke60('#ffca5f',2,j*11,10,j*11+4,10-v*22);
  c.restore()
 }
-function kingAura(p,t,q,wind,f,m){
+function kingAura(p,t,q,wind,f,m,chestX,chestY){
  const ult=p.a==='sky9',awake=p.awake||p.boost&&p.a,lit=p.meter===6;
  const gold='#ffcf68',ivory='#fff3bf',ink='#242033';
  if(p.a==='down9'&&p.channel)skyRing(3,-30,26,38,p.f<=7?ivory:gold,3);
  if(!display.effects)return;
  c.save();
  if(awake||ult){
-  c.save();c.translate(-29,-82+3*Math.sin(t*.09));c.scale(ult?1.22:1,ult?1.22:1);
+  c.save();c.translate(chestX,chestY-49+3*Math.sin(t*.09));c.scale(ult?1.22:1,ult?1.22:1);
   c.globalAlpha*=ult?.92:.77;
   glow(0,-12,95,'#ffac3666');
   for(const r of [52,57,78])skyRing(0,-10,r,r,r===57?ivory:gold,1);
@@ -514,7 +531,17 @@ function kingAura(p,t,q,wind,f,m){
    c.save();c.translate(0,-10);c.rotate(i*rad/24+t*.009);
    shape60(i%2?'#ae4b2266':'#ffcf6844','M-6 -58Q-9 -68 0 -84Q9 -68 6 -58L0 -66Z',gold,.8);c.restore()
   }
-  for(const d of [-1,1])for(let j=0;j<4;j++){
+  if(p.aspect===1||!p.a&&p.school===1){
+    for(const d of [-1,1]){
+      c.save();c.scale(d,1);
+      stroke60('#542027',29,16,28,55,41,72,3-21*q);
+      stroke60('#e68026',22,16,28,55,41,72,3-21*q);
+      c.translate(72,-5-21*q);c.rotate(.25);
+      poly('#612124',-16,13,-18,-12,9,-22,20,-12,16,16);
+      for(let i=0;i<4;i++)stroke60('#ffce62',7,-12+i*8,-9-i%2*3,-11+i*8,3);
+      stroke60('#fff1b6',6,-10,7,7,3);c.restore()
+    }
+  }else for(const d of [-1,1])for(let j=0;j<4;j++){
    const a=d*(.54+j*.54+.12*Math.sin(t*.07+j)),r=66+q*(14+5*j);
    const x=r*Math.sin(a),y=-r*Math.cos(a)-10;
    stroke60(gold,12,0,29,x*.75,y*.55+17,x,y);
@@ -535,8 +562,8 @@ function kingAura(p,t,q,wind,f,m){
  }
  if(lit||p.meter)for(let i=0;i<p.meter;i++){
   const a=i*rad/6+t*.047;
-  oval60(32*Math.cos(a),-32+33*Math.sin(a),3,3,ink);
-  oval60(32*Math.cos(a),-32+33*Math.sin(a),2,2,lit?ivory:gold)
+  oval60(chestX+35*Math.cos(a),chestY+35*Math.sin(a),3,3,ink);
+  oval60(chestX+35*Math.cos(a),chestY+35*Math.sin(a),2,2,lit?ivory:gold)
  }
  if(p.dash&&awake)for(let i=-3;i<=3;i++)oval60(-33+i*5,-4,4,14,gold,-i*.44);
  if(m&&monkForms[p.a]&&q>.02&&p.a!=='shot'){
@@ -560,8 +587,12 @@ function kingAura(p,t,q,wind,f,m){
    const b=+p.a[1],r=m[5]*q;
    if(b===2)skyRing(17,-30,14+q*17,25,gold,3,.28);
    if(b===3)skySeal(29,-51,16*q,t*.05,gold,6);
-   if(b===4)mudra(r*.7,-33,.68,1.12);
-   if(b===5)for(let d of [-1,1])mudra(r*.73,-35+d*15,.77,1.52+d*.25)
+   if(b===2)mudra(r*.8,-40,.65,1.28);
+   if(b===4)skyRing(30,-48,20*q,25*q,ivory,2);
+   if(b===5){
+     c.beginPath();c.arc(4,-18,74*q,-1.14,.21);c.strokeStyle=gold;c.lineWidth=6;c.stroke();
+     stroke60(ivory,2,23,-20,77*q,-46,94*q,-53)
+   }
   }else if(p.a!=='second'){
    const rise=p.a==='lift',r=m[5]*q;
    for(let j=-3;j<=3;j++)stroke60(j%2?gold:ivory,j?1.2:3,6,-32+j*2,r*.68,-36+j*4,r,-30+j*6-(rise?50:0));

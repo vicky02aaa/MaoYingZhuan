@@ -176,6 +176,8 @@ const finishers=['moon','storm','blaze','thunder'];
 // 预警、攻击判定和场景特效共用同一范围。
 function field(p,o){
  const id=finishers.indexOf(p.a);
+ if(id===9&&p.aspect===1)return [p.x-(p.d>0?95:650),p.y-202,745,254];
+ if(id===9&&p.aspect===2)return [p.x-485,p.y-315,970,382];
  if(id===7&&p.aspect===2)return [p.x-405,p.y-348,810,403];
  if(id===8&&p.aspect===2)return [p.x-(p.d>0?115:655),p.y-168,770,210];
  if(id===4&&p.aspect===2)return [p.x-431,p.y-318,862,403];
@@ -381,6 +383,7 @@ class Arena{
  
  if(p.kind===4&&p.qi>=10&&crimsonArt(this,p,'dance')&&moonStep(this,p,o,b))return true;
  if(p.qi<20)return true;
+ if(p.kind===9&&vaultPalm(this,p,o,b))return true;
  if(p.kind===8&&shadowStep(this,p,o,b))return true;
  if(p.kind===6&&ironStep(this,p,b))return true;
  if(p.kind===4&&moonStep(this,p,o,b))return true;if(!p.ground)p.airDash=true;
@@ -626,6 +629,10 @@ class Arena{
  const w=m[5]/3,i=Math.floor((t-1)/6);
  return [p.x+p.d*w*i-(p.d<0?w:0),p.y-110,w,117]
  }
+ if(p.kind===9&&/^j[1-5]$/.test(a)){
+   const n=+a[1]-1,h=[58,65,56,83,68][n],reach=Math.max(m[5],[61,76,62,65,96][n]);
+   return [p.x-(p.d>0?8:reach),p.y-h,reach+8,h+4]
+ }
  if((p.kind===7||p.kind===8)&&/^j[1-5]$/.test(a)){
    const n=+a[1]-1,fan=p.kind===7,h=(fan?[56,63,89,67,81]:[50,78,55,62,76])[n];
    const back=n===3?(fan?49:36):9;
@@ -678,7 +685,8 @@ class Arena{
  if(def==='guard'){
  if(o.kind===9&&o.guard>(heavy?25:10))sealGain(this,o,1);
  if(a==='scroll2'&&p.f>m[0]+12)o.guard-=20;
- o.guard-=(heavy?25:10)-(this.trial&&o.i===0&&this.trial.has('counter')?4:0);o.block=8;o.parry=0;o.vx=dir*1.8;
+ const pressure=source===9&&!p.stance&&/^(j[1-5]|rush|art9)$/.test(a)?(p.aspect===1?9:5):0;
+ o.guard-=(heavy?25:10)+pressure-(this.trial&&o.i===0&&this.trial.has('counter')?4:0);o.block=8;o.parry=0;o.vx=dir*1.8;
  if(o.guard<=0){o.guard=50;o.block=0;o.hold=false;o.stun=36;this.fx('parry',o.x,o.y-28,o.d,o.kind,'破防')}
  else this.fx('guard',o.x,o.y-28,o.d,o.kind,'格挡');
  fx();return
@@ -905,7 +913,9 @@ class Arena{
    if(o.kind===9){
      const precise=o.f<=7;sealGain(this,o,precise?3:1);
      o.d=Math.sign(p.x-o.x)||o.d;
-     if(precise){this.slow=10;this.slowOwner=o;o.inv=6;this.note(o,'明镜 · 三印')}
+     if(precise){
+       if(Math.abs(p.x-o.x)<190&&Math.abs(p.y-o.y)<65)o.x=cap(p.x-o.d*39,14,this.width-14);
+       this.slow=10;this.slowOwner=o;o.inv=6;this.note(o,'明镜 · 三印')}
    }
    if(o.kind===5){
      o.returnCut=true;o.meter=Math.min(3,o.meter+1);o.inv=5;
@@ -1055,7 +1065,7 @@ class Arena{
  for(const h of hits){
    const [p,o,a,d,def,source]=h;
    const steel=oniGuard(o)&&!o.iron;
-   if((o.iron||o.kind===9&&o.meter===6&&['art9','extra','j5'].includes(o.a)||steel)&&!def&&!(source===7&&frostFrames[a])&&a!=='scroll6'&&a!=='grab'&&!finishers.includes(a)){
+   if((o.iron||o.kind===9&&(o.meter===6&&['art9','extra','j5'].includes(o.a)||o.aspect===1&&o.vault&&o.a==='rush'&&o.f<=5)||steel)&&!def&&!(source===7&&frostFrames[a])&&a!=='scroll6'&&a!=='grab'&&!finishers.includes(a)){
      if(steel)crackPlate(this,o,false);
      // 单独结算伤害，完全跳过位移、冰封、拉扯和断招。
      let dmg=combatMove(source,a,p.a===a&&p.boost)[3];
