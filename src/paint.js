@@ -638,7 +638,23 @@ function drawHeavens(p,o,t){
    if(display.flash)rect(-10,0,660,370,['#1b030bd6','#021a34ce','#220709da','#0d0627de'][k]);
    const cx=cap(mid,100,540),cy=178;
    glow(cx,cy,142,col+'77');
-   if(k===0){
+   if(k===0&&p.aspect===2){
+     for(let j=-5;j<=5;j++){
+       const Y=y-40+j*13;
+       skyStroke([x,Y,x+p.d*705,Y-j*24],j?'#ba78efac':'#ffefbf',j?2:5);
+       const xx=x+p.d*((t*11+Math.abs(j)*67)%640);
+       poly('#f6d5ff',xx,Y,xx-p.d*45,Y-7,xx-p.d*24,Y)
+     }
+   }else if(k===1&&p.aspect===2){
+     for(let j=0;j<12;j++){
+       c.save();c.translate(aim,y-75);c.rotate(j*rad/12+t*.017);
+       const r=170-u*49;
+       poly('#65bff48a',-24,-r,0,-r-90,24,-r,0,-r+64);
+       poly('#daffff',-23,-r,0,-r-90,0,-r+59);
+       c.restore()
+     }
+     skyRing(aim,y-65,130,130,'#c5fcff',3)
+   }else if(k===0){
      dot(cx,cy,69,'#ff6636');dot(cx-12,cy-7,66,'#290e23');
      skyRing(cx,cy,76,76,'#ffbf79',1.3);
      for(let j=0;j<12;j++)rect(cx-75,cy+18+j*4,150,2,'#220f24a5')
@@ -679,6 +695,11 @@ function drawHeavens(p,o,t){
  }else if(display.effects){
    const v=Math.min(1,(age+3)/10);
    glow(aim,y-28,99,col+'bf');
+   if(k===0&&p.aspect===1)for(let j=0;j<6;j++){
+     const a=j*rad/6+t*.057;
+     cat({...p,x:aim+Math.cos(a)*135,y:y-49+Math.sin(a)*72,d:Math.cos(a)>0?-1:1,a:'j4',f:10},t,true)
+   }
+   if(k===1&&p.aspect===1)for(let j=0;j<6;j++)skyRing(aim,y-24-j*21,168-j*9,29,col,3,Math.sin(t*.04+j)*.2);
    if(k===0){
      c.save();c.translate(x,y);c.scale(p.d,1);
      for(let j=0;j<5;j++){
@@ -714,22 +735,22 @@ function drawHeavens(p,o,t){
  c.restore()
 }
 function roninPanel(p,t){
- const title=crimsonNames[p.kind],ult=p.a==='sky'+p.kind,form=ult?(title?p.aspect:p.bladeForm):p.school,age=ult?p.f:t-p.drawAt;
+ const title=crimsonNames[p.kind],ult=p.a===finishers[p.kind],form=ult?(title?p.aspect:p.bladeForm):p.school,age=ult?p.f:t-p.drawAt;
  if(!display.effects||!display.flash||display.quality<2||(!ult&&(!p.awake||p.drawAt==null))||age<0||age>=(ult?33:21))return;
- const dark=form===2,col=p.kind===9?(dark?'#fff2af':'#ffaa3b'):p.kind===7?(dark?'#b9beff':'#91ffff'):p.kind===8?(dark?'#dda7ff':'#c0ff7e'):p.kind===4?(dark?'#ffa9ef':'#ff597d'):p.kind===6?(dark?'#ffdf79':'#ff8148'):dark?'#ffc557':form?'#77ffdc':'#cadbfe',w=ult?308:227,h=ult?71:48;
+ const dark=form===2,col=p.kind===0?(dark?'#d9afff':'#ff9470'):p.kind===1?(dark?'#beedff':'#80ffed'):p.kind===9?(dark?'#fff2af':'#ffaa3b'):p.kind===7?(dark?'#b9beff':'#91ffff'):p.kind===8?(dark?'#dda7ff':'#c0ff7e'):p.kind===4?(dark?'#ffa9ef':'#ff597d'):p.kind===6?(dark?'#ffdf79':'#ff8148'):dark?'#ffc557':form?'#77ffdc':'#cadbfe',w=ult?308:227,h=ult?71:48;
  const x=p.i?632-w:8,y=ult?48:46;
  const u=cap(age/6,0,1),fade=cap(((ult?33:21)-age)/6,0,1);
  c.save();c.translate(x-(1-u)**2*140*(p.i?-1:1),y);c.globalAlpha=fade;
  poly('#0b121e',-2,h+5,27,-4,w+5,-4,w-23,h+4);
  c.beginPath();c.moveTo(0,h);c.lineTo(29,0);c.lineTo(w,0);c.lineTo(w-27,h);c.closePath();c.clip();
- rect(0,0,w,h,p.kind===9?(dark?'#233454':'#8e2417'):p.kind===7?'#143b65':p.kind===8?(dark?'#390d5f':'#153e31'):p.kind===4?'#580d36':p.kind===6?'#522b17':dark?'#491f20':'#10304a');
+ rect(0,0,w,h,p.kind===0?(dark?'#311753':'#782521'):p.kind===1?'#11465c':p.kind===9?(dark?'#233454':'#8e2417'):p.kind===7?'#143b65':p.kind===8?(dark?'#390d5f':'#153e31'):p.kind===4?'#580d36':p.kind===6?'#522b17':dark?'#491f20':'#10304a');
  for(let j=0;j<22;j++){
   const y=(j*29)%h;
   skyStroke([0,y+28,w,y-19],j%5?'#fffcdf32':col,j%5?.6:1.4)
  }
  dot(w*.23,h*.5,h*.65,col);
  c.save();c.translate(w*.24,h*.46);c.scale((ult?3.45:2.35)+.016*age,(ult?3.45:2.35)+.016*age);
- if(p.kind===8||p.kind===9)face60(p.kind,col,'attack',t,6);
+ if(p.kind<2||p.kind===8||p.kind===9)face60(p.kind,col,'attack',t,6);
  else celActor({...p,x:0,y:title?48:41,d:1,a:'',awake:form?20:0,school:form,veil:0,stun:0,hold:false,walk:0,down:0,wasHit:0,ground:true,dash:0},t,false,false);
  c.restore();
  poly('#071123ea',w*.36,h,w*.47,0,w,0,w,h);
@@ -1026,7 +1047,14 @@ function render(g,debug,shake){
  c.restore()
  }
  if(g.stage){foreground(g);c.restore()}else {boundaryWalls(g);c.restore()}
- for(const p of g.p)if(p.kind>=4)legendGauge(p,g.rows);
+ for(const p of g.p)if(p.kind>=4)legendGauge(p,g.rows);else if(p.kind<2){
+   const x=p.i?433:207,y=g.rows?122:108,s=p.kind===1,col=s?'#a5efff':'#ff9368';
+   rect(x-52,y-12,104,16,'#070f20dc');glyph(s?'雪意':'墨羽',x-28,y,col,10);
+   for(let j=0;j<(s?2:3);j++){
+     const X=x+j*14;
+     poly(j<(s?p.snow:p.meter)?col:'#536170',X,y-4,X+5,y-9,X+10,y-4,X+5,y+1)
+   }
+ }
  for(const p of g.p)if(finishers.includes(p.a))skyBanner(p);
  for(const p of g.p)if(p.kind===5||crimsonNames[p.kind])roninPanel(p,t);
  if(debug&&!g.mode)drawFlowPanel(g);

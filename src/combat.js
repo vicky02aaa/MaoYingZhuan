@@ -176,6 +176,9 @@ const finishers=['moon','storm','blaze','thunder'];
 // 预警、攻击判定和场景特效共用同一范围。
 function field(p,o){
  const id=finishers.indexOf(p.a);
+ if(id===0&&p.aspect===1)return [p.x-423,p.y-264,846,325];
+ if(id===0&&p.aspect===2)return [p.x-(p.d>0?70:705),p.y-147,775,200];
+ if(id===1&&p.aspect===2)return [p.x-455,p.y-340,910,400];
  if(id===9&&p.aspect===1)return [p.x-(p.d>0?95:650),p.y-202,745,254];
  if(id===9&&p.aspect===2)return [p.x-485,p.y-315,970,382];
  if(id===7&&p.aspect===2)return [p.x-405,p.y-348,810,403];
@@ -383,6 +386,7 @@ class Arena{
  
  if(p.kind===4&&p.qi>=10&&crimsonArt(this,p,'dance')&&moonStep(this,p,o,b))return true;
  if(p.qi<20)return true;
+ if(p.kind<2&&twinStride(this,p,o,b))return true;
  if(p.kind===9&&vaultPalm(this,p,o,b))return true;
  if(p.kind===8&&shadowStep(this,p,o,b))return true;
  if(p.kind===6&&ironStep(this,p,b))return true;
@@ -563,6 +567,16 @@ class Arena{
  if(a==='rise')speed=p.d*2.2
  }
  }
+ if(p.kind<2&&p.a){
+   const f=p.f-activeMove(p)[0],gap=(o.x-p.x)*p.d;
+   if(/^j[1-5]$/.test(p.a)&&f>=-2&&f<=1&&p.ground){
+     const n=+p.a[1]-1;
+     speed=p.d*cap(gap-(p.kind?55:32),0,(p.kind?[3,4,3,5,6]:[7,9,6,10,9])[n])
+   }
+   if(p.a==='pierce'&&f>=-3&&f<=0)speed=p.d*cap(gap-43,0,p.aspect===2?31:19);
+   if(p.a==='snow'&&f>=-4&&f<1)speed=p.d*cap(gap-82,0,12);
+   if(p.a==='second'&&f>=-3&&f<=0)speed=p.d*cap(gap-(p.kind?68:34),0,p.kind?12:20)
+ }
  if(p.kind>=4)speed=heroMotion(this,p,o,speed);
  if(p.kind===4&&!p.a&&!p.dash&&p.fury&&!p.awake)speed*=1.18;
  // 有效帧内踏步追身，空挥不吸附，不改变原有攻击盒。
@@ -628,6 +642,11 @@ class Arena{
  if(a==='scroll2'){
  const w=m[5]/3,i=Math.floor((t-1)/6);
  return [p.x+p.d*w*i-(p.d<0?w:0),p.y-110,w,117]
+ }
+ if(p.kind<2&&/^j[1-5]$/.test(a)){
+   const i=+a[1]-1,silk=p.kind===1,h=(silk?[53,74,61,78,62]:[59,51,65,81,58])[i];
+   const back=i===3?(silk?36:43):8,r=m[5]+(silk?14:5);
+   return [p.x-(p.d>0?back:r),p.y-h,r+back,h+4]
  }
  if(p.kind===9&&/^j[1-5]$/.test(a)){
    const n=+a[1]-1,h=[58,65,56,83,68][n],reach=Math.max(m[5],[61,76,62,65,96][n]);
@@ -1115,7 +1134,7 @@ function forgeRange(g,p,o,s){
  const lock=cap((o.x-x)*d,24,Math.min(680,g.width));
  const aim=cap(x+d*lock,14,g.width-14);
  const floor=(g.tiles||[]).filter(([a,b,h,,on])=>on&&aim>=a&&aim<=b&&Math.abs(o.y-h)<5).map(v=>v[2])[0]??310;
- Object.assign(s,{ox:x,oy:y,dir:d,aim,base:floor,top:Math.max(32,Math.min(o.y-85,floor-142)),targetY:o.y-28});
+ Object.assign(s,{schoolAtCast:p.aspect,retreat:p.kind===1&&p.twinStep,ox:x,oy:y,dir:d,aim,base:floor,top:Math.max(32,Math.min(o.y-85,floor-142)),targetY:o.y-28});
  if(!l&&![3,4,5,6,8].includes(k))return s;
  const mode=l>0?['ravens','spiral','meteor','storm','petals','split','spire','falls','web','lift'][k]:
  l<0?['pin','tide','fuse','wire','bloom','shear','sink','lotus','snake','seal'][k]:

@@ -81,7 +81,8 @@ class Squad extends Arena{
   }else if(k==='wake'){
    if(p.power===100&&!p.awake){p.power=0;p.awake=480;
      p.cd=awakeCD(p,p.cd);p.extraCD=awakeCD(p,p.extraCD);
-     if(p.kind===8)p.meter=3;
+     if(p.kind===8||p.kind===0)p.meter=3;
+     if(p.kind===1)p.snow=2;
      if(crimsonNames[p.kind]){p.school=b.u?2:1;p.drawAt=this.t}
      if(p.kind===6){p.plates=p.meter=3;p.forge=p.fracture=0;p.inv=Math.max(8,p.inv)}
      if(p.kind===7){p.meter=3;p.inv=Math.max(p.inv,8)}
@@ -102,7 +103,9 @@ class Squad extends Arena{
    const list=p.kind===2?['palm','steam','quake','blaze']:['zip','cloud','bolt','thunder'];
    const n=['snow','fan','counter','storm'].indexOf(a);if(n>=0)a=list[n]
   }
-  super.start(p,a);if(p.kind>=4)heroStart(this,p,o,a);
+  super.start(p,a);
+  if(p.kind<2){p.aspect=p.boost?(p.school||1):0;p.twinStep=false}
+  if(p.kind>=4)heroStart(this,p,o,a);
   if(['blaze','thunder'].includes(a))p.beans=0;
   if(a==='palm'&&p.awake)p.palmGuard=true;
   if(a==='pierce'){p.before=p.d;p.crossed=false}
@@ -116,7 +119,7 @@ class Squad extends Arena{
   if(p.tagging&&!--p.tagging)this.switchIn(p);
   if(p.tagging)k={};
   if(p.a==='zip'&&p.f<5)p.x=cap(p.x+cap(p.target-p.x-26*p.d,-40,40),14,this.width-14);
-  if(p.a==='pierce'&&(o.x-p.x)*p.before<0&&!p.crossed){p.crossed=true;p.bonus=1}
+  if(p.a==='pierce'&&(o.x-p.x)*p.before<0&&!p.crossed){p.crossed=true;p.bonus=1;p.meter=Math.min(3,p.meter+1)}
   if(p.ground){p.turned=false;p.canTurn=false;p.extra=false}
   if(p.kind===3&&p.extra&&p.airDash&&!p.dash&&!p.ground){p.airDash=false;p.extra=false}
   if(p.kind===3&&p.canTurn&&!p.ground&&(k.r||k.l)){
@@ -161,6 +164,35 @@ class Squad extends Arena{
   }
   o.tagging=0;
   if(armor&&!o.inv&&a!=='scroll6'&&!(source===7&&frostFrames[a])){Object.assign(o,pose);o.armor=0;o.palmGuard=false;this.note(o,'护身')}
+  if(source===p.kind&&source<2&&['j1','j2','j3','j4','j5','pierce','snow','shot','second','extra','rush','riposte','rise','fan','low','lift'].includes(a)){
+    const form=a==='shot'?(bolt?.schoolAtCast||0):p.aspect;
+    if(!source){
+      if(['j3','shot'].includes(a))p.meter=Math.min(3,p.meter+1);
+      if(a==='j3'&&crimsonArt(this,p,'inkDrop'))p.meter=Math.min(3,p.meter+1);
+      if(form===1&&(a==='j4'||a==='second'))this.schedule(p,0,o.x,o.y,11,55,-d,true);
+      if(form===2&&a==='shot'){applyState(o,'root',24);this.schedule(p,0,o.x,o.y,17,46,d,true)}
+      if(a==='j2'||a==='j4')o.vx=d*.65;
+      const price=crimsonArt(this,p,'inkEnd')?1:2;
+      if(a==='extra'&&p.meter>=price){
+        p.meter-=price;this.schedule(p,0,o.x+o.vx*3,o.y,13,70,d,true);this.note(p,'墨羽 · 追斩')
+      }
+    }else{
+      if(['j3','riposte'].includes(a)||a==='shot'&&!bolt?.retreat&&(form===2||crimsonArt(this,p,'silkWheel')))p.snow=Math.min(2,p.snow+1);
+      if(form===1&&['j2','j4','second','shot'].includes(a)){
+        o.vx=-d*cap((Math.abs(o.x-p.x)-40)*.15,0,9);p.guard=Math.min(100,p.guard+5)
+      }
+      if(form===2&&['j5','extra','riposte'].includes(a)){
+        o.vx=d*12;applyState(o,'wind',86);this.schedule(p,1,o.x+d*73,o.y,16,61,d,true)
+      }
+      if(a==='extra'&&p.snow){
+        p.snow--;applyState(o,'root',crimsonArt(this,p,'stillLake')?44:30);this.note(p,'雪意 · 缚足')
+      }
+    }
+    if(a==='rush'&&p.twinStep){
+      o.vx=d*.6;o.stun=Math.max(o.stun,24);
+      if(crimsonArt(this,p,'inkRush')||crimsonArt(this,p,'silkRush'))p.qi=Math.min(100,p.qi+8)
+    }
+  }
   if(p.kind===0&&p.bonus&&source===0&&!p.awake&&!['echo','duo','aidHit','moon'].includes(a)){p.bonus=0;p.guard=Math.min(100,p.guard+5)}
   if(source===p.kind&&p.kind===2&&!['echo','aidHit'].includes(a)&&Math.abs(p.x-o.x)<70&&++p.count%3===0)p.armor=1;
   if(source===3&&a==='shot'){
@@ -168,8 +200,8 @@ class Squad extends Arena{
   }
   if(source===3&&a==='shot'||a==='echo'&&p.bond==='03')o.mark=300;
   if(p.kind===3&&!p.ground&&!p.turned&&source===p.kind)p.canTurn=true;
-  if(a==='j2'&&p.kind===0&&p.awake)this.schedule(p,0,p.x,p.y,14,90,d,true);
-  if(a==='snow'&&p.snow){p.snow--;this.schedule(p,1,p.x,p.y,10,107,d,true);if(p.bond==='13'&&o.mark)o.mark+=120}
+  if(a==='j2'&&p.kind===0&&p.aspect===1)this.schedule(p,0,p.x,p.y,14,90,d,true);
+  if(a==='snow'&&p.snow&&p.aspect!==2){p.snow--;this.schedule(p,1,p.x,p.y,10,107,d,true);if(p.bond==='13'&&o.mark)o.mark+=120}
   if(a==='palm'&&p.bonus){const bonus=awakenedDamage(p,skillDamage(a,paceDamage(this,35)));o.life=Math.max(0,o.life-bonus);p.bonus=0;o.damage+=bonus;p.sum+=bonus}
   if((a==='steam'||a==='cloud')&&!o.inv){o.vy=-8;o.ground=false;if(++o.lifts>=3){o.inv=60;o.vy=4;o.fall=true;o.stun=50}}
   if(a==='quake'&&p.bond==='23'&&o.mark)o.vx=-d*6;
@@ -232,8 +264,8 @@ function roninRift(g,p,from,end,stage,wait){
  const d=Math.sign(end-from)||p.d;
  g.fields.push({heroField:'rift',fromSkill:true,kind:5,p,x:(from+end)/2,y:p.y,r:Math.abs(end-from)/2+18,wait,life:wait+3,age:0,d,stage})
 }
-const crimsonUlt={4:['','血月葬花','万刃轮舞'],6:['','修罗裂地','八方镇岳'],7:['','冰宫雪葬','天镜碎星'],8:['','万蛊噬心','十方影杀'],9:['','须弥崩山','千手伏魔']};
-const crimsonNames={4:['绯月姬','血月妖姬','千刃魔舞'],6:['鬼铠丸','修罗鬼神','不动明王'],7:['雪见','冰雪女帝','极寒神女'],8:['夜叉绫','万毒罗刹','幽影夜叉'],9:['玄藏','斗战金刚','千手明王']};
+const crimsonUlt={0:['','百影噬月','长夜一线'],1:['','回雪千重','镜湖月落'],4:['','血月葬花','万刃轮舞'],6:['','修罗裂地','八方镇岳'],7:['','冰宫雪葬','天镜碎星'],8:['','万蛊噬心','十方影杀'],9:['','须弥崩山','千手伏魔']};
+const crimsonNames={0:['夜无痕','残月逐影','墨羽穿云'],1:['白藏锋','流袖回雪','镜心听澜'],4:['绯月姬','血月妖姬','千刃魔舞'],6:['鬼铠丸','修罗鬼神','不动明王'],7:['雪见','冰雪女帝','极寒神女'],8:['夜叉绫','万毒罗刹','幽影夜叉'],9:['玄藏','斗战金刚','千手明王']};
 function crimsonArt(g,p,id){return p.i===0&&g.trial?.has(id)}
 function ironWave(g,p,x,r,wait){
  g.fields.push({p,kind:6,heroField:'fault',x:cap(x,14,g.width-14),y:p.y,d:p.d,r,wait,life:wait+5,age:0})
@@ -261,6 +293,23 @@ function shadowStep(g,p,o,b){
  p.meter--;p.qi-=20;p.gasTick=0;if(!p.qi)p.empty=180;p.dc=stride.length;
  g.fx('dash',p.x,p.y,d,8,'',12);p.d=back?-d:d;p.x=cap(o.x-p.d*35,14,g.width-14);p.vx=0;p.veil=9;
  g.start(p,'rush');g.note(p,back?'影袭 · 背刺':'寻毒');return true
+}
+function twinStride(g,p,o,b){
+ const silk=p.kind===1,stock=silk?'snow':'meter',gap=Math.abs(o.x-p.x);
+ if(!b.u||!p.ground||!p[stock]||p.evaded||Math.abs(o.y-p.y)>74)return false;
+ const d=Math.sign(o.x-p.x)||p.d,form=p.awake?p.school:0;
+ const retreat=silk&&form===2;
+ if(!retreat&&gap>(!silk&&form===2?338:silk?205:246))return false;
+ const cross=!silk&&form!==2&&o.x+d*36>=14&&o.x+d*36<=g.width-14;
+ const dest=retreat?cap(p.x-d*106,14,g.width-14):cap(o.x+(cross?d:-d)*(silk?62:36),14,g.width-14);
+ if(retreat&&Math.abs(dest-p.x)<18)return false;
+ p[stock]--;p.qi-=20;p.gasTick=0;if(!p.qi)p.empty=180;p.dc=22;p.evaded=true;
+ const from=p.x;
+ for(let j=0;j<4;j++)p.trail.push({x:from+(dest-from)*j/4,y:p.y,d,t:11-j,a:'rush',f:4});
+ if(retreat||form===1&&!silk)g.schedule(p,p.kind,from,p.y,12,64,d,true);
+ p.x=dest;p.vx=0;p.d=Math.sign(o.x-p.x)||d;
+ g.start(p,retreat?'shot':'rush');p.twinStep=true;
+ g.note(p,retreat?'镜退 · 雪轮':silk?'流袖 · 近身':cross?'逐影 · 背袭':'墨羽 · 正袭');return true
 }
 function vaultPalm(g,p,o,b){
  if(!b.u||!p.ground||!p.meter||p.evaded||Math.abs(o.y-p.y)>80)return false;

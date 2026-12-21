@@ -16,6 +16,8 @@ const trialArts=[
  {id:'heal',name:'回春法',note:'立即回复 32% 最大气血。'}
 ];
 const crimsonArts={
+ 0:[{id:'inkDrop',name:'凝墨',note:'第三爪多积一羽。'},{id:'inkRush',name:'踏影',note:'逐影或正袭命中回复8气。'},{id:'inkEnd',name:'孤月',note:'第三式只需一羽即可追加追斩。'}],
+ 1:[{id:'silkWheel',name:'飞絮',note:'远招命中积一层雪意，镜心不重复。'},{id:'silkRush',name:'回风',note:'流袖近身命中回复8气。'},{id:'stillLake',name:'止水',note:'第三式消耗雪意后定身延至44帧。'}],
  9:[{id:'leap',name:'踏莲',note:'缩地命中回复8气。'},{id:'holdFast',name:'擒龙',note:'抓取命中额外获得一枚佛印。'},{id:'bell',name:'钟鸣',note:'三式花费三印后返还一印。'}],
  7:[{id:'hoar',name:'霜信',note:'第三扇额外叠一层霜。'},{id:'mirrorWall',name:'镜庭',note:'冰墙持续时间增加一秒。'},{id:'snowWake',name:'留白',note:'雪渡在起点留下一面短暂冰墙。'}],
  8:[{id:'fang',name:'青牙',note:'第三击多叠一层毒。'},{id:'nightWeb',name:'暗网',note:'毒阵触发时的定身延长十二帧。'},{id:'sting',name:'回蛰',note:'三式引爆毒层后补上一层毒。'}],
