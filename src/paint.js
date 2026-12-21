@@ -384,7 +384,11 @@ function motionPose(p,t){
  if(p.dash&&p.dd!==p.d)x=-x;
  return [x,y,b,by,f,fy,f*.66+7,Math.min(-10+y*.4,fy-5),a,ay,u,uy,tilt]
 }
-function cat(p,t,ghost=false,alt=false){if(p.crown){if(!ghost)tigerBody(p,t);return}if(p.enemy){if(!ghost)littleCat(p,t);return}if(display.classic){classicActor(p,t,ghost,alt);if(!ghost&&strikeSlot[p.a]!=null){c.save();c.translate(p.x,p.y);c.scale(p.d,1);comboStroke(p,activeMove(p),strikeSlot[p.a]);c.restore()}}else celActor(p,t,ghost,alt)}
+function cat(p,t,ghost=false,alt=false){
+ if(!p.tilt912)return catPose(p,t,ghost,alt);
+ c.save();c.translate(p.x,p.y-29);c.rotate(p.tilt912);c.translate(-p.x,29-p.y);catPose(p,t,ghost,alt);c.restore()
+}
+function catPose(p,t,ghost,alt){if(p.crown){if(!ghost)tigerBody(p,t);return}if(p.enemy){if(!ghost)littleCat(p,t);return}if(display.classic){classicActor(p,t,ghost,alt);if(!ghost&&strikeSlot[p.a]!=null){c.save();c.translate(p.x,p.y);c.scale(p.d,1);comboStroke(p,activeMove(p),strikeSlot[p.a]);c.restore()}}else celActor(p,t,ghost,alt)}
 function classicActor(p,t,ghost=false,alt=false){
  if(p.kind>=4)return legendBody(p,t,ghost,alt);
  if(p.a==='riposte'){

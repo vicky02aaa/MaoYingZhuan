@@ -2,10 +2,10 @@
 // 编号 0–149 为历史武学。新奖励按触发条件、效果、品质组合。
 const ranks90='普通 精良 稀有 史诗 传说 神话 天命'.split(' '),tints90=['#e1e7ee','#83ecab','#85c7ff','#cd9afa','#ffcf62','#ff7665','#fff0a5'];
 const groups90='根骨 普攻 远招 九式 奥义 觉醒 身法 元素 召唤 神兵 专属 突破'.split(' ');
-const trigger90=['破甲','回春','聚气','追刃','御身','牵引','霜封','雷弧','燃印','追魂','凝神','乱舞','血刃','飞星','震退','归元','共鸣','金身'];
-const effect90=['削防并增伤','治疗','恢复气','追斩近敌','恢复格挡','吸附群敌','冻结','弹射雷击','点燃','斩杀残血小兵','积攒觉醒','残影齐攻','吸血斩','飞剑贯穿','震飞周围小兵','缩短技能冷却','额外元素附印','短时霸体'];
+const trigger90=['破甲','回春','聚气','追刃','御身','牵引','霜封','雷弧','燃印','追魂','凝神','乱舞','血刃','飞星','震退','归元','共鸣','固守'];
+const effect90=['削防并增伤','治疗','恢复气','追斩近敌','恢复格挡','吸附群敌','冻结','弹射雷击','点燃','斩杀残血小兵','积攒觉醒','残影齐攻','吸血斩','飞剑贯穿','震飞周围小兵','缩短技能冷却','额外元素附印','恢复格挡值'];
 const bases90=['强身散','固元丹','洗髓丹','龙血丹','金刚不坏','九转还魂丹','天命之躯','玉髓丹'];
-const hp90=[60,80,120,200,300,450,0,150];
+const hp90=[50,70,100,150,220,300,0,120];
 const styles90=['斩','破','流','疾','极'];
 const archive90=[];
 for(let [group,n] of [8,7,7,9,5,5,4,8,5,7,10,6].entries()){
@@ -20,7 +20,7 @@ for(let [group,n] of [8,7,7,9,5,5,4,8,5,7,10,6].entries()){
  let info=when+'每 '+gap+' 次 · '+effect90[fx];
  if(group===0){
  rank=i===0?Math.min(j,6):rank;title=i===0?bases90[j]:['','锋芒','磐石','会心','吐纳'][i]+' · '+bases90[j];
- info=i===0?'最大气血 '+(j===6?'+20% · 复活 +1':'+'+hp90[j]+(j===4?' · 减伤 3%':j===5?' · 回半血':'')):['','增伤 '+(4+j)+'%','减伤 '+(2+j*.5)+'%','暴击率 +'+(4+j)+'%','每秒回气 '+(2+j)][i]
+ info=i===0?'最大气血 '+(j===6?'+12%':'+'+hp90[j]+(j===4?' · 减伤 3%':'')):['','增伤 '+(4+j)+'%','减伤 '+(2+j*.5)+'%','暴击率 +'+(4+j)+'%','每秒回气 '+(2+j)][i]
  }
  if(group===7){title=elements[j]+'印 · '+trigger90[fx];info=elements[j]+'印 · '+info}
  if(group===8)title=['玄狐','白虎','朱雀','苍鹰','雪狼'][j]+' · '+trigger90[fx];
@@ -29,7 +29,7 @@ for(let [group,n] of [8,7,7,9,5,5,4,8,5,7,10,6].entries()){
  if(group===2)info+=[' · 穿透',' · 弹射',' · 两翼',' · 追踪',' · 冰针'][i];
  if(group===8||group===9)info='每 '+(3+j*.5)+' 秒 · '+effect90[fx];
  if(group===10){title=names[j]+' · '+styles90[i]+trigger90[fx];info=names[j]+'专属 · '+info}
- if(group===11&&i===0){title=['无尽连城','一气化三清','万剑朝宗','以血为刃','死而后生','乾坤倒转'][j];info=['第三式命中有 35% 重置技能','每 5 秒双分身追击','每十击落下剑雨','每损失 10% 血额外增伤 5%','额外复活一次并积满觉醒','完美防反释放环形冲击'][j];rank=4+j%3}
+ if(group===11&&i===0){title=['无尽连城','一气化三清','万剑朝宗','以血为刃','死而后生','乾坤倒转'][j];info=['第三式命中有 35% 重置技能（间隔 8 秒）','每 5 秒双分身追击','每十击落下剑雨','每损失 10% 血额外增伤 5%','额外复活一次并积满觉醒','完美防反释放环形冲击'][j];rank=4+j%3}
  archive90.push({id,group,j,i,kind,rank,title,fx,gap,info})
  }
 }
@@ -38,7 +38,7 @@ function reward90(r){
  let seed=(r.seed+731*r.w+983*r.cards.length+71*(r.rolls||0)+91*(r.bans?.length||0))>>>0;
  const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
  const own=r.cards.map(relic90).filter(Boolean);
- const pool=archive90.filter(a=>!r.cards.includes(a.id)&&!r.bans?.includes(a.id)&&(a.group!==10||a.kind===r.h));
+ const pool=archive90.filter(a=>(!hpCard(a.id)||fateHP(r,a)>r.max)&&!r.cards.includes(a.id)&&!r.bans?.includes(a.id)&&(a.group!==10||a.kind===r.h));
  const res=[];
  function take(fn,min=0){
  let options=pool.filter(a=>fn(a)&&!res.includes(a.id)&&a.rank>=min);
@@ -54,11 +54,11 @@ function reward90(r){
  if(r.locked!=null&&!res.includes(r.locked))res[2]=r.locked;
  return res
 }
+function fateHP(r,a){return Math.max(r.max,Math.min([2400,2200,2500,2800][r.d],r.max+(a.j===6?Math.floor(r.max*.12):hp90[a.j])))}
 function learn90(r,id){
  const a=relic90(id);r.noHP=r.choices.some(hpCard)?0:(r.noHP||0)+1;delete r.locked;
  if(hpCard(id)){
- const inc=a.j===6?Math.floor(r.max*.20):hp90[a.j];r.max+=inc;r.life=Math.min(r.max,r.life+inc+(a.j===5?Math.floor(r.max*.5):0));
- if(a.j===6)r.revive++
+ const inc=fateHP(r,a)-r.max;r.max+=inc;r.life=Math.min(r.max,r.life+Math.ceil(inc/2));
  }
  if(a?.group===11&&!a.i&&a.j===4)r.revive++;
 }
@@ -74,11 +74,13 @@ function equip90(g){
  }
  if(a.group===11&&!a.i)g.rules90.push(a.j)
  }
- g.armor=Math.min(.55,g.armor);g.strength=Math.min(1.45,g.strength);g.crit=Math.min(.65,g.crit);
+ g.armor=Math.min([.35,.30,.25,.20][g.run.d],g.armor+(g.run.items.includes(1)?.12:0));g.strength=Math.min(.6,g.strength);g.crit=Math.min(.4,g.crit);g.icd={};
  g.counts=Array(12).fill(0);g.echoes=[];g.blades=[]
 }
 function activate90(g,a,o){
  const p=g.p[0],v=12+a.rank*6+a.j*2,h=g.targets(),t=g.age;
+ if(t<(g.icd[a.fx]||0))return;
+ g.icd[a.fx]=t+[25,60,35,40,40,55,90,55,75,36,65,85,75,60,65,120,50,45][a.fx];
  if(a.group===3){
  if(a.i===0)for(let z of h)if((z.x-p.x)*p.d>0&&Math.abs(z.x-p.x)<138)g.ray(p.x,p.y-53,z,22);
  if(a.i===1)echo90(g,o,17);
@@ -108,12 +110,12 @@ function activate90(g,a,o){
  case 9:g.damage(o,o.enemy&&!o.rank90&&o.life<o.maxHP*.32?o.life:v);break;
  case 10:chargeSoul(p,v*.24);break;
  case 11:echo90(g,o,v);break;
- case 12:g.damage(o,v);g.heal(Math.ceil(v*.5));break;
+ case 12:g.damage(o,v);g.heal(Math.floor(v*.05));break;
  case 13:for(const z of h)if((z.x-p.x)*p.d>0)g.ray(p.x,p.y-34,z,v,'#ffd581');break;
  case 14:for(const z of h)if(z.enemy&&Math.abs(z.x-p.x)<145){z.vy=-5;z.vx=Math.sign(z.x-p.x)*5;g.damage(z,v)}break;
  case 15:p.cd=Math.max(0,p.cd-v);break;
  case 16:o.jMark=a.kind%8;o.jMarkUntil=t+240;g.damage(o,v);break;
- case 17:p.iron=Math.max(p.iron,v)
+ case 17:p.guard=Math.min(100,p.guard+v)
  }
 }
 function echo90(g,o,n){
@@ -121,7 +123,7 @@ function echo90(g,o,n){
 }
 function onStrike90(g,o,action,n){
  const p=g.p[0],skill=tierOf(action)===1;
- const bonus=g.strength+(g.rand()<g.crit?.55:0)+(g.rules90.includes(3)?.5*(1-p.life/p.maxHP):0);
+ const bonus=Math.min(.6,g.strength+(g.rules90.includes(3)?.5*(1-p.life/p.maxHP):0))+(g.rand()<g.crit?.4:0);
  if(bonus)g.damage(o,n*bonus);
  const events=[melee(action)?1:action==='shot'?2:skill?3:finishers.includes(action)?4:11,11];
  if(p.awake)events.push(5);if(skill)events.push(10);if(g.affinity.length)events.push(7);
@@ -129,7 +131,7 @@ function onStrike90(g,o,action,n){
  g.counts[e]++;
  for(const a of g.boons)if(a.group===e&&!(e===11&&!a.i)&&g.counts[e]%a.gap===0)activate90(g,a,o)
  }
- if(g.rules90.includes(0)&&skill&&p.nine?.stage===2&&g.rand()<.35)p.cd=0;
+ if(g.rules90.includes(0)&&skill&&p.nine?.stage===2&&g.rand()<.35&&g.age>=(g.icd.reset||0)){p.cd=0;g.icd.reset=g.age+480}
  if(g.rules90.includes(2)&&g.count%10===0)for(const z of g.targets())g.ray(z.x-43,90,z,83)
 }
 function pets90(g,p){
@@ -162,7 +164,7 @@ function length90(r){return r.d?chapters90[r.d].at(-1):roads[r.m][1]}
 function chapter90(r){return r.d?1+chapters90[r.d].findIndex(x=>x>=r.w):1}
 function power90(r){
  const atk=r.cards.filter(i=>relic90(i)?.group!==0).length;
- return Math.min(1.9,1+.15*(Math.sqrt(r.max/1000)-1)+.3*Math.log2(1+(r.output||0)/130)+.15*Math.min(1,(r.revive+r.items.length)/5)+.15*Math.min(1,atk/24)+.1*r.items.length/4+.1*schools.filter((_,i)=>levelJ(r,i)>=3).length/4+.05*Math.min(1,r.cards.filter(i=>relic90(i)?.group===8).length/2))
+ return Math.min(1.9,1+.15*(Math.sqrt(r.max/1000)-1)+.3*Math.log2(1+(r.output||0)/130)+.15*Math.min(1,(r.revive+r.items.length)/5)+.15*Math.min(1,atk/24)+.1*r.items.length/4+.1*schools.filter((_,i)=>levelJ(r,i)>=5).length/4+.05*Math.min(1,r.cards.filter(i=>relic90(i)?.group===8).length/2))
 }
 const affix90='狂暴 坚韧 吸血 雷铠 寒霜 烈焰 分身 巨化 迅捷 统御 荆棘 不屈'.split(' ');
 function enemyRoll90(g){
@@ -175,7 +177,7 @@ function enemyRoll90(g){
 function mark90(g,o){
  o.rank90=true;
  const r=g.run;
- o.maxHP=o.life=Math.round((690+r.w*38)*[1,.88,1.32,1.72][r.d]*g.rating*(g.affixes.includes(7)?1.15:1)/Math.sqrt(g.leaders));
+ o.maxHP=o.life=Math.round((600+r.w*21)*[1,.88,1.10,1.25][r.d]*g.rating*(g.affixes.includes(7)?1.15:1)/Math.sqrt(g.leaders));
  o.giant=g.affixes.includes(7)
 }
 function elite90(g){

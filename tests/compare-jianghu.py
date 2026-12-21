@@ -5,7 +5,7 @@ def tile(files,w,cols):
  for i,f in enumerate(files):
   with Image.open(f+'.jpg') as p:out.paste(p.resize((w,h),Image.Resampling.LANCZOS),(i%cols*w,i//cols*h))
  return out
-files=['oldpick','newpick','oldbattle','newbattle','newking','newfinal']
+files=['oldking','newking','oldfinal','newfinal','oldpick','newpick']
 tile(files,960,2).save('comparison.jpg',quality=94)
 tile(files,640,2).save('preview.jpg',quality=87)
 tile(files,300,2).save('mini.jpg',quality=78)
@@ -16,5 +16,5 @@ tile(['movie/'+str(i*n//12) for i in range(12)],320,3).save('frames.jpg',quality
 
 tile(['pose'+str(i) for i in range(10)],520,2).save('moves.jpg',quality=90)
 tile(['pose'+str(i) for i in range(10)],340,2).save('poses.jpg',quality=86)
-seq=[Image.open('movie/'+str(i*n//48)+'.jpg').resize((480,270),Image.Resampling.LANCZOS) for i in range(48)]
-seq[0].save('demo.gif',save_all=True,append_images=seq[1:],duration=210,loop=0,optimize=False)
+seq=[Image.open('movie/'+str(i*n//48)+'.jpg').resize((384,216),Image.Resampling.LANCZOS) for i in range(48)]
+seq[0].save('demo.gif',save_all=True,append_images=seq[1:],duration=190,loop=0,optimize=False)

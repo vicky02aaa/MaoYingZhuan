@@ -42,7 +42,7 @@ async function keepView(){
    if(prefs?.setJson){const receipt=await prefs.setJson('maoView2',data);return receipt?.ok!==false&&receipt?.provider!=='mock'}else localStorage.setItem('maoView2',JSON.stringify(data));return true
  }catch{return false}
 }
-const baseRules={hp1:1300,hp2:1300,time:90,tier:1},temper=['悠闲','谨慎','标准','主动','猛攻'];
+const baseRules={hp1:1300,hp2:1300,time:90,tier:3},temper=['悠闲','谨慎','标准','主动','猛攻'];
 let rules={...baseRules};
 try{
  const saved=JSON.parse(localStorage.getItem('maoBout7'));
@@ -797,7 +797,7 @@ function draw(){
  if(G.rows&&G.p.some((p,i)=>document.querySelectorAll('.identity')[i].textContent!==names[p.kind]))heads();
  showTeam();
  for(let p of G.p){let i=p.i;
- const maxLife=p.maxHP,enemy=G.p[1-i];$('ab'+i+'3').classList.toggle('execute',p.beans>=4&&enemy.life>0&&enemy.life<=enemy.maxHP*(p.awake?.30:.25));
+ const maxLife=p.maxHP,enemy=G.p[1-i];$('ab'+i+'3').classList.toggle('execute',!enemy.crown&&p.beans>=4&&enemy.life>0&&enemy.life<=enemy.maxHP*(p.awake?.30:.25));
  $('life'+i).style.width=p.life/maxLife*100+'%';$('qi'+i).style.width=p.qi+'%';
  write('val'+i,p.life+' / '+maxLife);resources(p,i);
  write('win'+i,G.mode&&!trial?'◆'.repeat(G.wins[i])+'◇'.repeat(2-G.wins[i]):'')
@@ -824,8 +824,8 @@ function draw(){
  const crowd=G.run&&b.enemy;
  $('troops').hidden=!crowd;document.querySelector('#hud .right').style.visibility=crowd?'hidden':'';
  $('quickSave').hidden=!(G.run&&performance.now()-G.savedAt<1350&&jDisk);
- if(G.run){const r=G.run;s=jStatus(r)+'　'+(G.king?'万骨帝阙':G.stage.name)+'　'+G.title+'　击败 '+(r.kills+G.defeated)+'　复活 '+r.revive+(r.m===3?'　灯 '+r.lamp:'')+(r.m===4?'　'+['雷雨','减疗','疾行'][r.w%3]:'');write('time',timeJ(r));write('round','第 '+r.w+' 关');write('win0','');write('win1','');
- if(!crowd)document.querySelector('#hud .right .identity').textContent=G.king?'玄狱霸皇 · 阎罗天':G.elite?'精英 · '+names[b.kind]:G.title;document.querySelector('#hud .right').classList.toggle('throne',!!G.king);
+ if(G.run){const r=G.run;s=jStatus(r)+'　'+(G.king?'绝命领域 · 禁疗':G.stage.name)+'　'+G.title+'　击败 '+(r.kills+G.defeated)+(G.boss?'　禁疗':'　复活 '+r.revive)+(r.m===3?'　灯 '+r.lamp:'')+(r.m===4?'　'+['雷雨','减疗','疾行'][r.w%3]:'');write('time',timeJ(r));write('round','第 '+r.w+' 关');write('win0','');write('win1','');
+ if(!crowd)document.querySelector('#hud .right .identity').textContent=G.king?fateNames[G.king.phase-1]+' · 阎罗天':G.elite?'精英 · '+names[b.kind]:G.title;document.querySelector('#hud .right').classList.toggle('throne',!!G.king);
  if(crowd)$('troops').innerHTML='本波击败　'+G.defeated+' / '+G.total+'<small>'+guards[b.job]+'　'+b.life+' / '+b.maxHP+'</small>'
  }
  write('stats',(record?'● 录制 '+(tape.length/60).toFixed(1)+'s　':loop?'循环回放　':'')+(panel==='step'?'逐帧　. 前进　Esc 继续　│　':'')+s);

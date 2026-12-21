@@ -392,8 +392,9 @@ class Arena{
  if(a.a&&finishers.includes(a.a)&&b.scroll===10&&!b.extraCD&&!b.a&&!b.stun&&r<.65){press('extra');return k}
  if(b.stun&&b.beans&&!b.escapeCD&&(b.chain>=3||b.life<b.maxHP*.2&&b.chain>=2)&&r<.62){k[dx>0?'l':'r']=true;press('escape');return k}
  if(!b.stun&&!b.a&&!b.cd&&a.stun&&dy< -12&&dy> -95&&d<90){press('i');return k}
+ if(!this.run&&tier>=3&&!b.a&&!b.stun&&!b.cd&&d<115&&a.a&&a.f>this.timeline(a).last&&r<.78){press('i');return k}
  if(this.stage&&navigate(this,b,a,k,press))return k;
- if(!b.stun&&!b.phase2&&!b.phase3&&r<[.64,.37,.11,.065,.035][tier]){if(d<110)k.s=true;return k}
+ if(!b.stun&&!b.phase2&&!b.phase3&&r<[.64,.37,.11,.045,.025][tier]){if(d<110)k.s=true;return k}
  if(tier<2&&!b.stun)r=this.rand();
  if(b.phase2||b.phase3)press('i');
  else if(a.hold&&d<42&&r>.64){k.s=true;press('uShot')}
@@ -601,7 +602,7 @@ class Arena{
    if(n===8){p.beans=Math.min(6,p.beans+2);p.restore=36}
    if(n===9)p.mirror=36;
    if(n===10){p.phaseTime=90;p.perfect=false}
-   if(n===11)p.iron=300;
+   if(n===11){if(this.run&&!p.i)p.guard=100;else p.iron=300}
    if(n>=12){
      const e={p,n,x:p.x,y:p.y,d:p.d,age:0,blades:3,delay:0};
      if(n===14)e.x=cap(p.x+p.d*125,20,(this.width-20));
@@ -944,11 +945,12 @@ class Arena{
  }
  let dam=directDamage.call(this,p,o,a,source,bolt,m,fin);
  if(fin>=0){
-   const ratio=p.boost?.30:.25;
+   const ratio=o.crown?(p.boost?[.1,.05,.035,.025]:[.08,.04,.025,.015])[this.run.d]:p.boost?.30:.25;
    if(p.ultPaid)return;
    p.ultPaid=true;o.ultLock=1;
    dam=Math.ceil(o.maxHP*ratio);
-   if(o.life>0&&o.life<=o.maxHP*ratio&&dam>=o.life)
+   if(o.crown)dam=Math.min(dam,Math.round([530,820,1030,1320][this.run.d]*(1+this.strength)*(p.boost?1.25:1)));
+   if((!o.crown||o.crown.phase===o.crown.phases)&&o.life>0&&o.life<=o.maxHP*ratio&&dam>=o.life)
      this.finalCut={frames:18,kind:p.kind,dir,side:p.i};
    if(this.trial&&p.i===0&&this.trial.has("finish"))p.qi=Math.min(100,p.qi+20);
    dam=Math.min(dam,o.life)
@@ -1354,7 +1356,7 @@ class Arena{
    const [p,o,a,d,def,source]=h;
    const priority=guardTier(this,o)>tierOf(a,h[6]);
    const steel=oniGuard(o)&&!o.iron;
-   if(priority||!monkGrab(p,a)&&(o.iron||o.kind===9&&o.aspect===1&&o.nine?.a===o.a&&o.nine.row===0&&o.f<=activeMove(o)[0]+2||o.kind===9&&(o.meter===6&&['art9','extra','j5'].includes(o.a)||o.aspect===1&&o.vault&&o.a==='rush'&&o.f<=5)||steel)&&!def&&!(source===7&&frostFrames[a])&&a!=='scroll6'&&a!=='grab'&&!finishers.includes(a)){
+   if(priority||!(this.run&&!o.i)&&!monkGrab(p,a)&&(o.iron||o.kind===9&&o.aspect===1&&o.nine?.a===o.a&&o.nine.row===0&&o.f<=activeMove(o)[0]+2||o.kind===9&&(o.meter===6&&['art9','extra','j5'].includes(o.a)||o.aspect===1&&o.vault&&o.a==='rush'&&o.f<=5)||steel)&&!def&&!(source===7&&frostFrames[a])&&a!=='scroll6'&&a!=='grab'&&!finishers.includes(a)){
      if(steel&&!priority)crackPlate(this,o,false);
      // 单独结算伤害，完全跳过位移、冰封、拉扯和断招。
      const impactMove=p.nine?.a===a&&p.a===a?activeMove(p):combatMove(source,a,p.a===a&&p.boost);

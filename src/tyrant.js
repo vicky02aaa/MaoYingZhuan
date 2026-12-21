@@ -4,6 +4,14 @@ const tyrantSkills=[
  ['霸皇横扫',63,39,185,155,'跳起或退开'],['断岳',81,58,76,270,'离开刀尖'],['霸王踏',52,44,126,137,'起跳避震'],['镇狱擒龙',58,56,95,245,'后撤避抓'],['万钧刀气',65,52,40,225,'跳过刀气'],
  ['玄铁锁魂',72,44,39,140,'离开锁印'],['虎啸山河',53,45,176,112,'远离虎啸'],['天崩地裂',74,70,60,154,'三击换位'],['帝王领域',86,75,135,108,'退出领域'],['万象俱灭',116,96,194,410,'撤出斩域']
 ];
+tyrantSkills.push(
+ ['霸王折岳',68,62,96,232,'向后闪离'],['帝王践踏',72,58,105,213,'离开前方'],
+ ['罗刹断空',55,52,80,201,'落地或变向'],['九幽囚笼',85,62,63,234,'撤离锁印'],
+ ['修罗贯壁',73,65,152,250,'起跳避冲锋'],['万妖朝帝',120,90,138,360,'撤出掌印'],
+ ['回锋斩',58,43,124,133,'退至刀外'],['连环震地',65,50,54,108,'跳起换位'],
+ ['焚城',77,60,62,132,'靠近霸皇'],['十方断狱',82,65,48,122,'穿过裂隙'],
+ ['裂空逆斩',55,47,115,175,'远离上挑'],['天罚',110,76,62,163,'避开雷印']);
+if(typeof legionSheets!=='undefined')Object.assign(imperialSheets,legionSheets);
 const tImages={};
 if(typeof Image!=='undefined')for(const [n,[m,s]] of Object.entries(imperialSheets)){
  const img=new Image();img.src='data:image/png;base64,'+s;tImages[n]=img
@@ -17,7 +25,7 @@ function tSheet(n,x,y,age,d=1,z=1){
 }
 function imperialHall(t,phase){
  const q=c.createLinearGradient(0,0,0,316);
- q.addColorStop(0,'#0b1023');q.addColorStop(.39,'#482337');q.addColorStop(.78,phase===3?'#ff3d1f':'#d9603b');q.addColorStop(1,'#472138');
+ q.addColorStop(0,'#0b1023');q.addColorStop(.39,'#482337');q.addColorStop(.78,phase>=3?'#ff3d1f':'#d9603b');q.addColorStop(1,'#472138');
  c.fillStyle=q;c.fillRect(-20,-20,680,410);
  const disk=(x,y,r,col)=>{c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()};
  const box=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
@@ -65,17 +73,23 @@ function tigerBody(o,t){
  const prep=k<0?0:Math.min(1,u*2)*(1-release),hit=k<0?0:release*(1-settle);
  const fall=dead?Math.min(1,dead/48):0,kn=h.broken?1:fall;
  const s=h.stride?Math.sin(t*.17):0,f=Math.sin(t*.065);
- const gold='#d49949',lit='#ffda89',ink='#110e19',deep='#261928',iron='#393344',red='#a51e2c',hot=phase===3?'#ff631c':'#ff3327',fur='#201c2b';
+ const gold='#d49949',lit='#ffda89',ink='#110e19',deep='#261928',iron='#393344',red='#a51e2c',hot=phase>=3?'#ff631c':'#ff3327',fur='#201c2b';
  function shape(fill,...v){c.beginPath();c.moveTo(v[0],v[1]);for(let j=2;j<v.length;j+=2)c.lineTo(v[j],v[j+1]);c.closePath();c.fillStyle=fill;c.fill();c.strokeStyle=ink;c.lineWidth=1.4;c.stroke()}
  function stroke(col,w,...v){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(v[0],v[1]);for(let j=2;j<v.length;j+=2)c.lineTo(v[j],v[j+1]);c.stroke()}
  function orb(x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
  function gem(x,y,r){shape(gold,x-r,y,x,y-r*1.46,x+r,y,x,y+r*1.46);orb(x,y,r*.72,hot);stroke('#fff2ac',1.7,x,y-r*.5,x,y+r*.6)}
- c.save();c.translate(o.x,o.y);c.scale(o.d*1.06,1.06);c.lineJoin='round';c.lineCap='round';
+ c.save();c.translate(o.x,o.y-(k===12&&h.lock?Math.sin(Math.min(1,h.lock.u/.77)*Math.PI)*72:0));c.scale(o.d*1.06,1.06);c.lineJoin='round';c.lineCap='round';
+ if(phase>=4){
+ for(let j=0;j<9;j++){
+ const a=j*2*Math.PI/9+t*.013;let x=Math.cos(a)*94,y=-98+Math.sin(a)*72;
+ stroke('#671126',6,x,y,x-12*Math.sin(a),y+10*Math.cos(a));gem(x,y,phase===5?5:3)
+ }
+ }
  if(dead)c.globalAlpha=1-fall*.84;
  c.fillStyle='#090713aa';c.beginPath();c.ellipse(0,0,65,7,0,0,7);c.fill();
- if(phase===3){c.save();c.globalAlpha=.45;for(let j=0;j<18;j++){let x=-73+8*j;shape('#ff3c20',x,-34,x+f*9,-105-(t*1.4+j*27)%94,x+18,-42)}c.restore()}
- if(phase===3){
- c.save();c.translate(-47,-130+f*4);c.globalAlpha=.66; c.scale(1.05,.9);
+ if(phase>=3){c.save();c.globalAlpha=.45;for(let j=0;j<18;j++){let x=-73+8*j;shape('#ff3c20',x,-34,x+f*9,-105-(t*1.4+j*27)%94,x+18,-42)}c.restore()}
+ if(phase>=3){
+ c.save();c.translate(-47,-130+f*4);c.globalAlpha=.66; c.scale(phase===5?1.55:1.05,phase===5?1.15:.9);
  for(let side of [-1,1]){
  c.save();c.scale(side,1);
  shape('#421426',0,-55,45,-41,76,-67,67,-20,90,1,67,0,83,30,45,25,31,61,0,29);
@@ -119,7 +133,12 @@ function tigerBody(o,t){
  if(k===4){theta-=.77*prep+.24*hit;x+=hit*8}
  if(k===5||k===8){x-=prep*21;y-=prep*31;theta-=prep*1.52}
  if(k===9)theta-=prep*.32;
- if(k===3||k===6){x-=prep*31;y+=prep*21;theta+=prep*.45}
+ if(throws912[k]||k===6){x-=prep*31;y+=prep*21;theta+=prep*.45}
+ if(h.lock){
+ const u=h.lock.u;
+ theta=-1.94+2.45*cap((u-.68)*6,0,1);x=27+30*hit;y=-42+30*Math.sin(u*7);
+ if(k===11){let lift=Math.sin(cap((u-.31)/.49,0,1)*Math.PI)*40;stroke(ink,21,16,-49,39,-32-lift,46,-8-lift);stroke(gold,5,34,-8-lift,57,-8-lift)}
+ }
  function arm(sx,sy,ex,ey,hx,hy){
  stroke(ink,20,sx,sy,ex,ey,hx,hy);stroke(iron,15,sx,sy,ex,ey,hx,hy);
  for(let j=0;j<3;j++){let a=j/4;stroke(gold,2,ex+(hx-ex)*a-2,ey+(hy-ey)*a-7,ex+(hx-ex)*a+3,ey+(hy-ey)*a+7)}
@@ -138,11 +157,15 @@ function tigerBody(o,t){
  shape(lit,18,6,88,2,114,-15,104,1,82,8,18,10);
  stroke(hot,3,20,-3,50,-4,58,0,91,-6,106,-13);
  for(let i=0;i<4;i++)stroke(gold,1.5,26+i*10,-8,31+i*10,1);
- if(prep>.4||phase===3){c.shadowColor='#ff4214';c.shadowBlur=9;stroke('#ffb755',3,21,9,83,7,106,0,118,-19);c.shadowBlur=0}
+ if(prep>.4||phase>=3){c.shadowColor='#ff4214';c.shadowBlur=9;stroke('#ffb755',3,21,9,83,7,106,0,118,-19);c.shadowBlur=0}
  c.restore();
  const grab=k===3?hit*101:k===5?hit*63:k===6?hit*42:0;
- if(!overhead||prep<.3)arm(-25,-45,-43,-11,-24+grab,2-21*hit);
- for(let j=0;j<3;j++)stroke(lit,2,-32+grab+j*6,6-21*hit,-28+grab+j*6,13-21*hit);
+ if(h.lock){
+ const L=h.lock,ax=cap(L.x,-86,86),ay=cap(L.y+30,-88,38);
+ arm(-25,-45,ax*.42-14,ay*.47-8,ax,ay);
+ for(let j=-1;j<=1;j++)stroke(lit,2,ax-4,ay+j*5,ax+10,ay+j*6,ax+14,ay+j*4)
+ }else if(!overhead||prep<.3)arm(-25,-45,-43,-11,-24+grab,2-21*hit);
+ if(!h.lock)for(let j=0;j<3;j++)stroke(lit,2,-32+grab+j*6,6-21*hit,-28+grab+j*6,13-21*hit);
  for(let side of [-1,1]){
  c.save();c.scale(side,1);c.translate(33,-47);
  if(phase===1||side>0&&phase===2){
@@ -152,6 +175,7 @@ function tigerBody(o,t){
  c.restore()
  }
  if(overhead&&prep>=.3){arm(-25,-45,-12,-29,x-9,y+18);orb(x,y,8,ink);stroke(gold,3,x-5,y-3,x+6,y+2)}
+ if(phase>=4)for(let side of [-1,1])stroke(hot,3,side*8,-50,side*14,-27,side*6,-20,side*15,-7);
  // 黑虎面具、耳、颊毛、王纹、獠牙。
  c.translate(5+hit*7,-69+kn*11);c.rotate(kn*.28+hit*.11);
  for(let d of [-1,1]){
@@ -177,57 +201,68 @@ function tigerBody(o,t){
 function throne(g){
  const [p,b]=g.p,r=g.run;
  g.title='玄狱霸皇 · 阎罗天';g.flat=true;g.stage=null;g.width=640;g.cam=null;g.chaos=false;g.props=[];g.relic=null;
- p.x=155;b.x=451;b.life=b.maxHP=[4250,7800,15600,24500][r.d];b.d=-1;
- const max=180+r.d*35;
- g.king=b.crown={k:-1,frame:0,wind:0,phase:1,dead:0,broken:0,breakMax:max,guard:max,fx:[],wait:45,serial:0,stride:false};
+ p.x=155;b.x=451;b.life=b.maxHP=fateTotal(r);b.d=-1;
+ const max=[250,450,700,1000][r.d],layers=[3,6,10,16][r.d];
+ g.king=b.crown={layers,layer:layers,unit:b.maxHP/layers,phases:r.d+2,expose:[.40,.35,.30,.25][r.d],pause:[240,180,150,120][r.d],safe:0,k:-1,frame:0,wind:0,phase:1,dead:0,broken:0,breakMax:max,guard:max,fx:[],wait:45,serial:0,stride:false};
 }
 function kFx(g,n,x,y,z=1,d=1,skip=0){
  g.king.fx.push({n,x,y,z,d,t:skip})
 }
 function fracture(g,n){
- const h=g.king,b=g.p[1];if(!h||h.broken||!b.life||h.change||h.dead)return;
+ const h=g.king,b=g.p[1];if(!h||h.lock||h.broken||!b.life||h.change||h.dead)return;
  h.guard=Math.max(0,h.guard-n);
  if(!h.guard){
- h.broken=318-24*g.run.d;h.k=-1;h.capture=0;h.frame=0;h.zones=[];h.stride=false;
- kFx(g,'crit-hit',b.x,b.y-89,1.65);g.fx('notice',b.x,b.y-165,1,2,'破韧 · 伤害 +30%',56);g.shake=6
+ h.broken=h.pause;h.k=-1;h.capture=0;h.frame=0;h.zones=[];h.stride=false;
+ kFx(g,'crit-hit',b.x,b.y-89,1.65);g.fx('notice',b.x,b.y-165,1,2,'破韧 · 伤害 +'+Math.round(100*h.expose)+'%',56);g.shake=6
  }
 }
 function royalCast(g,k){
  const [p,b]=g.p,h=g.king,d=b.d=Math.sign(p.x-b.x)||b.d;
  const [name,w,recover,r,dam]=tyrantSkills[k];
- h.k=k;h.stride=false;h.frame=0;h.wind=Math.round(w*(1.08-.06*g.run.d));h.zones=[];h.target=p.x;
+ h.k=k;h.stride=false;h.frame=0;const tier=g.run.d;
+ h.wind=([9,15,21].includes(k)?[132,114,96,84]:throws912[k]?[66,54,45,36]:[0,2,4,6,16,20].includes(k)?[51,41,31,25]:[72,60,51,42])[tier];
+ if(throws912[k])g.sound?.('seal6');h.zones=[];h.target=p.x;
  const add=(x,rad,wait=0,v=0,life=1)=>h.zones.push({x:cap(x,0,640),r:rad,at:h.wind+wait,v,life});
  if(k===0||k===3)add(b.x+d*r*.5,r*.57);
  if(k===1)add(b.x+d*137,r);
  if(k===2||k===6)add(b.x,r);
  if(k===4)add(b.x+40*d,r,0,6*d,92);
- if(k===5){add(p.x,r);add(p.x+105*d,r,18);add(p.x-105*d,r,18)}
+ if(k===5)add(p.x,50);
+ if([10,11,14,15,20].includes(k))add(b.x+d*r*.64,r*.72);
+ if([12,13].includes(k))add(p.x,r);
+ if(k===16){add(b.x+d*69,r);add(b.x-d*57,r,22)}
+ if(k===17)for(let i=0;i<3;i++)add(b.x,r+55*i,i*25);
+ if(k===18)for(let s of [-1,1])for(let i=0;i<3;i++)add(b.x+s*(165+i*100),r,i*15);
+ if(k===19)for(let i=0;i<5;i++)add(50+130*i,r,i*12);
+ if(k===21)for(let i=0;i<4;i++)add(p.x+d*(i%2?1:-1)*i*62,r,i*22);
  if(k===7)for(let j=0;j<3;j++)add(b.x+d*(94+93*j),r,j*25);
  if(k===8)for(let j=0;j<4;j++)add(p.x,r,j*36);
  if(k===9)add(b.x+d*111,r);
- h.duration=h.wind+recover+Math.max(...h.zones.map(z=>z.at-h.wind+z.life-1));
+ h.duration=h.wind+Math.round(recover*[1.13,1,.88,.77][tier])+Math.max(...h.zones.map(z=>z.at-h.wind+z.life-1));
 }
 function emperorTick(g){
  const [p,b]=g.p,h=g.king,r=g.run;
  h.fx=h.fx.filter(e=>++e.t<200);
- if(!b.life){h.dead++;h.k=-1;h.stride=false;if(h.dead===1){kFx(g,'dark-explosion',b.x,308,1.15);g.shake=8}return}
- const frac=b.life/b.maxHP;
- if(!h.change&&h.phase<3&&frac<=(h.phase===1?.65:.30)){
+ if(!b.life){if(h.lock)fateRelease(g,true);h.dead++;h.k=-1;h.stride=false;if(h.dead===1){kFx(g,'dark-explosion',b.x,308,1.15);g.shake=8}return}
+ if(h.safe)h.safe--;
+ if(h.lock){fateGrapple(g);return}
+ const layer=Math.ceil(b.life/h.unit);
+ h.trail=Math.max((b.life-(layer-1)*h.unit)/h.unit,(h.trail||0)-.011);
+ if(layer<h.layer){h.layer=layer;h.trail=1;kFx(g,'crit-hit',b.x,217,1.2);g.shake=5}
+ if(!h.change&&h.phase<h.phases&&b.life<=Math.floor(b.maxHP*fateGate(h))){
  g.phase=++h.phase;h.serial=0;h.change=63;h.k=-1;h.broken=0;h.guard=h.breakMax;h.stride=false;
  g.shake=8;kFx(g,'dark-explosion',b.x,310,1.16);
- g.fx('notice',b.x,130,1,2,h.phase===2?'镇狱魔君':'万妖之皇',58)
+ g.fx('notice',b.x,130,1,2,fateNames[h.phase-1],58)
  }
- if(h.change){h.change--;h.wait=12;if(!h.change&&h.phase===3)royalCast(g,9);return}
+ if(h.change){h.change--;h.wait=12;if(!h.change&&h.phase>=3)royalCast(g,h.phase===5?15:9);return}
  if(h.broken){if(!--h.broken){h.guard=h.breakMax;h.wait=35}return}
- if(h.capture&&p.stun&&!p.phaseTime&&!p.awake){p.x=cap(b.x+b.d*(65+16*Math.sin(h.capture/6)),15,625);p.y=295-Math.sin(h.capture/16*Math.PI)*49;p.vy=0;p.stun=Math.max(p.stun,3);if(!--h.capture){p.vy=5;g.shake=6;kFx(g,"ground-slam",p.x,310,.55)}}else h.capture=0;
  if(h.k<0){
  const dx=p.x-b.x;b.d=Math.sign(dx)||b.d;
  h.stride=Math.abs(dx)>123; if(h.stride)b.x=cap(b.x+b.d*(.59+.14*h.phase),71,569);
  if(--h.wait<=0){
- const list=[[0,1,2,3],[5,4,6,1,3,0],[9,7,8,4,6,5,1,0]][h.phase-1];
- let k=list[h.serial++%list.length];
- if(Math.abs(dx)>212&&[0,1,2,3,6].includes(k))k=h.phase===1?4:5;
- royalCast(g,k)
+ if(g.rand()>[.45,.65,.8,.92][r.d]&&!h.chain){h.wait=16;return}
+ if(!h.chain)h.chain=1+(r.d>0?1:0)+(r.d>1?1:0)+Math.floor(g.rand()*(r.d===3?4:2));
+ royalCast(g,fatePick(g,dx))
  }
  return
  }
@@ -237,23 +272,30 @@ function emperorTick(g){
  if(f===h.wind-3&&k===3)kFx(g,'claw-swipe',b.x+45*d,300,1.22,d);
  for(let a of h.zones){
  const elapsed=f-a.at;if(elapsed<0||elapsed>=a.life)continue;
+ if(!elapsed&&k>=16)kFx(g,['double-slash','ground-slam','burning','heavy-cleave','uppercut','zap-hit'][k-16],a.x,310,1.18,d);
  if(!elapsed&&k!==4){
  if([1,2,7,9].includes(k)){kFx(g,'ground-slam',a.x,310,k===9?1.7:1);g.shake=k===9?10:5}
  if([8,9].includes(k))kFx(g,'dark-explosion',a.x,310,k===9?1.45:.76);
  if(k===5||k===6)kFx(g,'crit-hit',a.x,265,1.1)
  }
- if(a.hit||Math.abs(p.x-a.x-a.v*elapsed)>a.r+10||p.y<([0,2,4,7].includes(k)?249:146)||p.inv||p.phaseTime||p.dodge||guardTier(g,p)===4)continue;
+ if(a.hit||Math.abs(p.x-a.x-a.v*elapsed)>a.r+10||(k===12?p.y>272:p.y<([0,2,4,5,7,14,17].includes(k)?249:125))||p.inv||p.phaseTime||p.dodge||guardTier(g,p)===4)continue;
  a.hit=true;
- if(p.parry&&k!==3&&k!==9){fracture(g,35);p.beans=Math.min(6,p.beans+1);p.parry=0;return}
- let n=Math.round(tyrantSkills[k][3]*[.63,1.08,1.48,1.95][r.d]*(p.hold&&k!==3&&k!==9?.24:1)*(g.loot[1]?.82:1)*(1-g.armor));
- p.life=Math.max(0,p.life-n);p.flash=5;chargeSoul(p,n*.02);kFx(g,'crit-hit',p.x,p.y-27,1);g.freeze=4;
- if(!p.iron&&!p.hold&&!guardTier(g,p)){
- p.stun=k===5?32:14;p.vx=k===6?d*11:d*3;
- if(k===3){p.x=cap(b.x+d*58,15,625);p.vy=-7;p.ground=false;h.capture=16}
+ const grab=throws912[k],heavy=k===9;
+ if(p.parry&&!grab&&!heavy){fracture(g,35);p.beans=Math.min(6,p.beans+1);p.parry=0;return}
+ const n=Math.round(tyrantSkills[k][4]*[.55,.83,1.02,1.23][r.d]*(p.hold&&!grab&&!heavy?.24:1)*(1-g.armor));
+ if(grab){
+ if(h.safe||p.down)return;
+ h.lock={tick:0,step:0,total:n,left:n,start:[0,(p.x-b.x)*d,310-p.y,0],bx:b.x,px:p.x,d,awake:!!p.awake};
+ p.a=null;p.stun=5;p.inv=p.hold=p.parry=p.block=p.ice=0;
+ kFx(g,'hit-spark',p.x,p.y-30,1,d);fateGrapple(g);return
+ }
+ fateHurt(g,n);kFx(g,'crit-hit',p.x,p.y-27,1);g.freeze=4;
+ if(!p.hold&&!guardTier(g,p)){
+ p.stun=14;p.vx=k===6?d*11:d*3;
  if(k===2){p.vy=-8;p.ground=false}
  }
  }
- if(f>=h.duration){h.k=-1;h.frame=0;h.wait=[82,56,39,27][r.d]}
+ if(f>=h.duration){h.k=-1;h.frame=0;h.wait=--h.chain>0?6:[72,47,32,23][r.d]}
 }
 function imperialEffects(g){
  const h=g.king,b=g.p[1],k=h.k,d=b.d;
@@ -273,6 +315,125 @@ function imperialEffects(g){
  }
  if(display.effects&&h.k>=0&&h.frame<h.wind){for(let i=0;i<18;i++){const u=(i*43+h.frame*2)%100*.01;c.fillStyle=i%3?'#ff7934':'#ffdd8b';c.fillRect(b.x+Math.cos(i*15+h.frame*.05)*80*(1-u),b.y-90+Math.sin(i*15+h.frame*.05)*73*(1-u),2,3)}}
  if(display.effects)for(const e of h.fx)tSheet(e.n,e.x,e.y,e.t,e.d,e.z);
- const status=h.dead?'霸皇陨落':h.change?'破甲 · '+['玄甲霸皇','镇狱魔君','万妖之皇'][h.phase-1]:h.broken?'破韧 '+(h.broken/60).toFixed(1)+'s · 伤害 +30%':k<0?'万骨帝阙  /  '+['玄甲霸皇','镇狱魔君','万妖之皇'][h.phase-1]:tyrantSkills[k][0]+' · '+(h.frame<h.wind?tyrantSkills[k][5]:'收招在即');
- c.fillStyle='#130e1ee0';c.fillRect(219,82,202,23);c.fillStyle='#ffe4af';c.fillText(status,320,96);c.fillStyle=h.broken?'#66e5d2':'#ffbe55';c.fillRect(219,102,202*(h.broken?h.broken/(318-24*g.run.d):h.guard/h.breakMax),3);c.restore()
+ fateOverlay(g);c.restore()
+}
+
+// 天命之战。招式轨迹的点分别为归一化时间、相对前方距离、离地高度、受身转角。
+const fateNames=['玄甲霸皇','镇狱魔君','万妖之皇','修罗帝君','无天霸主'];
+const throws912={
+ 3:[66,[.77],[[.16,48,37,-.35],[.47,38,131,-1.35],[.65,44,135,-1.65],[.77,86,3,-1.6],[1,116,30,-.48]]],
+ 5:[78,[.54,.83],[[.15,148,12,-.35],[.45,48,36,-.6],[.54,39,55,.6],[.68,68,73,.25],[.83,76,43,-.7],[1,158,32,-1.3]]],
+ 10:[96,[.27,.59,.87],[[.11,15,119,1],[.27,-78,2,1.6],[.45,-6,140,3.1],[.59,81,2,4.7],[.76,66,121,5.6],[.87,75,74,6.9],[1,161,32,7.6]]],
+ 11:[72,[.3,.8],[[.15,54,56,-.65],[.3,42,1,-1.57],[.74,42,1,-1.57],[.8,46,1,-1.57],[1,108,19,-.38]]],
+ 12:[84,[.77],[[.24,51,129,1.2],[.47,2,162,3.1],[.64,-43,119,4.5],[.77,65,2,7.85],[1,102,32,6.6]]],
+ 13:[90,[.78],[[.29,113,82,-.1],[.65,113,94,.12],[.78,71,71,-.9],[1,178,38,-1.25]]],
+ 14:[96,[.68,.9],[[.14,49,41,-.53],[.68,50,37,-1.1],[.77,52,69,-.5],[.9,54,40,-1.42],[1,-26,66,-2.8]]],
+ 15:[132,[.53,.82],[[.28,95,90,-.24],[.52,95,121,.09],[.73,92,123,-.25],[.82,81,5,-1.5],[1,150,53,-3.6]]]
+};
+const decks912=[[0,1,2,3,4,5,6],[7,8,10,11,16],[9,12,13,17,18],[14,15,19,20,21]];
+function fateTotal(r){
+ const layers=[3,6,10,16][r.d];
+ return layers*Math.round([2000,3000,4200,5000][r.d]*(1+Math.min(.12,Math.max(0,r.max-1600)/7500)))
+}
+function fateGate(h){return Math.floor(h.layers*(h.phases-h.phase)/h.phases)/h.layers}
+function fatePick(g,dx){
+ const [p,b]=g.p,h=g.king,d=g.run.d,dist=Math.abs(dx);
+ const pool=decks912.slice(0,d+1).flat().filter(k=>k!==h.previous&&
+ (!throws912[k]||(!h.safe&&!p.down&&!p.stun))&&
+ (k!==15||h.phase===5)&&(k!==14||h.phase>=4)&&(k!==12||p.y<270)&&
+ (k!==9||h.phase>=3)&&(![7,8,16,17,18,19,20,21].includes(k)||h.phase>=2)&&
+ (dist<172||![0,2,3,6,10,11,16,20].includes(k)));
+ let candidates=pool.filter(k=>throws912[k]&&(dist<110||[5,12,13,14,15].includes(k)));
+ if(!candidates.length||g.rand()>[.21,.29,.36,.42][d])candidates=pool.filter(k=>!throws912[k]);
+ if(!candidates.length)candidates=[4];
+ const k=candidates[Math.floor(g.rand()*candidates.length)];
+ h.serial++;h.previous=k;return k
+}
+function fateHurt(g,n){
+ const p=g.p[0];p.life=Math.max(0,p.life-n);p.flash=6;chargeSoul(p,n*.02);
+ g.fx('notice',p.x,p.y-64,1,2,'−'+n,30);g.sound?.('impact4')
+}
+function fateRelease(g,escape){
+ const [p,b]=g.p,h=g.king;
+ h.lock=null;h.safe=165;h.wait=escape?44:35;h.k=-1;h.zones=[];h.frame=0;
+ p.tilt912=0;p.stun=0;p.inv=Math.max(p.inv,48);p.vx=escape?0:b.d*4;p.vy=escape?0:-3;p.ground=false
+}
+function fateGrapple(g){
+ const [p,b]=g.p,h=g.king,L=h.lock,k=h.k,d=L.d;
+ if((!L.awake&&p.awake)||p.phaseTime||!b.life||!p.life){fateRelease(g,true);return}
+ const [duration,marks,points]=throws912[k],u=++L.tick/duration;
+ let prev=L.start,next=points[0];for(const point of points){next=point;if(point[0]>=u)break;prev=point}
+ const q=cap((u-prev[0])/(next[0]-prev[0]),0,1),s=q*q*(3-2*q);
+ const mix=i=>prev[i]+(next[i]-prev[i])*s;
+ b.d=d;
+ if(k===14)b.x=L.bx+((d>0?558:82)-L.bx)*Math.min(1,u/.68)**1.4;
+ if(k===13)b.x=cap(L.bx+(L.px-L.bx-80*d)*cap((u-.61)/.16,0,1),64,576);
+ p.x=cap(k===13&&u<.65?L.px:b.x+d*mix(1),22,618);p.y=310-mix(2);p.tilt912=d*mix(3);
+ p.stun=5;p.a=null;p.hold=false;p.vx=p.vy=p.down=p.toss=p.dash=0;p.ground=false;
+ L.x=(p.x-b.x)*d;L.y=p.y-310;L.u=u;
+ if(u>=marks[L.step]){
+ const final=++L.step===marks.length,n=final?L.left:Math.floor(.24*L.total);
+ L.left-=n;fateHurt(g,n);g.shake=final?9:5;g.freeze=final?4:2;
+ kFx(g,p.y>=298?'ground-slam':k===5?'uppercut':'crit-hit',p.x,p.y>=298?310:p.y-32,final?1.18:.78,d);
+ if(k===15&&final)kFx(g,'dark-explosion',p.x,310,1.35,d)
+ }
+ if(u>=1)fateRelease(g,false)
+}
+function mobFlash(g,o,x){
+ const n=['sword-slash','double-slash','thrust','blunt-hit','dagger-flurry','spear-sweep','arrow','blunt-hit','burning','whip-crack','zap-hit','burning','ground-slam','hit-spark','blunt-hit','hit-spark','heavy-cleave','thrust','uppercut','dagger-flurry'][o.job]||'hit-spark';
+ if(g.sparks.length>=10)g.sparks.shift();
+ g.sparks.push({n,x:[6,7,8,9,10,11,12].includes(o.job)?x:o.x,y:309,t:0,z:o.rank90?.83:.56,d:o.d})
+}
+
+function fateOverlay(g){
+ const [p,b]=g.p,h=g.king,L=h.lock,k=h.k,t=g.age,grab=throws912[k],d=b.d;
+ function ring(x,y,r,s,col,w=2){c.beginPath();c.ellipse(x,y,r,s,0,0,7);c.strokeStyle=col;c.lineWidth=w;c.stroke()}
+ function chain(x,y,X,Y,bend){
+ const a=Math.atan2(Y-y,X-x),n=Math.ceil(Math.hypot(Y-y,X-x)/8);
+ for(let j=0;j<=n;j++){
+ const v=j/(n||1);c.save();c.translate(x+(X-x)*v,y+(Y-y)*v+bend*Math.sin(v*Math.PI));c.rotate(a);
+ ring(0,0,6,j%2?1:3,'#231726',5);ring(0,0,6,j%2?1:3,j%3?'#e3a353':'#fff4ac',2);c.restore()
+ }
+ }
+ if(grab&&h.frame<h.wind&&!L){
+ const a=h.zones[0],v=h.frame/h.wind,y=k===12?205:276;
+ c.save();c.translate(a.x,y);c.rotate(Math.PI/4);
+ c.fillStyle='#500f1c';c.fillRect(-11,-11,22,22);c.strokeStyle='#ffcb6e';c.strokeRect(-11,-11,22,22);
+ c.rotate(-Math.PI/4);c.fillStyle='#fff1bd';c.fillText('擒',0,4);c.restore();
+ ring(a.x,y,27-10*v,27-10*v,'#ffab4a');
+ if(k===13||k===15)for(let j=0;j<3;j++)ring(a.x,299,a.r*(1-j*.19),13-j*3,'#ffcb68');
+ if(k===5&&v>.62)chain(b.x+32*d,249,b.x+(a.x-b.x)*((v-.62)/.38),276,11)
+ }
+ if(L){
+ c.fillStyle=k===15?'#23051b55':'#1b0d1c20';c.fillRect(0,0,640,360);
+ const x=p.x,y=p.y-29,u=L.u;
+ if(k===5)chain(b.x+34*d,245,x,y,12*(1-u));
+ if(k===13||k===15){
+ for(let s of [-1,1]){
+ chain(x+s*74,310,x,y,6);
+ if(k===15)chain(x+s*141,85,x,y,-6)
+ }
+ ring(x,303,77,13,'#ffca66');
+ for(let i=0;i<16;i++){const a=t*.06+i*.393;c.fillStyle='#ffdb72';c.fillRect(x+74*Math.cos(a),300+12*Math.sin(a),4,5)}
+ }
+ if(k===10||k===12||k===15){
+ c.strokeStyle='#ffdb85';c.lineWidth=4;c.beginPath();c.arc(b.x,230,89,6*u-1.6,6*u);c.stroke()
+ }
+ if(k===14||k===12){
+ for(let j=0;j<14;j++){c.fillStyle=j%2?'#ffdd89':'#bc5035';c.fillRect(x-d*((t*7+j*19)%128),y-38+(j*31)%84,-d*27,2)}
+ }
+ if(k===15&&u>.71&&u<.9){
+ c.save();c.translate(x,234);c.rotate(-d*.54);c.fillStyle='#f7381a80';c.fillRect(-19,-172,38,334);c.fillStyle='#fff4bf';c.fillRect(-5,-172,10,334);c.restore()
+ }
+ if(u>.18&&u<.82)ring(x,y,17+Math.sin(t*.28)*3,16,'#ffd277',1.5)
+ }
+ const life=cap((b.life-(h.layer-1)*h.unit)/h.unit,0,1),gold='#ffda8e';
+ const status=h.dead?'霸皇陨落':h.change?'破甲 · '+fateNames[h.phase-1]:h.broken?'破韧 '+(h.broken/60).toFixed(1)+' 秒 · 增伤 '+Math.round(h.expose*100)+'%':k<0?'绝命领域 · 禁疗':tyrantSkills[k][0]+' · '+(L?'觉醒可挣脱':h.frame<h.wind?tyrantSkills[k][5]:'反击时机');
+ c.fillStyle='#120e1ee6';c.fillRect(180,79,280,37);
+ c.strokeStyle='#bd8945';c.lineWidth=1;c.strokeRect(180.5,79.5,279,36);
+ c.fillStyle=gold;c.fillText(fateNames[h.phase-1],222,92);c.fillStyle=grab?'#ffbd7f':'#fff0d6';c.fillText(status,346,92);
+ c.fillStyle='#502232';c.fillRect(188,97,228,8);c.fillStyle='#ffc07c';c.fillRect(188,97,228*(h.trail??life),8);
+ c.fillStyle=h.layer===1?'#ff3728':'#c82c40';c.fillRect(188,97,228*life,8);c.fillStyle='#ff9965';c.fillRect(188,97,228*life,2);
+ c.fillStyle=h.broken?'#86ffe1':gold;c.fillRect(188,108,228*(h.broken?h.broken/h.pause:h.guard/h.breakMax),3);
+ c.font='bold 15px serif';c.fillStyle=gold;c.fillText('×'+(h.dead?0:h.layer),437,108);
 }
