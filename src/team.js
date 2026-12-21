@@ -81,7 +81,8 @@ class Squad extends Arena{
   }else if(k==='wake'){
    if(p.power===100&&!p.awake){p.power=0;p.awake=480;
      p.cd=awakeCD(p,p.cd);p.extraCD=awakeCD(p,p.extraCD);
-     if(p.kind===8||p.kind===0)p.meter=3;
+     if([0,2,3,8].includes(p.kind))p.meter=3;
+     if(p.kind===2&&b.u)p.armor=1;
      if(p.kind===1)p.snow=2;
      if(crimsonNames[p.kind]){p.school=b.u?2:1;p.drawAt=this.t}
      if(p.kind===6){p.plates=p.meter=3;p.forge=p.fracture=0;p.inv=Math.max(8,p.inv)}
@@ -104,10 +105,10 @@ class Squad extends Arena{
    const n=['snow','fan','counter','storm'].indexOf(a);if(n>=0)a=list[n]
   }
   super.start(p,a);
-  if(p.kind<2){p.aspect=p.boost?(p.school||1):0;p.twinStep=false}
+  if(p.kind<4){p.elementStep=false;p.aspect=p.boost?(p.school||1):0;p.twinStep=false}
   if(p.kind>=4)heroStart(this,p,o,a);
   if(['blaze','thunder'].includes(a))p.beans=0;
-  if(a==='palm'&&p.awake)p.palmGuard=true;
+  if(a==='palm'){p.charge=0;p.palmGuard=!!p.awake}
   if(a==='pierce'){p.before=p.d;p.crossed=false}
   if(a==='zip')p.target=o.mark?o.x:p.x+p.d*42;
   if(a==='cloud'){p.vy=-10;p.ground=false}
@@ -194,6 +195,38 @@ class Squad extends Arena{
     }
   }
   if(p.kind===0&&p.bonus&&source===0&&!p.awake&&!['echo','duo','aidHit','moon'].includes(a)){p.bonus=0;p.guard=Math.min(100,p.guard+5)}
+  if(source===p.kind&&[2,3].includes(source)&&['j1','j2','j3','j4','j5','rush','shot','palm','steam','quake','zip','cloud','bolt','second','extra','air','air2','air3','lift','low','grab'].includes(a)){
+    const form=a==='shot'?(bolt?.schoolAtCast||0):p.aspect;
+    const gain=n=>p.meter=Math.min(3,p.meter+n);
+    if(source===2){
+      if(['j3','palm','grab'].includes(a))gain(a==='palm'&&p.charge>=20?2:1);
+      if(a==='j3'&&crimsonArt(this,p,'coal'))gain(1);
+      if(['j1','j2','j3','j4'].includes(a))o.vx=d*.85;
+      if(a==='rush'&&p.elementStep){
+        o.vx=d*.4;o.stun=Math.max(o.stun,25);
+        if(crimsonArt(this,p,'kiln'))p.qi=Math.min(100,p.qi+8)
+      }
+      if(form===1&&['j3','rush','palm','shot','extra'].includes(a)||a==='palm'&&p.charge>=20)applyState(o,'burning',180,9,p);
+      if(form===2&&a==='j5')p.armor=1;
+      if(a==='extra'&&p.meter){
+        const n=p.meter;p.meter=0;
+        this.schedule(p,2,o.x,o.y,13,45+n*19,d,true);
+        if(n===3&&crimsonArt(this,p,'cinder'))gain(1);
+        this.note(p,'爆炉 ×'+n)
+      }
+    }else{
+      if(['shot','j3','lift'].includes(a)){o.mark=300;gain(1)}
+      if(a==='j3'&&crimsonArt(this,p,'boltSeal'))gain(1);
+      if(a==='rush'&&p.elementStep){
+        o.vx=d*.6;o.vy=-5;o.ground=false;o.stun=Math.max(o.stun,30);o.lifts++;
+        if(crimsonArt(this,p,'spark'))p.qi=Math.min(100,p.qi+8)
+      }
+      if(form===1&&['j4','zip','rush','extra'].includes(a))this.schedule(p,3,o.x,o.y,16,53,d,true);
+      if(form===2&&a==='air2')this.schedule(p,3,o.x,o.y,10,48,d,true);
+      if(a==='extra'&&p.meter>=2){p.meter-=2;this.schedule(p,3,o.x,o.y,24,78,d,true);this.note(p,'双印 · 霆落')}
+      if(a==='air3'&&crimsonArt(this,p,'stormEye'))o.mark=300
+    }
+  }
   if(source===p.kind&&p.kind===2&&!['echo','aidHit'].includes(a)&&Math.abs(p.x-o.x)<70&&++p.count%3===0)p.armor=1;
   if(source===3&&a==='shot'){
    this.events.push({p,kind:3,arc:true,x:o.x,y:o.y,wait:22,radius:36,dir:d})
@@ -264,8 +297,8 @@ function roninRift(g,p,from,end,stage,wait){
  const d=Math.sign(end-from)||p.d;
  g.fields.push({heroField:'rift',fromSkill:true,kind:5,p,x:(from+end)/2,y:p.y,r:Math.abs(end-from)/2+18,wait,life:wait+3,age:0,d,stage})
 }
-const crimsonUlt={0:['','百影噬月','长夜一线'],1:['','回雪千重','镜湖月落'],4:['','血月葬花','万刃轮舞'],6:['','修罗裂地','八方镇岳'],7:['','冰宫雪葬','天镜碎星'],8:['','万蛊噬心','十方影杀'],9:['','须弥崩山','千手伏魔']};
-const crimsonNames={0:['夜无痕','残月逐影','墨羽穿云'],1:['白藏锋','流袖回雪','镜心听澜'],4:['绯月姬','血月妖姬','千刃魔舞'],6:['鬼铠丸','修罗鬼神','不动明王'],7:['雪见','冰雪女帝','极寒神女'],8:['夜叉绫','万毒罗刹','幽影夜叉'],9:['玄藏','斗战金刚','千手明王']};
+const crimsonUlt={2:['','焚天神拳','熔狱山崩'],3:['','麒麟雷阵','瞬狱连闪'],0:['','百影噬月','长夜一线'],1:['','回雪千重','镜湖月落'],4:['','血月葬花','万刃轮舞'],6:['','修罗裂地','八方镇岳'],7:['','冰宫雪葬','天镜碎星'],8:['','万蛊噬心','十方影杀'],9:['','须弥崩山','千手伏魔']};
+const crimsonNames={2:['赤九','焚天武神','熔岩霸体'],3:['雷千绝','九霄雷神','瞬狱雷影'],0:['夜无痕','残月逐影','墨羽穿云'],1:['白藏锋','流袖回雪','镜心听澜'],4:['绯月姬','血月妖姬','千刃魔舞'],6:['鬼铠丸','修罗鬼神','不动明王'],7:['雪见','冰雪女帝','极寒神女'],8:['夜叉绫','万毒罗刹','幽影夜叉'],9:['玄藏','斗战金刚','千手明王']};
 function crimsonArt(g,p,id){return p.i===0&&g.trial?.has(id)}
 function ironWave(g,p,x,r,wait){
  g.fields.push({p,kind:6,heroField:'fault',x:cap(x,14,g.width-14),y:p.y,d:p.d,r,wait,life:wait+5,age:0})
@@ -293,6 +326,26 @@ function shadowStep(g,p,o,b){
  p.meter--;p.qi-=20;p.gasTick=0;if(!p.qi)p.empty=180;p.dc=stride.length;
  g.fx('dash',p.x,p.y,d,8,'',12);p.d=back?-d:d;p.x=cap(o.x-p.d*35,14,g.width-14);p.vx=0;p.veil=9;
  g.start(p,'rush');g.note(p,back?'影袭 · 背刺':'寻毒');return true
+}
+function elementStride(g,p,o,b){
+ const fire=p.kind===2,gap=Math.abs(o.x-p.x),d=Math.sign(o.x-p.x)||p.d;
+ if(!b.u||!p.meter||!p.ground||p.evaded||Math.abs(o.y-p.y)>(fire?64:112))return false;
+ if(fire?gap>222:!o.mark||gap>405)return false;
+ const mode=p.awake?p.school:0;
+ p.meter--;p.qi-=20;p.gasTick=0;if(!p.qi)p.empty=180;p.dc=24;p.evaded=true;
+ p.vx=0;p.d=d;
+ if(fire){
+   if(mode===2)p.armor=1;
+   g.start(p,'rush');g.note(p,'踏炉')
+ }else{
+   const cross=mode===2&&o.x+36*d>=14&&o.x+36*d<=g.width-14;
+   const x=cap(o.x+(cross?d:-d)*36,14,g.width-14);
+   for(let j=0;j<5;j++)p.trail.push({x:p.x+(x-p.x)*j/5,y:p.y,d,t:13-j,a:'zip',f:5});
+   g.fx('dash',p.x,p.y,d,3,'',14);p.x=x;p.d=cross?-d:d;o.mark=0;
+   if(!o.ground&&o.y<p.y-20){p.y=o.y;p.ground=false;p.jumps=1}
+   g.start(p,'rush');g.note(p,cross?'闪雷 · 背袭':'闪雷 · 追标')
+ }
+ p.elementStep=true;return true
 }
 function twinStride(g,p,o,b){
  const silk=p.kind===1,stock=silk?'snow':'meter',gap=Math.abs(o.x-p.x);

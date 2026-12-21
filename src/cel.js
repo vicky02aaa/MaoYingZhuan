@@ -166,7 +166,35 @@ function celActor(p,t,ghost,alt){
  const path69=crimsonNames[k]&&(a?p.aspect:p.awake&&p.school);
  if(path69&&!ghost&&display.effects){
    c.save();c.translate(chestX,chestY);
-   if(k===0){
+   if(k===2){
+     if(path69===1){
+       for(const d of [-1,1])for(let j=0;j<5;j++){
+         const x=22+j*5,h=32+12*Math.sin(t*.17+j*2)+q*18;
+         c.save();c.scale(d,1);c.translate(x,21-j*5);
+         poly('#c22a1bd4',-7,7,-3,-h*.6,3,-h,7,-h-13,6,-12,12,-21,7,6);
+         poly('#ffad2c',-4,5,0,-h*.62,2,-h,5,2);
+         stroke60('#fff291',1.6,0,0,2,-h*.52);c.restore()
+       }
+     }else{
+       for(let j=0;j<8;j++){
+         c.save();c.rotate(j*rad/8+.08*Math.sin(t*.08));
+         poly('#341e29',-16,-39,-10,-52,9,-52,16,-39,10,-31,-10,-31);
+         stroke60('#ff7331',2,-15,-39,-10,-51,9,-51,15,-39);
+         stroke60('#ffbb55',1,-5,-50,3,-43,-2,-36);c.restore()
+       }
+     }
+   }else if(k===3){
+     const col=path69===2?'#e4a3ff':'#62eeff';
+     if(path69===1)skyRing(0,0,44,44,col,1.5);
+     for(let j=0;j<(path69===2?4:6);j++){
+       c.save();c.rotate(j*rad/(path69===2?4:6)+t*(path69===2?.058:.018));
+       const r=36+Math.sin(j*7+t*.38)*5;
+       stroke60('#622de5',4,-14,-r,2,-r-17,-2,-r-6,15,-r-18);
+       stroke60(col,1.6,-14,-r,2,-r-17,-2,-r-6,15,-r-18);
+       if(path69===2)poly('#c768ffbb',-32,-28,10,-59,26,-54,2,-51);
+       c.restore()
+     }
+   }else if(k===0){
      for(const d of [-1,1])for(let j=0;j<4;j++){
        c.save();c.globalAlpha*=d>0?.44:.86;c.scale(d,1);
        const a=path69===2?j*.47+t*.025:.28+j*.31+Math.sin(t*.11)*.1;
@@ -254,6 +282,28 @@ function celActor(p,t,ghost,alt){
  }
  if(k===6&&!ghost)ironDance(p,t,m,f,q,oni,chestX,chestY);
  if(k===7&&!ghost)winterDance(p,t,q,f,m,frost,chestX,chestY);
+ if(k===2&&a==='palm'&&!ghost&&display.effects&&p.f===4){
+   const hot=p.charge>=20;
+   skyRing(chestX,chestY,24+p.charge*.6,24+p.charge*.6,hot?'#fff6a8':'#fd6433',2);
+   glow(chestX+9,chestY,33,hot?'#ffbd2fa8':'#ff472a66')
+ }
+ if((k===2||k===3)&&!ghost&&display.effects&&m&&q>.12&&(/^j[1-5]$/.test(a)||p.elementStep&&a==='rush')){
+   c.save();c.globalAlpha*=q;
+   const r=m[5]*q;
+   if(k===2){
+     const h=a==='j5'?-9:-31;
+     skyRing(r*.65,h,17*q,22*q,'#ffe288',2);
+     for(let j=0;j<6;j++){
+       const y=h+(j-3)*5;
+       poly(j%2?'#ff5523':'#ffbd3d',r,y,4,y-5,12+j*2,y+3)
+     }
+   }else for(let j=-1;j<=1;j++){
+     const y=-31+j*11;
+     stroke60('#6330cd',4,0,y,r*.42,y-13,r*.56,y+3,r,y-19);
+     stroke60('#b8ffff',1.7,0,y,r*.42,y-13,r*.56,y+3,r,y-19)
+   }
+   c.restore()
+ }
  if(k<2&&!ghost&&display.effects&&m&&q>.12&&/^j[1-5]$/.test(a)){
    c.save();c.globalAlpha*=q*.82;
    const n=+a[1]-1,side=n%2?1:-1;
@@ -420,6 +470,11 @@ function celActor(p,t,ghost,alt){
        const hand=(n%2?1:-1)*d;
        angle+=hand*(q*1.14-wind*.62);dx+=hand*q*10;dy+=hand*q*[5,-12,7,11,-7][n]
      }
+   }
+   if((k===2||k===3)&&/^j[1-5]$/.test(a)){
+     const n=+a[1]-1,hand=(n%2?-1:1)*d;
+     if(k===2){dx+=hand*(q*14-wind*10);dy+=q*[-4,3,-9,-18,16][n]-wind*6;angle+=hand*(q*.77-wind*.52)}
+     else{dx+=d*q*[9,13,6,8,12][n];dy+=hand*q*[7,-4,-16,18,-15][n];angle+=hand*(1.21*q-.42*wind)}
    }
    if(k<2&&/^j[1-5]$/.test(a)){
      const n=+a[1]-1;

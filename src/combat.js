@@ -186,6 +186,10 @@ function field(p,o){
  if(id===4&&p.aspect===2)return [p.x-431,p.y-318,862,403];
  if(id===6&&p.aspect===2)return [p.x-465,p.y-215,930,277];
  if(id===5&&p.bladeForm===2)return [p.x-(p.d>0?22:710),p.y-125,732,152];
+ if(id===2&&p.aspect===1)return [p.x-(p.d>0?98:670),p.y-195,768,248];
+ if(id===2&&p.aspect===2)return [p.x-480,p.y-226,960,300];
+ if(id===3&&p.aspect===2)return [p.x-(p.d>0?137:693),p.y-245,830,305];
+ if(id===3&&p.aspect===1&&o.mark)return [o.x-146,0,292,360];
  if(id===3&&o.mark)return [o.x-65,0,130,320];
  const reach=[550,500,495,560,530,565,500,515,535,490][id];
  const rear=[110,500,495,120,255,110,325,515,280,340][id];
@@ -360,7 +364,7 @@ class Arena{
  if(a&&!((whiff||links.includes(a)&&p.hit)&&k==='j')&&!(p.cancel&&(
     (basic&&['j','i','extra','uShot'].includes(k))||
     (a==='breach'&&k==='j'&&p.f>=moves.breach[0]+5)||
-    (['j','k'].includes(k)&&(a==='lift'||(p.kind===5&&p.windLink&&p.cancel)||(a==='riposte'||a==='second'||a==='grab')&&p.kind===3)&&o.stun&&!o.ground&&!o.toss)||
+    (['j','k'].includes(k)&&(a==='lift'||(p.kind===5&&p.windLink&&p.cancel)||(a==='riposte'||a==='second'||a==='grab'||a==='rush'&&p.elementStep)&&p.kind===3)&&o.stun&&!o.ground&&!o.toss)||
     (airborne.includes(a)&&['j','i'].includes(k))||
     (k==='k'&&!b.s&&this.canJumpLink(p))||(k==='lDash'&&this.canDashLink(p)))))return false;
  if((k==='i'&&p.cd)||(k==='extra'&&p.extraCD)||(k==='o'&&p.beans<4))return true;
@@ -386,6 +390,7 @@ class Arena{
  
  if(p.kind===4&&p.qi>=10&&crimsonArt(this,p,'dance')&&moonStep(this,p,o,b))return true;
  if(p.qi<20)return true;
+ if((p.kind===2||p.kind===3)&&elementStride(this,p,o,b))return true;
  if(p.kind<2&&twinStride(this,p,o,b))return true;
  if(p.kind===9&&vaultPalm(this,p,o,b))return true;
  if(p.kind===8&&shadowStep(this,p,o,b))return true;
@@ -406,7 +411,7 @@ class Arena{
  }
  if(k==='j'){
    let next;
-   if(a==='lift'||(p.kind===5&&p.windLink&&p.cancel)||(a==='riposte'||a==='second'||a==='grab')&&p.kind===3){
+   if(a==='lift'||(p.kind===5&&p.windLink&&p.cancel)||(a==='riposte'||a==='second'||a==='grab'||a==='rush'&&p.elementStep)&&p.kind===3){
      p.ground=false;p.jumps=1;p.vy=-9;p.vx=p.d*Math.max(0,dist-35)*.2;
      this.fx('dust',p.x,p.y,p.d,p.kind,'',12);next='air'
    }else if(!p.ground)next=b.s||a==='air3'?'dive':a==='air'?'air2':a==='air2'?'air3':'air';
@@ -513,6 +518,10 @@ class Arena{
  }
  if(p.a){
  let a=p.a,m=activeMove(p);
+ if(p.kind===2&&a==='palm'&&p.f===4&&k.i&&p.charge<35){
+   p.charge++;p.f--;
+   if(p.charge===20)this.fx('notice',p.x,p.y-72,p.d,2,'炉心 · 破防',20)
+ }
  if(p.kind>=4&&a===openers[p.kind]&&roster[p.kind].hold&&p.f===4&&k.i&&p.charge<45&&!p.buf.some(v=>v.key==='i')){
    p.charge++;p.f--
  }
@@ -566,6 +575,14 @@ class Arena{
     speed=(styles[p.kind].stride[+a[1]-1]||2.2)*p.d;
  if(a==='rise')speed=p.d*2.2
  }
+ }
+ if((p.kind===2||p.kind===3)&&p.a){
+   const f=p.f-activeMove(p)[0],gap=(o.x-p.x)*p.d,fire=p.kind===2;
+   if(p.a==='palm'&&f>=-2&&f<=3)speed=p.d*cap(gap-38,0,p.charge>=20?22:12);
+   if(fire&&p.a==='rush'&&p.elementStep&&f<=4)speed=p.d*cap(gap-38,0,29);
+   if(/^j[1-5]$/.test(p.a)&&p.ground&&f>=-2&&f<=1){
+     const n=+p.a[1]-1;speed=p.d*cap(gap-36,0,(fire?[6,7,10,6,8]:[9,6,10,11,9])[n])
+   }
  }
  if(p.kind<2&&p.a){
    const f=p.f-activeMove(p)[0],gap=(o.x-p.x)*p.d;
@@ -643,6 +660,11 @@ class Arena{
  const w=m[5]/3,i=Math.floor((t-1)/6);
  return [p.x+p.d*w*i-(p.d<0?w:0),p.y-110,w,117]
  }
+ if((p.kind===2||p.kind===3)&&/^j[1-5]$/.test(a)){
+   const i=+a[1]-1,fire=p.kind===2,h=(fire?[54,63,62,81,36]:[59,64,86,104,99])[i];
+   const r=m[5]+(fire?9:7),rear=fire&&i===4?r:11;
+   return [p.x-(p.d>0?rear:r),p.y-h,r+rear,h+5]
+ }
  if(p.kind<2&&/^j[1-5]$/.test(a)){
    const i=+a[1]-1,silk=p.kind===1,h=(silk?[53,74,61,78,62]:[59,51,65,81,58])[i];
    const back=i===3?(silk?36:43):8,r=m[5]+(silk?14:5);
@@ -693,7 +715,7 @@ class Arena{
  const m=combatMove(source,a,p.boost&&p.a===a),base=moveOf(source,a),tempo=p.lowBeat&&a===p.beatMove&&p.a===a?moveOf(source,'j'+p.lowBeat):base,heavy=base[3]>=55,fx=()=>{this.freeze=Math.max(this.freeze,airborne.includes(a)?(moveOf(source,'j'+(airborne.indexOf(a)+1))[3]>=55?4:2):tempo[3]>=100?6:tempo[3]>=55?4:2)};
  if(def==='counter'){this.start(o,'snow');o.f=10;this.fx('parry',o.x,o.y-30,o.d,o.kind,'藏锋');fx();return}
  // 正面防御可被裂门靠击破。门派反击和无敌仍然有效。
- if((a==='breach'||p.kind===5&&p.bladeForm===2&&a==='art5'&&p.charge>=27||p.kind===6&&a===openers[6]&&p.charge>=25)&&def==='guard'){
+ if((a==='breach'||p.kind===2&&a==='palm'&&p.charge>=20||p.kind===5&&p.bladeForm===2&&a==='art5'&&p.charge>=27||p.kind===6&&a===openers[6]&&p.charge>=25)&&def==='guard'){
    Object.assign(o,{hold:false,block:0,parry:0,guard:0,regen:48,broken:34,stun:34,
      buf:[],lock:34,wasHit:12,vx:dir*1.15,flash:3});
    p.cancel=10;
@@ -716,6 +738,7 @@ class Arena{
    this.freeze=Math.max(this.freeze,3)
  }
  let dam=Math.floor((a==="scroll2"&&p.f<=m[0]+12?12:m[3])*Math.max(fin>=0 ? .75 : .35,.9**o.chain));
+ if(source===2&&p.kind===2&&a==='palm')dam+=Math.floor(p.charge*1.25);
  if(source>=4&&p.kind===source)dam=heroDamage(p,o,a,dam);
  if(bolt?.empowered)dam+=26;
  if(o.states.weak)dam=Math.floor(dam*1.12);
