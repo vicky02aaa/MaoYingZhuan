@@ -6,7 +6,7 @@ permissions:
   contents: write
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -27,15 +27,15 @@ jobs:
       - name: Compare both games in Chrome
         run: |
           sudo timeout 25 apt-get -o Acquire::Retries=1 -o Acquire::https::Timeout=10 update -qq || echo "Using existing package index"
-          sudo timeout 90 apt-get -o Acquire::Retries=2 install -y --no-install-recommends fonts-noto-cjk ffmpeg
+          sudo timeout 180 apt-get -o Acquire::Retries=2 install -y --no-install-recommends fonts-noto-cjk
           export CHROMIUM=$(which google-chrome)
           google-chrome --version
           timeout 320 node tests/browser-jianghu.cjs old.html *v0.8.18.html
       - name: Compose comparison
         run: |
-          python3 -m pip install Pillow
+          python3 -m pip install Pillow imageio-ffmpeg
           python3 tests/compare-jianghu.py
-          ffmpeg -loglevel error -framerate 30 -i movie/%d.jpg -pix_fmt yuv420p -c:v libx264 -movflags +faststart highlights.mp4
+          "$(python3 -c 'import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())')" -loglevel error -framerate 30 -i movie/%d.jpg -pix_fmt yuv420p -c:v libx264 -movflags +faststart highlights.mp4
           mkdir -p evidence
           cp new*.jpg old*.jpg *.html.json motion.jpg preview.jpg comparison.jpg highlights.mp4 *v0.8.18.html evidence/
           git config user.name "github-actions[bot]"
