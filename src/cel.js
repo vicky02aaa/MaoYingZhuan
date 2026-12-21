@@ -473,6 +473,12 @@ function celActor(p,t,ghost,alt){
        dy-=wind*(n===4?19:9);angle+=q*[.31,-.55,.38,-.74,.91][n]-wind*.67
      }
    }
+   if(k<2&&p.nine?.a===a){
+     const {row:r,stage:s}=p.nine;
+     dx+=(k?17:12)*q-8*wind;
+     dy+=(r===1?-22:r===2?12:-5)*q+d*(s===1?10:5);
+     angle+=(k?.75:1.2)*(q-wind)*d+(r===1?-1.1:r===2?.6:0)*q
+   }
    if(k===9&&p.nine?.a===a){
      const {row:r,stage:s}=p.nine,cycle=Math.sin(f*.78)*d;
      dx+=s===1&&!r?cycle*16:12*q-8*wind;

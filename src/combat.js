@@ -146,7 +146,15 @@ const awakeCD=(p,n)=>p.awake?Math.ceil(n*.8):n;
 function monkGrab(p,a){
  return p.kind===9&&p.a===a&&p.nine?.a===a&&((a==='second'&&p.nine.row===2)||(a==='extra'&&p.nine.row===1))
 }
-const nineBooks = {9:[
+const nineBooks = {0:[
+ [[6,5,12,57,26,96,'逐影突袭'],[6,5,14,46,28,108,'双影穿杀'],[9,6,18,72,33,126,'百影绝杀']],
+ [[7,5,13,53,27,95,'残月升刃'],[5,6,12,42,28,98,'踏影追魂'],[8,7,19,69,35,115,'天月乱舞']],
+ [[8,5,14,41,25,113,'潜影遁形'],[5,5,13,45,27,126,'移形换影'],[11,6,21,59,34,126,'万影归墟']]
+],1:[
+ [[8,5,13,52,26,211,'流袖穿云'],[7,6,14,46,28,237,'回雪牵魂'],[11,5,20,79,36,285,'长虹贯月']],
+ [[7,6,14,48,28,133,'飞雪升华'],[6,8,12,43,29,113,'凌空回旋'],[9,7,20,67,33,146,'九天飞雪']],
+ [[9,5,13,40,24,176,'缠丝落地'],[8,6,15,39,28,163,'千丝束缚'],[12,6,22,56,32,147,'镜湖封阵']]
+],9:[
  [[10,5,14,64,32,76,'金刚踏步'],[5,11,14,28,25,79,'罗汉连拳'],[11,5,21,81,35,125,'大力金刚掌']],
  [[7,5,13,58,30,96,'升龙禅掌'],[6,6,14,49,31,86,'腾空伏虎'],[7,6,24,89,39,74,'天佛镇魔']],
  [[10,5,16,39,32,207,'擒龙手'],[6,4,27,76,33,54,'锁身摔投'],[12,6,22,69,34,126,'须弥震地']]
@@ -176,7 +184,7 @@ function nineStart(g,p,b,stage){
  g.start(p,a);
  const m=nineBooks[p.kind][row][stage].slice();
  if(p.boost)m[5]=Math.round(m[5]*1.15);
- p.nine={row,stage,a,m};
+ p.nine={row,stage,a,m,borrow:b.x===Math.sign(g.p[1-p.i].x-p.x)&&!!b.x};
  if(p.kind===7||p.kind===8)p.nine.aim=cap(g.p[1-p.i].x,Math.max(14,p.x-m[5]),Math.min(g.width-14,p.x+m[5]));
  p.phase2=p.phase3=0;
  p.cd=stage===2?skillCooldown:0;p.ninePending=stage!==2;
@@ -391,17 +399,17 @@ class Arena{
  }
  if(a==='extra'){
    const o=this.p[1-p.i];p.phase3=0;p.d=Math.sign(o.x-p.x)||p.d;
-   this.fx('notice',p.x,p.y-61,p.d,p.kind,extraSkills[p.kind][6],22)
+   if(!nineBooks[p.kind])this.fx('notice',p.x,p.y-61,p.d,p.kind,extraSkills[p.kind][6],22)
  }
  if(a==='second'){
    const o=this.p[1-p.i];p.phase2=0;
-   if(!p.kind&&Math.abs(o.x-p.x)<148){
+   if(!p.kind&&!nineBooks[0]&&Math.abs(o.x-p.x)<148){
      this.fx('dash',p.x,p.y,p.d,0,'',10);
      const to=o.x+p.d*38;
      if(to>=14&&to<=(this.width-14))p.x=to
    }
    p.d=Math.sign(o.x-p.x)||p.d;
-   this.fx('notice',p.x,p.y-63,p.d,p.kind,arts[p.kind][0][6],22)
+   if(!nineBooks[p.kind])this.fx('notice',p.x,p.y-63,p.d,p.kind,arts[p.kind][0][6],22)
  }
  if(finishers.includes(a)){p.beans=0;if((p.kind===4||p.kind===5||p.kind===9)&&p.boost)p.awake=0}
  }
@@ -642,7 +650,7 @@ class Arena{
  if(f===1&&a.startsWith('scroll')&&this.sound)this.sound(a);
  if(a==='scroll7'&&p.f<=8)speed=-p.d*8;
  if(a==='scroll3'&&f>0&&f<=6)speed=p.d*34;
- if(a==='extra'&&p.kind<4&&f<=1){
+ if(a==='extra'&&p.kind>=2&&p.kind<4&&f<=1){
    const gap=(o.x-p.x)*p.d;
    speed=p.d*Math.min(20,Math.max(0,gap-32));
    if(p.kind===0&&f<1)p.inv=2
@@ -699,6 +707,7 @@ class Arena{
    if(p.a==='snow'&&f>=-4&&f<1)speed=p.d*cap(gap-82,0,12);
    if(p.a==='second'&&f>=-3&&f<=0)speed=p.d*cap(gap-(p.kind?68:34),0,p.kind?12:20)
  }
+ if(p.kind<2&&p.nine?.a===p.a&&p.a)speed=moonMotion(this,p,o,p.f-activeMove(p)[0],k);
  if(p.kind>=4)speed=heroMotion(this,p,o,speed);
  if(p.kind===4&&!p.a&&!p.dash&&p.fury&&!p.awake)speed*=1.18;
  // 有效帧内踏步追身，空挥不吸附，不改变原有攻击盒。
@@ -799,6 +808,11 @@ class Arena{
    const {from,end,rise,below}=p.cut;
    if(rise)return [Math.min(from,end)-14,p.y-rise,Math.abs(end-from)+28,rise+below];
    return [Math.min(from,end)-18,p.y-92,Math.abs(end-from)+36,111]
+ }
+ if(p.kind<2&&p.nine?.a===a){
+   const {row:r,stage:s}=p.nine,R=m[5],wide=s===2&&r||s===1&&r===1;
+   const h=r===1?139:r===2?58:83,back=wide?R:17;
+   return [p.x-(p.d>0?back:R),p.y-h,R+back,h+(r===1?113:25)]
  }
  if(p.kind===9&&p.nine?.a===a){
    const {row:r,stage:s}=p.nine,R=m[5],back=r===2&&s===2?R:12;
@@ -995,7 +1009,7 @@ class Arena{
    if(p.kind===3){o.lifts++;o.vx=dir*1.4}
    if(p.kind===2)o.fall=false
  }
- if(p.kind<4&&!o.bounced&&(a==='j5'||a==='second'&&p.kind<3&&p.kind!==1))o.rebound=p.kind+1;
+ if(p.kind<4&&!o.bounced&&(a==='j5'||a==='second'&&!p.nine&&p.kind<3&&p.kind!==1))o.rebound=p.kind+1;
  branchImpact(p,o,a,dir,source,bolt);
  if(this.relic&&o.life)fracture(this,p,o,a,fin>=0,heavy);
  if(!breakIce&&source===7&&frostFrames[a])snowBind(this,p,o,a,bolt);
@@ -1131,6 +1145,12 @@ class Arena{
  this.fields=this.fields.filter(e=>{
    const o=other(e.p);e.age++;
    if(e.heroField){
+     if(e.moon){
+       if(e.kind!==e.p.kind||!e.p.life)return false;
+       if(e.moon==='shadow')return e.age<e.life;
+       if(e.age>=e.wait&&this.contact(o,[e.x-e.r,e.y-e.h,2*e.r,e.h+10])&&add(e.p,e.heroField,Math.sign(o.x-e.x)||e.d,e.kind,e))return false;
+       return e.age<e.life
+     }
      if(e.mist){
        if(e.kind!==e.p.kind)return false;
        if(e.needle){

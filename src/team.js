@@ -40,6 +40,7 @@ class Squad extends Arena{
  switchIn(p,dead=false){
   if(this.reversal)this.reversal=null;
   this.fields=this.fields.filter(e=>e.target!==p);p.ice=0;this.fields=this.fields.filter(e=>e.p!==p||e.n!==13);
+  this.fields=this.fields.filter(e=>!e.moon||e.p!==p);
   if(p.ninePending){p.cd=skillCooldown;p.ninePending=false}p.nine=null;
   let old=Object.fromEntries(fields.map(k=>[k,p[k]])),next=p.bench;
   const saved={beans:p.beans,qi:p.qi,empty:p.empty,gasTick:p.gasTick,duoCD:p.duoCD,escapeCD:p.escapeCD,x:p.x,y:p.y,d:p.d,ground:p.ground,jumps:p.jumps,airDash:p.airDash,combo:p.combo,sum:p.sum,show:p.show,buf:dead?[]:p.buf};
@@ -121,7 +122,7 @@ class Squad extends Arena{
   if(p.tagging&&!--p.tagging)this.switchIn(p);
   if(p.tagging)k={};
   if(p.a==='zip'&&p.f<5)p.x=cap(p.x+cap(p.target-p.x-26*p.d,-40,40),14,this.width-14);
-  if(p.a==='pierce'&&(o.x-p.x)*p.before<0&&!p.crossed){p.crossed=true;p.bonus=1;p.meter=Math.min(3,p.meter+1)}
+  if(!p.nine&&p.a==='pierce'&&(o.x-p.x)*p.before<0&&!p.crossed){p.crossed=true;p.bonus=1;p.meter=Math.min(3,p.meter+1)}
   if(p.ground){p.turned=false;p.canTurn=false;p.extra=false}
   if(p.kind===3&&p.extra&&p.airDash&&!p.dash&&!p.ground){p.airDash=false;p.extra=false}
   if(p.kind===3&&p.canTurn&&!p.ground&&(k.r||k.l)){
@@ -235,7 +236,9 @@ class Squad extends Arena{
   if(source===3&&a==='shot'||a==='echo'&&p.bond==='03')o.mark=300;
   if(p.kind===3&&!p.ground&&!p.turned&&source===p.kind)p.canTurn=true;
   if(a==='j2'&&p.kind===0&&p.aspect===1)this.schedule(p,0,p.x,p.y,14,90,d,true);
-  if(a==='snow'&&p.snow&&p.aspect!==2){p.snow--;this.schedule(p,1,p.x,p.y,10,107,d,true);if(p.bond==='13'&&o.mark)o.mark+=120}
+  if(source===p.kind&&p.kind<2&&p.nine?.a===a&&p.a===a&&!bolt&&!armor&&!o.inv)moonImpact(this,p,o,d);
+  if(a==='silkTrap'){applyState(o,'root',Math.max(o.states.root?.time||0,Math.round(39*controlScale(o))));o.vx=0;this.note(p,'丝阵 · 缚足')}
+  if(a==='snow'&&!p.nine&&p.snow&&p.aspect!==2){p.snow--;this.schedule(p,1,p.x,p.y,10,107,d,true);if(p.bond==='13'&&o.mark)o.mark+=120}
   if(a==='palm'&&p.bonus){const bonus=awakenedDamage(p,skillDamage(a,paceDamage(this,35)));o.life=Math.max(0,o.life-bonus);p.bonus=0;o.damage+=bonus;p.sum+=bonus}
   if((a==='steam'||a==='cloud')&&!o.inv){o.vy=-8;o.ground=false;if(++o.lifts>=3){o.inv=60;o.vy=4;o.fall=true;o.stun=50}}
   if(a==='quake'&&p.bond==='23'&&o.mark)o.vx=-d*6;
@@ -347,6 +350,94 @@ function elementStride(g,p,o,b){
    g.start(p,'rush');g.note(p,cross?'闪雷 · 背袭':'闪雷 · 追标')
  }
  p.elementStep=true;return true
+}
+Object.assign(moves,{shadowBurst:[0,1,0,31,15,0,'影爆'],silkTrap:[0,1,0,24,16,0,'丝扣'],mirrorSilk:[0,1,0,26,14,0,'镜袖']});
+function moonField(g,p,moon,x,y,r,wait,life,h=79){
+ g.fields.push({p,kind:p.kind,moon,heroField:moon,fromSkill:true,x:cap(x,14,g.width-14),y,r,h,d:p.d,wait,life,age:0})
+}
+function moonMotion(g,p,o,f,k){
+ const {row:r,stage:s,m}=p.nine,d=p.d,x=p.x,y=p.y,gap=Math.abs(o.x-x);
+ const step=(n,dist)=>d*cap((o.x-x)*d-dist,0,n);
+ const shadow=()=>g.fields.filter(e=>e.p===p&&e.moon==='shadow');
+ const clamp=v=>cap(v,14,g.width-14);
+ const leap=v=>{p.ground=false;p.jumps=Math.max(1,p.jumps);p.vy=v};
+ if(!p.kind&&r===2&&!s&&f===-4)p.veil=7;
+ if(f===1){
+   const reach=p.aspect===2?295:195;
+   if(!p.kind){
+     const prior=shadow();
+     if(!s){
+       if(prior.length>=2)g.fields.splice(g.fields.indexOf(prior[0]),1);
+       moonField(g,p,'shadow',x,y,64,0,390);
+       if(!r||r===2){
+         const dest=o.x+d*36;
+         if(gap<=reach&&Math.abs(o.y-y)<84&&dest>=14&&dest<=g.width-14){
+           p.x=dest;p.d=-d;p.nine.cross=true
+         }else p.x=clamp(x+step(r?72:113,34));
+       }else leap(-6)
+     }else if(s===1){
+       const last=prior.at(-1);
+       if(r===2&&last){
+         p.x=clamp(last.x);p.y=last.y;p.ground=false;p.vy=0;
+         last.x=x;last.y=y;last.d=d;g.note(p,'换影')
+       }else if(r===1){
+         p.x=clamp(x+step(reach,34));p.y=Math.max(61,y-cap(y-o.y,0,98));leap(-3)
+       }else{
+         const dest=o.x+d*34;
+         if(gap<=reach&&Math.abs(o.y-y)<92&&dest>=14&&dest<=g.width-14){p.x=dest;p.nine.cross=true}
+         else p.x=clamp(x+step(134,34));
+         if(!r)moonField(g,p,'shadowBurst',x,y,103,8,14)
+       }
+       p.d=Math.sign(o.x-p.x)||d
+     }else if(r===2){
+       for(const e of prior)Object.assign(e,{moon:'shadowBurst',heroField:'shadowBurst',age:0,wait:7,life:13,r:132,h:114})
+     }else if(r===1){leap(-5);g.schedule(p,0,x,y,8,118,-d,true)}
+     else{for(const side of [-1,1])g.schedule(p,0,x+side*45,y,side>0?8:15,97,side,true)}
+     if(p.aspect===1&&s<2)for(const e of shadow())g.schedule(p,0,e.x,e.y,10,87,e.d,true);
+     if(p.aspect===2&&!s)g.schedule(p,0,x+d*162,y,7,94,d,true);
+     if(p.x!==x){g.fx('dash',x,y,d,0,'',11);p.veil=3}
+   }else{
+     if(r===1){
+       if(!s)leap(-5);
+       if(s===1){p.y=Math.max(62,y-cap(y-o.y,0,88));leap(-2)}
+       if(s===2){leap(10);for(const j of [-1,0,1])moonField(g,p,'mirrorSilk',x+j*98,y+38,53,11+3*j,20,145)}
+     }
+     if(r===2){
+       const aim=clamp(x+d*Math.min(gap,m[5]));
+       if(s<2)moonField(g,p,'silkTrap',aim,y,s?78:53,s?17:24,119,54);
+       else for(const j of [-1,0,1])moonField(g,p,'silkTrap',x+j*119,y,64,16+8*Math.abs(j),147,68);
+       if(!s){
+         p.x=clamp(x-d*(p.aspect===2?93:47));
+         if(p.aspect===2){p.veil=7;moonField(g,p,'mirrorSilk',x,y,117,10,16)}
+       }
+     }
+     if(!r&&s===1&&p.nine.borrow&&gap<=m[5]+125){p.x=clamp(x+step(135,55));g.fx('dash',x,y,d,1,'',10)}
+   }
+ }
+ if(f>m[1])return 0;
+ if(!p.kind)return r===1?step(9,31):!r&&s===2?step(15,30):0;
+ if(r===1&&s===1&&f>0){p.vy=-.5;return (Number(!!k.r)-Number(!!k.l))*4}
+ return !r&&!s?step(6,87):0
+}
+function moonImpact(g,p,o,d){
+ const {row:r,stage:s}=p.nine;
+ o.rebound=0;o.fall=false;
+ if(!p.kind){
+   if(p.nine.cross){p.meter=Math.min(3,p.meter+1);p.guard=Math.min(100,p.guard+5);g.note(p,'背袭 · 积影')}
+   if(!r)o.vx=d*(s===2?10:1);
+   if(r===2){o.vx=s===2?0:d*.35;if(s===2)applyState(o,'weak',95)}
+ }else{
+   if(r===2){applyState(o,'root',Math.round((s===2?46:20)*controlScale(o)));o.vx=0;o.vy=0}
+   if(!r&&s===2){o.vx=d*16;o.vy=-3;o.ground=false}
+   if(!r&&s<2||p.aspect===1&&r===1&&s<2){
+     o.vx=cap((p.x+d*50-o.x)*(s===1?.23:.12),-38,38);o.vy=0;
+     if(!s)p.snow=Math.min(2,p.snow+1)
+   }
+ }
+ if(r===1){
+   o.ground=false;o.vx=d*.7;o.vy=[-9,-3,p.kind?13:-10][s];
+   if(!s)o.lifts++;if(s===2&&p.kind)o.fall=true
+ }
 }
 function twinStride(g,p,o,b){
  const silk=p.kind===1,stock=silk?'snow':'meter',gap=Math.abs(o.x-p.x);
