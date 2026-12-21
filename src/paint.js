@@ -714,15 +714,15 @@ function drawHeavens(p,o,t){
  c.restore()
 }
 function roninPanel(p,t){
- const ult=p.a==='sky5',form=ult?p.bladeForm:p.school,age=ult?p.f:t-p.drawAt;
+ const title=crimsonNames[p.kind],ult=p.a==='sky'+p.kind,form=ult?(title?p.aspect:p.bladeForm):p.school,age=ult?p.f:t-p.drawAt;
  if(!display.effects||!display.flash||display.quality<2||(!ult&&(!p.awake||p.drawAt==null))||age<0||age>=(ult?33:21))return;
- const dark=form===2,col=dark?'#ffc557':form?'#77ffdc':'#cadbfe',w=ult?308:227,h=ult?71:48;
+ const dark=form===2,col=p.kind===4?(dark?'#ffa9ef':'#ff597d'):p.kind===6?(dark?'#ffdf79':'#ff8148'):dark?'#ffc557':form?'#77ffdc':'#cadbfe',w=ult?308:227,h=ult?71:48;
  const x=p.i?632-w:8,y=ult?48:46;
  const u=cap(age/6,0,1),fade=cap(((ult?33:21)-age)/6,0,1);
  c.save();c.translate(x-(1-u)**2*140*(p.i?-1:1),y);c.globalAlpha=fade;
  poly('#0b121e',-2,h+5,27,-4,w+5,-4,w-23,h+4);
  c.beginPath();c.moveTo(0,h);c.lineTo(29,0);c.lineTo(w,0);c.lineTo(w-27,h);c.closePath();c.clip();
- rect(0,0,w,h,dark?'#491f20':'#10304a');
+ rect(0,0,w,h,p.kind===4?'#580d36':p.kind===6?'#522b17':dark?'#491f20':'#10304a');
  for(let j=0;j<22;j++){
   const y=(j*29)%h;
   skyStroke([0,y+28,w,y-19],j%5?'#fffcdf32':col,j%5?.6:1.4)
@@ -734,13 +734,13 @@ function roninPanel(p,t){
  poly('#071123ea',w*.36,h,w*.47,0,w,0,w,h);
  for(let j=0;j<4;j++)skyStroke([w*.34+4*j,h,w*.45+4*j,0],col,1);
  c.fillStyle=col;c.textAlign='center';c.textBaseline='middle';c.font='bold 10px sans-serif';
- c.fillText(ult?'奥  义   /   無  明  斎':'觉  醒   /   流  派',w*.68,h*.25);
+ c.fillText(ult?'奥  义   /   '+(title?title[0]:'無  明  斎'):'觉  醒   /   流  派',w*.68,h*.25);
  c.font='italic 900 '+(ult?25:19)+'px serif';c.fillStyle='#fff7d7';
- c.fillText(ult?(dark?'一剑断空':form?'千影归一':'一刀两断'):(dark?'断空流':'无影流'),w*.66,h*.63);
+ c.fillText(title?(ult?(form?crimsonUlt[p.kind][form]:moves[p.a][6]):title[form]):ult?(dark?'一剑断空':form?'千影归一':'一刀两断'):(dark?'断空流':'无影流'),w*.66,h*.63);
  skyStroke([0,h-2,w,h-2],col,3);c.restore()
 }
 function skyBanner(p){
- if(p.kind===5&&display.effects&&display.flash&&display.quality>=2)return;
+ if((p.kind===5||crimsonNames[p.kind])&&display.effects&&display.flash&&display.quality>=2)return;
  const k=finishers.indexOf(p.a),col=skyColors[k],m=moves[p.a],f=p.f-m[0];
  if(f>m[1]+12)return;
  if(k===6&&f>=0)return;
@@ -1027,7 +1027,7 @@ function render(g,debug,shake){
  if(g.stage){foreground(g);c.restore()}else {boundaryWalls(g);c.restore()}
  for(const p of g.p)if(p.kind>=4)legendGauge(p,g.rows);
  for(const p of g.p)if(finishers.includes(p.a))skyBanner(p);
- for(const p of g.p)if(p.kind===5)roninPanel(p,t);
+ for(const p of g.p)if(p.kind===5||crimsonNames[p.kind])roninPanel(p,t);
  if(debug&&!g.mode)drawFlowPanel(g);
  c.restore()
 }
@@ -1577,6 +1577,16 @@ function legendSky(p,o,t){
    poly('#fffeeb',-r,0,0,-w,r,0,0,w);c.restore()
  };
  if(k===4){
+   if(p.aspect===2){
+     skySeal(x,y,120+q*45,t*.063,'#ff97e2',12);
+     for(let i=0;i<12;i++){
+       const a=i*rad/12+t*.038,r=207-132*q;
+       c.save();c.translate(x,y);c.rotate(a);
+       poly('#d91e75',r-63,0,r+20,-9,r+59,0,r+20,9);
+       poly('#fff2d8',r-63,0,r+20,-4,r+49,0,r+20,2);c.restore()
+     }
+     if(f>=0)for(let i=0;i<6;i++)slice(i*rad/12+t*.14,225,2)
+   }else{
    if(p.boost)funeralMoon(p,o,t,f,q);
    dot(318,152,65*q,'#ad1947');dot(333,140,53*q,'#310b2b');
    for(let j=0;j<70;j++){
@@ -1586,6 +1596,7 @@ function legendSky(p,o,t){
    }
    if(f>=0)for(let j=0;j<5;j++)slice(j*1.92,90+55*Math.sin(j+t*.12),1.4);
    for(let i=-1;i<=1;i+=2)cat({...p,x:x+i*(130-88*q),y:o.y,d:-i,a:'j5',f:9},t,true)
+   }
  }else if(k===5){
    if(p.bladeForm===2){
      dot(x,y-34,86,'#d47c37');dot(x-14,y-48,76,'#351a29');
@@ -1605,7 +1616,15 @@ function legendSky(p,o,t){
      for(let j=0;j<38;j++)rect((j*73+t*6)%660,y+(x-(j*73+t*6)%660)*.14+16*Math.sin(j),8,1,col)
    }
  }else if(k===6){
-   oniSky(p,x,y,t,q,f);
+   if(p.aspect===2){
+     for(let i=0;i<3;i++)skySeal(p.x,y,80+i*46+12*q,(i%2?1:-1)*t*.019,'#f4c555',8);
+     for(let i=-4;i<=4;i++){
+       const u=p.x+98*i,h=(142+62*Math.cos(i))*q;
+       poly('#ffbe4344',u-32,p.y,u-15,p.y-h,u,p.y-h-56,u+15,p.y-h,u+32,p.y);
+       skyStroke([u,p.y,u,p.y-h-44],'#fff4aa',3)
+     }
+     if(f>=0)slice(0,460,4)
+   }else oniSky(p,x,y,t,q,f);
  }else if(k===7){
    polarNight(p,x,y,t,q,f,left,width)
  }else if(k===8){

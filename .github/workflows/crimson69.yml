@@ -1,0 +1,54 @@
+name: Crimson 0.6.9 verification and publication
+on:
+  push:
+    branches: [dev-v069-crimson]
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify scripts and build
+        run: |
+          for f in src/*.js src/*/*.js client.js; do node --check "$f"; done
+          for f in tests/*.cjs; do if [[ "$f" != tests/browser-*.cjs ]]; then node "$f"; fi; done
+          mkdir baseline
+          git archive a3f3fd2783668b67b52677c4906384670a0c9653 src assets style.css index.html client.js build.py | tar -x -C baseline
+          (cd baseline && python3 build.py && mv *v0.6.8.html ../old.html)
+          python3 build.py
+      - name: Compare both games in Chrome
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y fonts-noto-cjk ffmpeg
+          export CHROMIUM=$(which google-chrome)
+          google-chrome --version
+          node tests/browser-crimson69.cjs old.html *v0.6.9.html
+      - name: Compose comparison
+        run: |
+          python3 -m pip install Pillow
+          python3 tests/compare-crimson69.py
+          ffmpeg -loglevel error -framerate 15 -i movie/%d.jpg -pix_fmt yuv420p -c:v libx264 -movflags +faststart highlights.mp4
+          mkdir -p evidence
+          cp *.html.json comparison.jpg highlights.mp4 *v0.6.9.html evidence/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f evidence
+          git commit -m "Record browser evidence for $GITHUB_SHA"
+          git push origin HEAD:refs/heads/evidence-crimson69-$GITHUB_RUN_ID
+      - name: Publish verified v0.6.9
+        if: github.event.head_commit.message == '发布 v0.6.9 绯月修罗'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git archive --format=zip -o MaoYingZhuan-v0.6.9.zip "$GITHUB_SHA" src assets tests index.html client.js style.css build.py README.md CHANGELOG-v0.6.9.md QA-v0.6.9.md
+          cp *v0.6.9.html MaoYingZhuan-v0.6.9.html
+          cp *v0.6.9.html.json browser-v0.6.9.json
+          gh release create v0.6.9 --target "$GITHUB_SHA" --title "猫影传 · 八门 v0.6.9「绯月修罗」" --notes-file CHANGELOG-v0.6.9.md MaoYingZhuan-v0.6.9.html MaoYingZhuan-v0.6.9.zip browser-v0.6.9.json comparison.jpg highlights.mp4 QA-v0.6.9.md
+          gh release view v0.6.9 --json url,assets,tagName

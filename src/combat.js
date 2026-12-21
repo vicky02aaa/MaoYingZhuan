@@ -176,6 +176,8 @@ const finishers=['moon','storm','blaze','thunder'];
 // 预警、攻击判定和场景特效共用同一范围。
 function field(p,o){
  const id=finishers.indexOf(p.a);
+ if(id===4&&p.aspect===2)return [p.x-431,p.y-318,862,403];
+ if(id===6&&p.aspect===2)return [p.x-465,p.y-215,930,277];
  if(id===5&&p.bladeForm===2)return [p.x-(p.d>0?22:710),p.y-125,732,152];
  if(id===3&&o.mark)return [o.x-65,0,130,320];
  const reach=[550,500,495,560,530,565,500,515,535,490][id];
@@ -375,7 +377,10 @@ class Arena{
  if(k==='lDash'){
  if(p.dc||(!p.ground&&p.airDash))return false;
  
- if(p.qi<20)return true;if(p.kind===4&&moonStep(this,p,o,b))return true;if(!p.ground)p.airDash=true;
+ if(p.kind===4&&p.qi>=10&&crimsonArt(this,p,'dance')&&moonStep(this,p,o,b))return true;
+ if(p.qi<20)return true;
+ if(p.kind===6&&ironStep(this,p,b))return true;
+ if(p.kind===4&&moonStep(this,p,o,b))return true;if(!p.ground)p.airDash=true;
  p.qi-=20;p.gasTick=0;if(!p.qi)p.empty=180;
  if(a)p.evaded=true;
  p.snowStep=p.kind===7&&b.u&&p.meter>0;
@@ -616,6 +621,12 @@ class Arena{
  if(a==='scroll2'){
  const w=m[5]/3,i=Math.floor((t-1)/6);
  return [p.x+p.d*w*i-(p.d<0?w:0),p.y-110,w,117]
+ }
+ if((p.kind===4||p.kind===6)&&/^j[1-5]$/.test(a)){
+   const i=+a[1]-1,fan=p.aspect===2,blade=p.kind===4;
+   const h=(blade?[60,52,77,58,82]:[61,76,59,82,68])[i];
+   const back=fan?(blade?[8,42,9,58,24]:[18,23,39,24,78])[i]:9;
+   return [p.x-(p.d>0?back:m[5]),p.y-h,back+m[5],h+6]
  }
  if(p.kind===5&&/^j[1-5]$/.test(a)){
    const i=Number(a[1])-1,high=[53,45,78,62,52][i]+(p.bladeForm===2?13:0);
@@ -1092,7 +1103,7 @@ function forgeRange(g,p,o,s){
  const wait=l>0?[8,10,15,13,8,7,12,11,9,9][k]:l<0?[12,3,6,4,13,8,16,10,12,14][k]:[0,0,0,5,5,5,2,0,1][k];
  const width=l>0?[30,51,45,o.mark?62:31,47,s.empowered?62:26,42,52,55,43][k]:l<0?[31,35,43,35,52,22,63,55,45,66][k]:[0,0,0,25,18,14,39,0,14][k];
  const span=({pin:62,tide:46,fuse:41,wire:36,bloom:16,sink:9,lotus:51,snake:72,seal:14,fault:46,hook:32,pincer:11,web:25,storm:10,falls:13,draw:4,shear:5})[mode]||9;
- Object.assign(s,{mode,wait,span,width,age:0,boxes:[],spent:0});
+ Object.assign(s,{aspect:p.aspect,mode,wait,span,width,age:0,boxes:[],spent:0});
  if(k===5){
    s.bladeForm=p.bladeForm||0;
    if(s.bladeForm===1){s.wait=Math.max(2,wait-2);if(!l)s.span=12}
@@ -1161,6 +1172,9 @@ function rangedImpact(g,p,o,s,d){
  if(m==='bloom'&&o.states.bleeding)o.states.bleeding.petals=Math.min(3,(o.states.bleeding.petals||1)+1);
  if(m==='fault')o.vx=12*d;
  if(m==='sink'){o.vy=-2;o.ground=false;o.fall=true}
+ if(k===4&&s.aspect===2){if(m==='petals'){o.vy=-9;o.ground=false}else o.vx=-d*11}
+ if(k===6&&s.aspect===2)applyState(o,'root',22);
+ if(k===6&&s.aspect===1&&m==='fault')ironWave(g,p,o.x+d*79,53,16);
  if(m==='falls')snowMark(o,1);
  if(m==='lift'&&p.kind===9)sealGain(g,p,1);
  if(m==='seal')p.guard=Math.min(100,p.guard+15);

@@ -15,6 +15,10 @@ const trialArts=[
  {id:'finish',name:'藏锋入鞘',note:'奥义命中时返还 20 点气。'},
  {id:'heal',name:'回春法',note:'立即回复 32% 最大气血。'}
 ];
+const crimsonArts={
+ 4:[{id:'bud',name:'并蒂',note:'第三刀一次叠两瓣樱痕。'},{id:'dance',name:'轻红',note:'踏樱消耗降至10气。'},{id:'thorn',name:'花刺',note:'三段技收尾引爆樱痕后留下追斩。'}],
+ 6:[{id:'forge',name:'回炉',note:'碎甲后的重铸时间缩至3.5秒。'},{id:'anvil',name:'反震',note:'损失甲片时在前方留下震波。与明王共用。'},{id:'riftBack',name:'逆断',note:'蓄满25帧砸地时，身后也会地裂。与明王共用。'}]
+};
 const iaiArts=[
  {id:'iaiMirror',name:'返照',note:'穿云拔刀划过的路径会再斩一次，正时居合不重复生成。'},
  {id:'iaiTide',name:'回澜',note:'下段远招命中后向自身牵回目标，便于近身追击。'},
@@ -51,6 +55,7 @@ class TrialRun{
    this.won=this.life>0&&fight.p[1].life===0;
    if(!this.won||this.depth===this.route.length-1){this.phase='done';return}
    this.offer=this.drafts[this.depth].filter(art=>!this.arts.includes(art)).slice(0,3);
+   if(this.depth===0&&crimsonArts[this.hero])this.offer=crimsonArts[this.hero].slice();
    if(this.hero===5&&this.depth===0)this.offer=iaiArts.slice();
    this.phase='reward';
  }

@@ -42,7 +42,7 @@ class Squad extends Arena{
   this.fields=this.fields.filter(e=>e.target!==p);p.ice=0;this.fields=this.fields.filter(e=>e.p!==p||e.n!==13);
   let old=Object.fromEntries(fields.map(k=>[k,p[k]])),next=p.bench;
   const saved={beans:p.beans,qi:p.qi,empty:p.empty,gasTick:p.gasTick,duoCD:p.duoCD,escapeCD:p.escapeCD,x:p.x,y:p.y,d:p.d,ground:p.ground,jumps:p.jumps,airDash:p.airDash,combo:p.combo,sum:p.sum,show:p.show,buf:dead?[]:p.buf};
-  Object.assign(p,actor(p.i,next.kind,p.x),saved,next,{bladeForm:0,drawAt:null,windLink:false,iaiFollow:false,cut:null,bench:old,swap:360,tagging:0,usedQ:true,inv:dead?24:0,mark:0,extra:false,turned:false});
+  Object.assign(p,actor(p.i,next.kind,p.x),saved,next,{aspect:0,bladeForm:0,drawAt:null,windLink:false,iaiFollow:false,cut:null,bench:old,swap:360,tagging:0,usedQ:true,inv:dead?24:0,mark:0,extra:false,turned:false});
   p.scroll=equipped[p.i][p.kind];
   if(p.bond==='02'&&p.crossed&&p.kind===2)p.bonus=1;
   p.crossed=false;
@@ -81,13 +81,14 @@ class Squad extends Arena{
   }else if(k==='wake'){
    if(p.power===100&&!p.awake){p.power=0;p.awake=480;
      p.cd=awakeCD(p,p.cd);p.extraCD=awakeCD(p,p.extraCD);
+     if(p.kind===4||p.kind===6){p.school=b.u?2:1;p.drawAt=this.t}
      if(p.kind===6){p.plates=p.meter=3;p.forge=p.fracture=0;p.inv=Math.max(8,p.inv)}
      if(p.kind===7){p.meter=3;p.inv=Math.max(p.inv,8)}
      if(p.kind===9){p.meter=6;p.inv=Math.max(8,p.inv)}
      if(p.kind===5){p.school=b.u?2:1;p.meter=3;p.inv=Math.max(p.inv,8);p.drawAt=this.t}
      if(p.kind===4){p.fury=0;p.meter=3;p.inv=Math.max(8,p.inv);
        if(Math.abs(o.x-p.x)<85&&!o.iron&&!o.ice&&!o.toss&&!o.inv&&!o.phaseTime)o.vx=(Math.sign(o.x-p.x)||p.d)*11
-     }this.note(p,p.kind===5?(p.school===2?'断空流':'无影流'):'觉醒 · '+names[p.kind])}
+     }this.note(p,crimsonNames[p.kind]?.[p.school]||(p.kind===5?(p.school===2?'断空流':'无影流'):'觉醒 · '+names[p.kind]))}
    else this.note(p,'觉醒未蓄满')
   }else if(p.bench.life&&!p.duoCD){
    p.duoCD=1500;this.start(p,'duo');this.note(p,bonds[p.bond][1])
@@ -230,7 +231,27 @@ function roninRift(g,p,from,end,stage,wait){
  const d=Math.sign(end-from)||p.d;
  g.fields.push({heroField:'rift',fromSkill:true,kind:5,p,x:(from+end)/2,y:p.y,r:Math.abs(end-from)/2+18,wait,life:wait+3,age:0,d,stage})
 }
+const crimsonUlt={4:['','血月葬花','万刃轮舞'],6:['','修罗裂地','八方镇岳']};
+const crimsonNames={4:['绯月姬','血月妖姬','千刃魔舞'],6:['鬼铠丸','修罗鬼神','不动明王']};
+function crimsonArt(g,p,id){return p.i===0&&g.trial?.has(id)}
+function ironWave(g,p,x,r,wait){
+ g.fields.push({p,kind:6,heroField:'fault',x:cap(x,14,g.width-14),y:p.y,d:p.d,r,wait,life:wait+5,age:0})
+}
+function ironStep(g,p,b){
+ if(!b.u||!p.ground||!p.meter)return false;
+ p.meter--;p.qi-=20;p.gasTick=0;p.dc=stride.length;if(!p.qi)p.empty=180;
+ if(p.awake&&p.school===2){
+   p.vx=0;p.plates=Math.min(3,p.plates+1);p.forge=0;
+   ironWave(g,p,p.x,92,12);g.start(p,'j1');g.note(p,'镇岳 · 铸甲')
+ }else{
+   g.start(p,'rush');p.vx=p.d*12;
+   if(p.awake)ironWave(g,p,p.x+154*p.d,72,14);
+   g.note(p,'鬼突')
+ }
+ return true
+}
 function heroStart(g,p,o,a){
+ if(crimsonNames[p.kind])p.aspect=p.boost?(p.school||1):0;
  if(p.kind===5){p.bladeForm=p.boost?(p.school||1):0;p.iaiFollow=false;p.windLink=false;p.drawOrigin=p.x}
  const k=p.kind;p.channel=0;p.cut=null;p.iai=false;p.returnCut=false;p.nearMiss=false;
  if(a===openers[k])p.charge=0;
@@ -253,6 +274,8 @@ function heroMotion(g,p,o,speed){
  if(a==='down'+k&&f>=0)p.channel=0;
  if(f===1){
    if(g.sound&&(/^(j[1-5]|art|up|down|sky|extra|second|grab|shot)/.test(a)))g.sound('hero'+k);
+   if(k===4&&p.aspect===2&&['j2','j4','art4','extra'].includes(a))bloodEcho(g,p,p.x+p.d*68,p.y,-p.d,10,58);
+   if(k===6&&p.aspect===1&&['second','up6'].includes(a))plant('fault',p.x+p.d*148,67,13,19);
    if(k===4&&p.boost&&a==='second')bloodEcho(g,p,p.x-p.d*62,p.y,p.d,16,98);
    if(k===4&&a===openers[k]){
      plant('phantom',p.x+p.d*46,76,12,21);p.veil=5;
@@ -262,6 +285,7 @@ function heroMotion(g,p,o,speed){
      if(a==='extra')p.vy=14;
      const slam=a==='art6'&&p.charge>=25;
      if(slam||a==='extra'&&(p.meter===3||p.boost)||a==='j5'&&p.boost){
+       if(p.aspect===2||slam&&crimsonArt(g,p,'riftBack'))plant('fault',p.x-p.d*91,83,14,20);
        const r=slam?73:86;
        plant('fault',p.x+p.d*((slam?183:106)+(p.boost?24:0)),r,15,21);
        g.fields.at(-1).y=p.y+(a==='extra'?Math.min(16,310-p.y):0)
@@ -480,9 +504,14 @@ function moonHit(g,p,o,a,amount,bolt){
  const blood=bolt?bolt.blood:p.boost;
  if(!moonDirect(a))return;
  const bleed=o.states.bleeding,stacks=bleed?.petals||0;
+ const dance=(bolt?bolt.aspect:p.aspect)===2;
+ if(a==='j5'&&stacks>=2&&blood&&!dance){
+   bloodEcho(g,p,o.x,o.y,-p.d,18,85);delete o.states.bleeding;g.note(p,'绯印 · 迸裂')
+ }
+ if(a==='extra'&&stacks&&crimsonArt(g,p,'thorn'))bloodEcho(g,p,o.x,o.y,p.d,15,63);
  if(stacks&&p.life>0){
    const max=p.maxHP;
-   const gain=Math.max(0,Math.min(max-p.life,Math.floor(amount*(blood?.23:.13)),blood?22:13));
+   const gain=Math.max(0,Math.min(max-p.life,Math.floor(amount*(blood&&!dance?.23:.13)),blood?22:13));
    if(gain){p.life+=gain;g.fx('notice',p.x,p.y-74,p.d,4,'汲血 +'+gain,19)}
  }
  if(a==='extra'||a==='sky4'){
@@ -491,7 +520,7 @@ function moonHit(g,p,o,a,amount,bolt){
    if(a==='sky4')return
  }
  if(['shot','lift','low','j3','art4','second','extra'].includes(a)||blood&&a==='j1'){
-   const n=a==='extra'?1:Math.min(3,stacks+(a==='low'?2:1));
+   const n=a==='extra'?1:Math.min(3,stacks+(a==='low'||a==='j3'&&crimsonArt(g,p,'bud')?2:1));
    applyState(o,'bleeding',150,4+3*n,p);o.states.bleeding.petals=n
  }
  if(blood&&['j5','air3','shot','up4','down4'].includes(a))
@@ -503,9 +532,10 @@ function moonHit(g,p,o,a,amount,bolt){
 function moonStep(g,p,o,b){
  if(!b.u||p.kind!==4||!p.meter||!o.states.bleeding?.petals||Math.abs(o.x-p.x)>265||Math.abs(o.y-p.y)>76)return false;
  const d=Math.sign(o.x-p.x)||p.d;
- p.meter--;p.qi-=20;p.gasTick=0;p.dc=stride.length;p.evaded=true;if(!p.qi)p.empty=180;
+ p.meter--;p.qi-=crimsonArt(g,p,'dance')?10:20;p.gasTick=0;p.dc=stride.length;p.evaded=true;if(!p.qi)p.empty=180;
  bloodEcho(g,p,p.x,p.y,d,8,66);
- p.x=cap(o.x-d*36,14,g.width-14);p.vx=0;p.d=d;
+ const cross=p.awake&&p.school===2&&o.x+d*36>=14&&o.x+d*36<=g.width-14;
+ p.x=cap(o.x+(cross?d:-d)*36,14,g.width-14);p.vx=0;p.d=cross?-d:d;
  g.start(p,'rush');g.note(p,'踏樱');return true
 }
 
@@ -550,12 +580,14 @@ function oniGuard(p){
  if(p.kind!==6||!p.plates||!p.a||p.stun||p.ice||p.toss)return false;
  const m=combatMove(6,p.a,p.boost);
  if(!m||p.f>m[0]+m[1])return false;
+ if(p.aspect===2&&['j1','j2'].includes(p.a)||p.aspect===1&&p.a==='rush')return true;
  if(p.a==='art6')return p.stance||p.boost||p.charge>=25;
  return ['j5','extra'].includes(p.a)||p.boost&&['j3','second','up6'].includes(p.a)
 }
 function crackPlate(g,p,clash){
  p.plates--;p.fracture=22;p.meter=Math.min(3,p.meter+(clash?2:1));
- if(!p.plates)p.forge=360;
+ if(!p.plates)p.forge=crimsonArt(g,p,'forge')?210:360;
+ if(p.awake&&p.school===2||crimsonArt(g,p,'anvil'))ironWave(g,p,p.x+p.d*49,62,14);
  if(clash)p.clash=20;
  g.freeze=Math.max(g.freeze,clash?9:4);g.shake=Math.max(g.shake,clash?6:3);
  if(g.sound)g.sound('oniSteel');

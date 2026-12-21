@@ -160,6 +160,32 @@ function celActor(p,t,ghost,alt){
    const r=bonds[p.bond][3];skyRing(r*.45,-28,r*.55,28,trim,3)
  }
  if(p.awake&&display.effects){glow(0,-30,58,accent+'99');skySeal(0,-28,36,t*.048,accent,8)}
+ const path69=crimsonNames[k]&&(a?p.aspect:p.awake&&p.school);
+ if(path69&&!ghost&&display.effects){
+   c.save();c.translate(0,-31);
+   if(k===4&&path69===2){
+     for(let j=0;j<6;j++){
+       c.save();c.rotate(j*rad/6+t*.041);c.translate(37+12*q,0);
+       poly('#520e48',-5,-9,5,-8,2,13,-6,23,-2,5);
+       poly('#ff89bd',-3,-8,3,-7,1,11,-5,21,0,5);
+       stroke60('#fff5c5',1,3,-7,1,11,-5,21);c.restore()
+     }
+   }else if(k===6&&path69===2){
+     skyRing(0,0,41,41,'#ffce63',2);skyRing(0,0,38,38,'#fff4ba',.7);
+     for(let j=0;j<8;j++){
+       c.rotate(rad/8);poly('#482916',-6,-36,0,-51,6,-36,0,-30);
+       poly(j<p.plates?'#fffbd8':'#e5aa45',-4,-36,0,-48,4,-36,0,-32)
+     }
+   }else if(k===6){
+     for(const d of [-1,1]){
+       c.save();c.scale(d,1);c.rotate(Math.sin(t*.1)*.07);
+       poly('#741522',7,-4,30,-28,37,-52,44,-22,31,2,15,9);
+       poly('#ff662a',10,-3,35,-28,37,-48,40,-22,28,1);
+       stroke60('#ffe090',2,12,-3,32,-21,37,-43);c.restore()
+     }
+   }else skyRing(0,-6,44+q*8,35,'#ff3267',2);
+   c.restore()
+ }
  if(k===6&&!ghost)ironDance(p,t,m,f,q,oni);
  if(k===7&&!ghost)winterDance(p,t,q,f,m,frost);
  if(k===9&&!ghost)kingAura(p,t,q,wind,f,m);
@@ -242,7 +268,7 @@ function celActor(p,t,ghost,alt){
  }
  c.restore();
  const queen=k===4&&(p.awake||p.boost&&a);
- if(queen)crimsonWings(t,q,hurt);
+ if(queen&&path69!==2)crimsonWings(t,q,hurt);
  const arm=(d)=>{
    const punch=[2,3,9].includes(k)&&beat;
    const leading=punch&&beat.i%2?-1:1;
@@ -290,6 +316,16 @@ function celActor(p,t,ghost,alt){
    if(form)[dx,dy,angle]=form.arm(d,dx,dy,angle);
    if(k===5&&sheathe){dx=d>0?-7:-14;dy=-4-Math.min(5,p.charge*.15);angle=2.93}
    if(k===5&&school===2&&d<0&&p.cut){dx=6;dy=-12}
+   if((k===4||k===6)&&/^j[1-5]$/.test(a)){
+     const n=+a[1]-1,swing=(n%2?-1:1)*d;
+     if(k===4){
+       dx+=swing*(q*9-wind*6);dy+=swing*[7,11,-13,9,-8][n]*q;
+       angle+=swing*(q*(path69===2?1.12:.68)-wind*.86)
+     }else{
+       dx+=q*[5,3,9,4,11][n]-wind*7;
+       dy-=wind*(n===4?19:9);angle+=q*[.31,-.55,.38,-.74,.91][n]-wind*.67
+     }
+   }
    const active=lead||oni||monk;
    const sx=d*6*R[5]+(active?rig.snap*3:0)+rig.twist*d*.6;
    const sy=-14-(active?rig.coil*3:0)+rig.settle*d*3;

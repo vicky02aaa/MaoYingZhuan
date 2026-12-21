@@ -302,7 +302,7 @@ function resources(p,i){
  const charge=$('charge'+i);
  Array.from(charge.previousSibling.children).forEach((e,n)=>e.classList.toggle('lit',n<p.beans));
  write('charge'+i,p.beans===4?'奥义就绪':'奥义 '+p.beans+' / 4');
- write('awake'+i,p.awake?(p.kind===5?(p.school===2?'断空 ':'无影 '):'觉醒 ')+seconds(p.awake):p.power===100?(p.kind===5?keyName(bind[i][13])+' 无影 / ↑断空':keyName(bind[i][13])+' 觉醒'):'觉醒 '+p.power);
+ write('awake'+i,p.awake?(crimsonNames[p.kind]?crimsonNames[p.kind][p.school||1]+' ':p.kind===5?(p.school===2?'断空 ':'无影 '):'觉醒 ')+seconds(p.awake):p.power===100?(p.kind===5?keyName(bind[i][13])+' 无影 / ↑断空':keyName(bind[i][13])+' 觉醒'):'觉醒 '+p.power);
  $('power'+i).style.width=(p.awake?p.awake/4.8:p.power)+'%';
  $('awake'+i).classList.toggle('lit',p.power===100);
  write('mana'+i,p.empty?'回气 '+seconds(p.empty):'气 '+p.qi)
@@ -402,6 +402,7 @@ function showTrial(){
  }
 }
 function ultLabel(p){
+ if(crimsonNames[p.kind]&&(p.awake||p.a===finishers[p.kind]&&p.boost))return crimsonUlt[p.kind][p.school||1];
  if(p.kind===5&&(p.awake||p.a==='sky5'&&p.boost))return '天地一刀断';
  return p.kind===4&&(p.awake||p.a==='sky4'&&p.boost)?'血月葬花':moves[finishers[p.kind]][6]
 }
@@ -410,7 +411,7 @@ function routes(){
   const r=rangedArts[hero.kind];
   dialog('rangeGuide',names[hero.kind]+' · 远招谱','<div class="routes">'+[key(7),key(2)+' ＋ '+key(7),key(3)+' ＋ '+key(7)].map((b,i)=>'<b>'+r[i]+'</b><span>'+b+'</span><small>'+r[i+3]+'</small>').join('')+'</div><p>每次耗气 15　·　贴身下＋远招优先抓取。落点在出手时确定，可提前离开预警区域。</p>'+row(button('返回连招表','routes'),button('继续训练','close','primary')))
  };
- const hero=G.p[0],zone=field({...hero,a:finishers[hero.kind]},G.p[1]);
+ const hero=G.p[0],zone=field({...hero,aspect:hero.awake?hero.school:0,a:finishers[hero.kind]},G.p[1]);
  const key=i=>'<kbd>'+keyName(bind[0][i])+'</kbd>',j=key(4),l=key(6),f='前';
  const kit=arts[G.p[0].kind];
  const list=[
@@ -428,7 +429,8 @@ function routes(){
  [moveOf(G.p[0].kind,'shot')[6],key(7),styles[G.p[0].kind].tip]
  ];
  if(hero.kind===5)list.splice(1,0,['完美居合','按住 '+key(8)+' 见金光松手','蓄力 18 至 26 帧，余切追加判定'],['静心截击',key(3)+' ＋ '+key(8),'抵消普通攻击后自动穿刺'],['影渡',key(2)+'＋'+key(6),'普攻前四段或前两段居合命中后耗一剑意和20气，近身穿背；断空流改为正面崩鞘'],['无影流',key(13),'觉醒 · 残影追切，四段留痕，奥义千影归一'],['断空流',key(2)+'＋'+key(13),'觉醒 · 驻足斩，蓄力27帧起破防，奥义一剑断空']);
- if(hero.kind===4)list.splice(1,0,['踏樱',key(2)+' ＋ '+l,'目标有樱痕，耗一印及 20 气'],['血影替身',key(3)+' ＋ '+key(15),'受击时替身，额外一印留影'],['血月葬花',key(13)+' → '+key(9),'觉醒期间消耗四豆与剩余时间']);
+ if(hero.kind===6)list.splice(1,0,['鬼突',key(2)+'＋'+l,'地面耗一鬼气及20气，向前冲撞'],['修罗鬼神',key(13),'鬼突带甲，二式追加地裂。奥义修罗裂地'],['不动明王',key(2)+'＋'+key(13),'前两击带甲，碎甲反震。鬼突改为补一甲并震地。奥义八方镇岳']);
+ if(hero.kind===4)list.splice(1,0,['血月妖姬',key(13),'强化汲血，第五刀引爆两瓣以上樱痕'],['千刃魔舞',key(2)+'＋'+key(13),'二、四刀追加幻刃，踏樱绕背。奥义万刃轮舞'],['踏樱',key(2)+' ＋ '+l,'目标有樱痕，耗一印及 20 气'],['血影替身',key(3)+' ＋ '+key(15),'受击时替身，额外一印留影'],['觉醒奥义',key(13)+' → '+key(9),'觉醒期间消耗四豆与剩余时间']);
  dialog('routes','连招表','<div class="routes">'+list.map(([name,keys,note])=>'<b>'+name+'</b><span>'+keys+'</span><small>'+note+'</small>').join('')+'</div><p>'+chainText(G.p[0].kind)+'<br>受击按 '+key(15)+' 替身　·　按住下方向普通格挡，主动防反需装备镜返式。</p>'+
  row(button('远招谱','rangeGuide'),button('贴身练习','near'),button('破防练习','shield'),button('拉远练习','far'),button('继续训练','close','primary')))
 }
