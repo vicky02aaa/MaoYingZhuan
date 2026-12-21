@@ -1,0 +1,43 @@
+name: Settings patch
+on:
+  push:
+    branches: [dev-v0714-settings]
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build and verify
+        run: |
+          node --check client.js
+          node tests/soul.cjs
+          python3 build.py
+          sudo timeout 90 apt-get install -y --no-install-recommends fonts-noto-cjk || (sudo apt-get update -qq && sudo apt-get install -y fonts-noto-cjk)
+          export CHROMIUM=$(which google-chrome)
+          timeout 100 node tests/menu.cjs *v0.7.14.1.html
+      - name: Save browser captures
+        run: |
+          mkdir evidence
+          cp *v0.7.14.1.html evidence/game.html
+          cp menu*.txt evidence/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f evidence
+          git commit -m "Record menu checks for $GITHUB_SHA"
+          git push origin HEAD:refs/heads/menu-$GITHUB_RUN_ID
+      - name: Publish
+        if: github.event.head_commit.message == '发布 v0.7.14.1 设置改版'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git archive --format=zip -o MaoYingZhuan-v0.7.14.1.zip "$GITHUB_SHA" src assets tests index.html client.js style.css build.py README.md CHANGELOG-v0.7.14.1.md
+          cp *v0.7.14.1.html MaoYingZhuan-v0.7.14.1.html
+          base64 -d menu0.txt > settings.jpg
+          gh release create v0.7.14.1 --target "$GITHUB_SHA" --title "猫影传 · 百战归一 v0.7.14.1 设置改版" --notes-file CHANGELOG-v0.7.14.1.md MaoYingZhuan-v0.7.14.1.html MaoYingZhuan-v0.7.14.1.zip settings.jpg
+          gh release view v0.7.14.1 --json tagName,assets

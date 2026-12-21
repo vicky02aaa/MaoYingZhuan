@@ -29,6 +29,7 @@ async function restoreView(){
    if(!saved||settingsChanged)return;
    for(const key of ['effects','depth','flash','large','classic','wash'])if(typeof saved[key]==='boolean')display[key]=saved[key];
    if(typeof saved.shake==='boolean')shake=saved.shake;
+   if(typeof saved.enabled==='boolean'){enabled=saved.enabled;icon('sound',enabled?'sound':'mute')}
    if([1,2,3,4].includes(saved.quality))display.quality=saved.quality;
    if(Number.isFinite(saved.volume))display.volume=cap(saved.volume,0,100);
    applyView()
@@ -37,58 +38,135 @@ async function restoreView(){
 async function keepView(){
  settingsChanged=true;applyView();
  try{
-   const data={...display,shake};
-   if(prefs?.setJson)await prefs.setJson('maoView2',data);else localStorage.setItem('maoView2',JSON.stringify(data))
- }catch{}
+   const data={...display,shake,enabled};
+   if(prefs?.setJson){const receipt=await prefs.setJson('maoView2',data);return receipt?.ok!==false&&receipt?.provider!=='mock'}else localStorage.setItem('maoView2',JSON.stringify(data));return true
+ }catch{return false}
 }
-const baseRules={hp1:1300,hp2:1300,time:60,tier:1},temper=['悠闲','谨慎','标准','主动','猛攻'];
+const baseRules={hp1:1300,hp2:1300,time:90,tier:1},temper=['悠闲','谨慎','标准','主动','猛攻'];
 let rules={...baseRules};
 try{
  const saved=JSON.parse(localStorage.getItem('maoBout7'));
  for(const [key,lo,hi,step] of [['hp1',500,5000,100],['hp2',500,5000,100],['time',0,300,15],['tier',0,4,1]]){
   const v=saved?.[key];if(Number.isInteger(v)&&v>=lo&&v<=hi&&v%step===0)rules[key]=v
  }
+ if(saved?.time===60&&saved.clockSchema!==2)rules.time=90;
 }catch{}
 const timeText=()=>rules.time?rules.time+' 秒':'不限时';
-function setBout(){
- G.left=(G.mode&&rules.time?rules.time:Infinity)*60;G.tier=rules.tier;
- for(const p of G.p)for(const a of [p,p.bench])if(a)a.maxHP=a.life=p.i?rules.hp2:rules.hp1
+function setBout(next=false){
+ if(!next||!G.boutRules)G.boutRules={...rules};
+ const current=G.boutRules;
+ G.left=(G.mode&&current.time?current.time:Infinity)*60;G.tier=current.tier;
+ for(const p of G.p)for(const a of [p,p.bench])if(a)a.maxHP=a.life=p.i?current.hp2:current.hp1
 }
-function custom(){
- const slider=(id,title,min,max,step)=>'<label>'+title+'<span class="ruleTrack"><input type="range" min="'+min+'" max="'+max+'" step="'+step+'" id="rule_'+id+'" value="'+rules[id]+'"><i hidden></i></span><output id="'+id+'Val"></output></label>';
- dialog('custom','自定义对战', '<div class="custom">'+slider('hp1','一方气血',500,5000,100)+slider('hp2','二方 / AI 气血',500,5000,100)+slider('time','每回合时间',0,300,15)+slider('tier','AI 攻击欲望',0,4,1)+'</div><p id="ruleHint"></p><p>青线标记默认值。时间调至最左为不限时，训练始终不限时。队伍按阵营统一气血，试炼敌人按二方气血等比调整。'+(trial?'本次试炼保持原规则，下次开局生效。':'应用将重开当前对局并清空比分。')+'</p>'+
- row(button('恢复默认','ruleDefault'),button('取消','settingsBack'),button(trial?'保存至下次开局':'应用并重开','applyBout','primary')));
- const read=()=>Object.fromEntries(Object.keys(baseRules).map(id=>[id,+$('rule_'+id).value]));
- function refresh(){
-  const r=read();
-  for(const id of Object.keys(r))$(id+'Val').value=id==='tier'?temper[r.tier]:id==='time'?r.time?r.time+' 秒':'不限时':r[id];
-  for(const id of Object.keys(r)){
-   const e=$('rule_'+id),bar=e.nextElementSibling,q=(baseRules[id]-e.min)/(e.max-e.min);
-   bar.hidden=r[id]===baseRules[id];bar.style.left='calc('+q*100+'% + '+(8-16*q)+'px)';
-   e.title='默认值 '+(id==='tier'?temper[baseRules[id]]:baseRules[id])
-  }
-  $('ruleHint').textContent='一方斩杀线 '+r.hp1/4+'　·　二方斩杀线 '+r.hp2/4+'　│　'+['较多观望，偶尔试探','反应偏慢，偏向防守','原版反应与追击','缩短反应，主动近身','快速压制，积极突进'][r.tier]
+const defaultView={...display,shake,enabled};
+let draft=null;
+function custom(){settings(0)}
+function viewSettings(){settings(1)}
+function bindings(message){settings(3,message)}
+function settings(tab=0,message=''){
+ if(!draft&&paused&&!trial&&!['pause','train','step'].includes(panel))return;
+ if(!draft)draft={r:{...rules},v:{...display,shake,enabled},b:bind.map(x=>x.slice()),side:0,origin:panel};
+ const d=draft,{r,v,b,side}=d;d.tab=tab;
+ const titles=['对战规则','画面表现','声音设置','按键映射'];
+ const fmt=(id,val)=>id==='time'?val?val+' 秒':'不限时':id==='tier'?temper[val]:id==='volume'?val+'%':val;
+ const slider=(id,label,lo,hi,step,val=r[id])=>'<label class="meter">'+label+'<input aria-label="'+label+'" id="opt_'+id+'" type="range" min="'+lo+'" max="'+hi+'" step="'+step+'" value="'+val+'"><output>'+fmt(id,val)+'</output></label>';
+ const toggle=(id,label)=>'<button class="flag" data-action="cfg-'+id+'" aria-pressed="'+v[id]+'">'+label+'<i></i></button>';
+ const choices=(arr,key,current)=>'<div class="segments">'+arr.map(([value,label])=>button(label,'cfg-'+key+value,current===value?'selected':'')).join('')+'</div>';
+ let html='';
+ if(tab===0)html=slider('time','回合时长',0,300,15)+choices([[60,'60 秒'],[90,'90 秒 · 默认'],[120,'120 秒'],[0,'不限时']],'time',r.time)+
+ slider('hp1','一方气血',500,5000,100)+slider('hp2','二方气血',500,5000,100)+slider('tier','AI 进攻倾向',0,4,1)+
+ '<p id="detail"></p><small>训练场不限时。'+(trial?'本次试炼沿用开局规则。':'规则下场生效，保存不会清空当前比分。')+'</small>';
+ if(tab===1)html='<small>渲染精度</small>'+choices([[1,'轻量 1×'],[2,'标准 2×'],[3,'高清 3×'],[4,'极致 4×']],'quality',v.quality)+
+ '<div class="flags">'+[['wash','水墨背景'],['classic','经典造型'],['effects','招式特效'],['depth','背景景深'],['shake','镜头震动'],['flash','闪光与抽色'],['large','大字模式']].map(x=>toggle(...x)).join('')+button('低刺激预设','cfg-calm')+'</div><small>低刺激预设关闭景深、震动、特效与闪光，保留必要战斗提示。</small>';
+ if(tab===2)html='<div class="flags">'+toggle('enabled','游戏声音')+button('试听音效','cfg-test')+'</div>'+slider('volume','主音量',0,100,1,v.volume)+'<p>关闭声音会保留音量。试听使用当前草稿的音量。</p>';
+ if(tab===3)html=choices([[0,'1P · 一方'],[1,'2P · 二方']],'side',side)+'<div class="binds">'+b[side].map((key,j)=>button(labels[j]+' <strong>'+keyName(key)+'</strong>','key'+side+j)).join('')+'</div><p id="msg" role="status">'+(message||'选择动作后按新键。重复键位自动交换，Esc 取消录入。')+'</p><div id="mouseChoices">'+[0,2,1,3,4].map(n=>'<button disabled data-action="mouse'+n+'">'+mouseNames[n]+'</button>').join('')+'</div>';
+ dialog('settings','游戏设置','<section id="prefs"><aside><b>八 门</b>'+titles.map((name,i)=>button('<em>0'+(i+1)+'</em>'+name,'cfg-tab'+i,tab===i?'selected':'')).join('')+'</aside><article><h3>'+titles[tab]+'</h3>'+html+'</article></section>'+
+ '<div class="prefFoot">'+button('重置本页','cfg-reset')+'<small id="dirty" role="status"></small>'+button('取消','cfg-exit')+button('保存设置','cfg-save','primary')+'</div>');
+ function sync(){
+   const diff=JSON.stringify(r)!==JSON.stringify(rules)||JSON.stringify(b)!==JSON.stringify(bind)||JSON.stringify(v)!==JSON.stringify({...display,shake,enabled});
+   $('dirty').textContent=diff?'有未保存的更改':'与已保存设置一致';
+   if(!tab){
+     $('detail').textContent='一方奥义斩杀线 '+r.hp1*.25+' / '+r.hp1*.30+'　·　二方 '+r.hp2*.25+' / '+r.hp2*.30+'（常态 / 觉醒）';
+     document.querySelectorAll('[data-action^="cfg-time"]').forEach(el=>el.classList.toggle('selected',+el.dataset.action.slice(8)===r.time))
+   }
  }
- for(const id of Object.keys(baseRules))$('rule_'+id).oninput=refresh;
- actions.ruleDefault=()=>{for(const id of Object.keys(baseRules))$('rule_'+id).value=baseRules[id];refresh()};
- actions.applyBout=()=>{
-  rules=read();try{localStorage.setItem('maoBout7',JSON.stringify(rules))}catch{}
-  if(trial)showTrial();else newGame(G.mode)
- };
- refresh()
+ for(const el of $('prefs').querySelectorAll('input'))el.oninput=()=>{const id=el.id.slice(4);(id==='volume'?v:r)[id]=+el.value;el.nextElementSibling.value=fmt(id,+el.value);sync()};
+ sync();
+}
+function exitSettings(){
+ const origin=draft?.origin;draft=null;
+ if(origin==='train')training();else if(origin==='pause'||trial)pauseMenu();else actions.close()
+}
+async function configAction(key){
+ if(!draft||draft.busy)return;
+ const d=draft,{r,v,b,tab}=d;
+ if(key==='exit')return exitSettings();
+ if(key==='save'){
+   d.busy=true;
+   const {shake:nextShake,enabled:soundOn,...nextView}=v;
+   const keyChange=JSON.stringify(bind)!==JSON.stringify(b);
+   rules={...r};Object.assign(display,nextView);shake=nextShake;enabled=soundOn;icon('sound',enabled?'sound':'mute');
+   bind=b.map(a=>a.slice());guide();
+   let ok=true;
+   try{localStorage.setItem('maoBout7',JSON.stringify({...rules,clockSchema:2}))}catch{ok=false}
+   const result=await Promise.all([keepView(),keyChange?save():true]);
+   if(draft!==d)return;d.busy=false;
+   if(!ok||result.includes(false)){$('dirty').textContent='已应用，部分设置仅本次有效';return}
+   exitSettings();return
+ }
+ if(key==='test'){
+   if(!v.enabled||!v.volume){$('dirty').textContent='请开启声音并调高音量';return}
+   const was=enabled,level=display.volume;
+   try{enabled=true;display.volume=v.volume;unlock();tone(550,820,.2,.1)}finally{enabled=was;display.volume=level}
+   return
+ }
+ if(key.startsWith('tab'))return settings(+key.slice(3));
+ if(key.startsWith('time'))r.time=+key.slice(4);
+ else if(key.startsWith('quality'))v.quality=+key.slice(7);
+ else if(key.startsWith('side'))d.side=+key.slice(4);
+ else if(key==='reset'){
+   if(!tab)d.r={...baseRules};
+   if(tab===1)for(const k of Object.keys(v))if(!['volume','enabled'].includes(k))v[k]=defaultView[k];
+   if(tab===2){v.volume=75;v.enabled=true}
+   if(tab===3)d.b=def.map(a=>a.slice())
+ }else if(key==='calm')v.depth=v.shake=v.effects=v.flash=false;
+ else if(typeof v[key]==='boolean')v[key]=!v[key];
+ settings(tab)
 }
 
-function viewSettings(){
- const toggle=(name,key)=>button(name+' · '+((key==='shake'?shake:display[key])?'开':'关'),'view'+key);
- dialog('view','画面与声音',
- row(...['低','中','高','极致'].map((n,i)=>button(n+' '+(i+1)+'×','hd'+(i+1),display.quality===i+1?'selected':'')))+
- row(toggle('水墨','wash'),toggle('震屏','shake'),toggle('背景景深','depth'),toggle('战斗特效','effects'))+
- row(toggle('亮闪与抽色','flash'),toggle('大字模式','large'),toggle('经典战斗造型','classic'))+
- '<p><label>音量　<input id="volume" type="range" min="0" max="100" value="'+display.volume+'">　<output id="level">'+display.volume+'%</output></label></p>'+
- '<p>关闭特效会保留远招、格挡与破防提示。<br>画面设置不影响攻击距离和命中判定。</p>'+
- row(button('自定义对战','custom'),button('低刺激模式','calm'),button('返回','settingsBack'),button('继续游戏','close','primary')));
- $('volume').oninput=e=>{display.volume=+e.target.value;$('level').value=display.volume+'%';keepView()}
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 ids.push(...teamKeys);labels.push('换人','援助','合击','觉醒');
 def[0].push('KeyQ','KeyE','KeyR','KeyH');def[1].push('Digit8','Digit9','Digit0','Digit7');ids.push('extra','escape');labels.push('门派技','替身');def[0].push('KeyK','KeyG');def[1].push('KeyP','ShiftRight');bind=def.map(x=>x.slice());
 const prefs=globalThis.OpenDesignGameSDK?.storage;
@@ -181,8 +259,9 @@ function sound(t){
  else tone(t==='dust'?175:560,63,.125,.048)
 }
 function clearInput(){mouseHeld.clear();held=[{},{}];for(let p of G.p){p.buf=[];p.retry=false}}
-function closePanel(){paused=false;panel='';waitKey=null;$('veil').hidden=true;icon('pause');clearInput()}
+function closePanel(){draft=null;paused=false;panel='';waitKey=null;$('veil').hidden=true;icon('pause');clearInput()}
 function dialog(name,title,content){
+ if(name!=='settings')draft=null;
  paused=true;panel=name;clearInput();waitKey=null;icon('pause','play');
  $('veil').hidden=false;$('card').innerHTML='<h2>'+title+'</h2>'+content
 }
@@ -532,32 +611,33 @@ function pauseMenu(){
  if(G.end)return showEnd();
  dialog('pause','已暂停','<p>'+modeNames[G.mode]+'　·　'+(G.stage?.name||(G.flat?'平地':'经典竹台'))+(!G.mode?'　·　按 . 逐帧检查':'')+'</p>'+
  row(button('继续','close','primary'),button('重新开始','reset'),button('选择角色','select'))+
- row(!G.mode?button('训练设置','training'):'',button('按键设置','bind'),button('画面与声音','viewSettings'),button('自定义对战','custom')))
+ row(!G.mode?button('训练设置','training'):'',button('游戏设置','custom'),button('武学图鉴','book')))
 }
-function bindings(message='选择动作，再按键盘或鼠标键。重复绑定会交换键位。'){
- const deck=i=>'<p>'+(i?'2P':'1P')+'</p><div class="binds">'+bind[i].map((s,j)=>button(labels[j]+' <strong>'+keyName(s)+'</strong>','key'+i+j)).join('')+'</div>';
- dialog('bind','招式与按键',deck(0)+deck(1)+'<p id="msg" role="status">'+message+'</p><div id="mouseChoices">'+[0,2,1,3,4].map(n=>'<button disabled data-action="mouse'+n+'">'+mouseNames[n]+'</button>').join('')+'</div><p>连按普攻 五连　·　贴身左或右＋普攻 破防　·　冲刺接普攻 逐影<br>上＋远招 对空　·　下＋远招 近身抓投／远处贴地　<br>上＋普攻 挑空　·　下＋普攻 扫堂　·　下＋跳跃 穿台　·　空中下＋攻 坠星<br>三四段命中接跳跃　·　空中二段可冲刺　·　空中三段命中后上＋普攻弹地（15气），落地按普攻追挑<br>上／下＋三段技 派生　·　四豆奥义　替身一豆　远招 15 气　·　冲刺 20 气　贴墙再跳蹬墙</p>'+row(button('恢复默认','defaults'),button('返回游戏','close','primary')))
-}
+
+
+
+
 async function save(){
  keysChanged=true;
  try{
   if(prefs?.setJson){
    const receipt=await prefs.setJson('maoBindings2',bind);
    if(receipt?.ok===false)throw new Error('Storage unavailable');
-   if(receipt?.provider==='mock'&&$('msg'))$('msg').textContent='键位已应用。当前预览仅临时保存，刷新后需要重新设置。'
+   if(receipt?.provider==='mock')return false;
   }else localStorage.setItem('maoBindings2',JSON.stringify(bind))
  }
- catch{if($('msg'))$('msg').textContent='当前浏览器无法保存，改键仅本次生效。'}
+ catch{return false}return true
+
 }
 function rebind(code){
  if(!waitKey)return;
- const [i,j]=waitKey,old=bind[i][j];
+ const [i,j]=waitKey,old=draft.b[i][j];
  let note=(i+1)+'P '+labels[j]+'　→　'+keyName(code);
- for(const [side,list] of bind.entries()){
+ for(const [side,list] of draft.b.entries()){
   const index=list.indexOf(code);
   if(index>=0&&code!==old){list[index]=old;note+='　·　'+(side+1)+'P '+labels[index]+'　→　'+keyName(old)}
  }
- bind[i][j]=code;bindings(note);guide();save()
+ draft.b[i][j]=code;bindings(note)
 }
 
 function fill(){G.p.forEach(p=>{p.states={};p.controlDebt=p.controlClock=0;p.life=p.maxHP;p.qi=p.guard=100;p.beans=6;p.power=100;p.ninePending=false;p.phase3=0;p.empty=p.escapeCD=p.extraCD=p.phase2=p.cd=p.duoCD=0;if(G.rows){p.bench.life=p.bench.maxHP;p.bench.power=100;p.bench.extraCD=0;p.bench.cd=p.swap=p.assist=0}})}
@@ -578,13 +658,14 @@ const actions={
  trial:()=>trial?showTrial():chooseTrial(),
  trialPause:pauseMenu,trialAgain:()=>chooseTrial(),
  trialLeave:()=>{squads=null;newGame(0)},
- party,custom,viewSettings,settingsBack:pauseMenu,calm:()=>{shake=false;display.depth=display.effects=display.flash=false;keepView();viewSettings()},reset,training,routes,far:()=>drill('far'),defend:()=>drill('defend'),corner:()=>drill('corner'),near:()=>drill('near'),shield:()=>drill('shield'),
+ party,custom,viewSettings,reset,training,routes,far:()=>drill('far'),defend:()=>drill('defend'),corner:()=>drill('corner'),near:()=>drill('near'),shield:()=>drill('shield'),
  record:()=>{if(record){record=false;training();return}reset();tape=[];record=true;loop=false;G.dummy=2;heads()},
- loop:()=>{reset();loop=!loop;G.dummy=loop?2:0;heads()},select:()=>trial?showTrial():G.rows?party():select(G.mode),close:()=>trial&&trial.phase!=='fight'?showTrial():G.end?showEnd():closePanel(),debug:()=>{debug=!debug;training()},flat:()=>{flat=!flat;locationId=flat?-1:-2;newGame(0);training()},fill:()=>{fill();closePanel()},bind:bindings,defaults:()=>{bind=def.map(a=>a.slice());guide();bindings('已恢复默认键位');save()},shake:()=>{shake=!shake;pauseMenu()},next:()=>{G.next();setBout();closePanel()},home:()=>newGame(0)};
+ loop:()=>{reset();loop=!loop;G.dummy=loop?2:0;heads()},select:()=>trial?showTrial():G.rows?party():select(G.mode),close:()=>trial&&trial.phase!=='fight'?showTrial():G.end?showEnd():closePanel(),debug:()=>{debug=!debug;training()},flat:()=>{flat=!flat;locationId=flat?-1:-2;newGame(0);training()},fill:()=>{fill();closePanel()},bind:bindings,shake:()=>{shake=!shake;pauseMenu()},next:()=>{const fresh=G.end?.match;G.next();setBout(!fresh);closePanel()},home:()=>newGame(0)};
 document.addEventListener('click',e=>{
- let b=e.target.closest('button');if(!b)return;unlock();b.blur();
+ let b=e.target.closest('button');if(!b)return;unlock();b.blur();if(draft&&!$('card').contains(b)&&!['pause','settings','keys','full','sound'].includes(b.id)){e.preventDefault();return}
  if(b.dataset.mode!=null){let m=+b.dataset.mode;if(!m&&(G.mode||G.rows)){squads=null;newGame(0)}else select(m);return}
  let s=b.dataset.action;
+ if(s?.startsWith('cfg-'))return configAction(s.slice(4));
  if(s==='book')return book();
  if(/^form[012]$/.test(s))return book(folio.k,folio.r,folio.t,+s[4]);
  if(/^hero[0-9]$/.test(s))return book(+s[4],0,0,folio.path);
@@ -607,10 +688,10 @@ document.addEventListener('click',e=>{
   brawl=previewChaos;locationId=+s.slice(5);if(locationId===-3)locationId=1+Math.floor(Math.random()*(realms.length-1));
   flat=locationId===-1;return returnMap?returnMap():newGame(G.mode)
  }
- if(/^hd[1-4]$/.test(s)){display.quality=+s[2];keepView();draw();viewSettings();return}
- if(s?.startsWith('view')&&s!=='viewSettings'){
-   const key=s.slice(4);if(key==='shake')shake=!shake;else display[key]=!display[key];keepView();viewSettings();return
- }
+
+
+
+
  if(s?.startsWith('pick'))actions.pick(s);
  else if(s?.startsWith('key')){waitKey=[+s[3],+s.slice(4)];
  document.querySelectorAll('.binds button').forEach(el=>el.classList.toggle('selected',el===b));
@@ -620,9 +701,10 @@ document.addEventListener('click',e=>{
  else if(s?.startsWith('dummy')){record=loop=false;G.drill='';G.dummy=+s[5];G.lab=null;G.tryBlock=null;if(!G.dummy)Object.assign(G.p[1],{hold:false,block:0,guardAge:0,parry:0,buf:[]});heads();training()}
  else if(actions[s])actions[s]();
 });
-$('sound').onclick=()=>{enabled=!enabled;icon('sound',enabled?'sound':'mute');if(enabled){unlock();tone(690,550,.17,.08)}};
+$('sound').onclick=()=>{if(draft)return configAction('enabled');enabled=!enabled;keepView();icon('sound',enabled?'sound':'mute');if(enabled){unlock();tone(690,550,.17,.08)}};
 $('keys').onclick=()=>bindings();
-$('pause').onclick=()=>paused?actions.close():pauseMenu();
+$('settings').onclick=()=>settings();
+$('pause').onclick=()=>panel==='settings'?exitSettings():paused?actions.close():pauseMenu();
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{dialog('full','全屏提示','<p>当前预览窗口限制全屏。请在独立浏览器窗口打开游戏。</p>'+row(button('返回游戏','close')))}};
 function input(i,j,down){
  const k=ids[j];if(!k)return;
@@ -639,7 +721,10 @@ function key(e){
  if(!validCode(code)||['KeyT','KeyB','KeyF'].includes(code)){$('msg').textContent='此键已保留。可用其他字母、数字、方向、空格、Shift 或鼠标键。';return}
  rebind(code);return
  }
- if(panel==='custom'&&e.target.type==='range'&&code!=='Escape'&&code!=='Enter')return;
+ if(panel==='settings'&&code!=='Escape'){
+   if(on&&code==='Enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();configAction('save')}
+   return
+ }
  if(on&&!e.repeat){
  if(code==='Escape'){e.preventDefault();if(panel==='end')return;$('pause').click();return}
  if(paused){
