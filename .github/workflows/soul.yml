@@ -1,60 +1,31 @@
-name: Soul 0.8.18 verification and publication
+name: PixelFX reference
 on:
   push:
-    branches: [dev-v0818-free]
+    branches: [dev-v090-asura]
 permissions:
   contents: write
 jobs:
-  verify:
+  render:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Verify scripts and build
-        run: |
-          for f in src/*.js src/*/*.js client.js; do node --check "$f"; done
-          node tests/soul.cjs
-          mkdir baseline
-          git archive e7793d2206bd97fec25cba7911a303d35bbfb0a4 src assets style.css index.html client.js build.py | tar -x -C baseline
-          (cd baseline && python3 build.py && mv *v0.8.12.html ../old.html)
-          python3 build.py
-
-      - name: Compare both games in Chrome
-        run: |
-          sudo timeout 25 apt-get -o Acquire::Retries=1 -o Acquire::https::Timeout=10 update -qq || echo "Using existing package index"
-          sudo timeout 180 apt-get -o Acquire::Retries=2 install -y --no-install-recommends fonts-noto-cjk
-          export CHROMIUM=$(which google-chrome)
-          google-chrome --version
-          timeout 320 node tests/browser-jianghu.cjs old.html *v0.8.18.html
-      - name: Compose comparison
-        run: |
-          python3 -m pip install Pillow imageio-ffmpeg
-          python3 tests/compare-jianghu.py
-          "$(python3 -c 'import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())')" -loglevel error -framerate 30 -i movie/%d.jpg -pix_fmt yuv420p -c:v libx264 -movflags +faststart highlights.mp4
-          mkdir -p evidence
-          cp new*.jpg old*.jpg *.html.json motion.jpg preview.jpg comparison.jpg highlights.mp4 *v0.8.18.html evidence/
+          repository: patch-gg/pixelfx
+          ref: 5294518ce7c72e48b6100a744596e0acf57f2826
+          path: pixelfx
+          persist-credentials: false
+      - run: |
+          cd pixelfx
+          node tools/render.mjs fire/torch
+          node tools/list.mjs slam
+          node tools/render.mjs fire/torch melee/heavy-cleave melee/hammer-smash impacts/ground-slam shadow/dark-explosion melee/claw-swipe impacts/crit-hit --no-actor --sheet --fps 16 --zoom 1
+          node tools/check.mjs melee/heavy-cleave
+          python3 -m pip install Pillow
+          python3 ../tests/fxpack.py
+          cd ..
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          cp *v0.8.18.html evidence/game.html
-          base64 -w0 mini.jpg > evidence/mini.txt
-          base64 -w0 preview.jpg > evidence/preview.txt
-          base64 -w0 motion.jpg > evidence/motion.txt
           git add -f evidence
-          git commit -m "Record browser evidence for $GITHUB_SHA"
+          git commit -m 'PixelFX sheets'
           git push origin HEAD:refs/heads/evidence-nine-$GITHUB_RUN_ID
-      - name: Publish verified v0.8.18
-        if: github.event.head_commit.message == '发布 v0.8.18 快意恩仇'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          git archive --format=zip -o MaoYingZhuan-v0.8.18.zip "$GITHUB_SHA" src assets tests index.html client.js style.css build.py README.md CHANGELOG-v0.8.18.md QA-v0.8.18.md
-          cp *v0.8.18.html MaoYingZhuan-v0.8.18.html
-          cp *v0.8.18.html.json browser-v0.8.18.json
-          if gh release view v0.8.18 >/dev/null 2>&1; then exit 0; fi
-          gh release create v0.8.18 --target "$GITHUB_SHA" --title "猫影传 · 八门 v0.8.18「快意恩仇」" --notes-file CHANGELOG-v0.8.18.md MaoYingZhuan-v0.8.18.html MaoYingZhuan-v0.8.18.zip browser-v0.8.18.json comparison.jpg highlights.mp4 QA-v0.8.18.md
-          gh release view v0.8.18 --json url,assets,tagName
