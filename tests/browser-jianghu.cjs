@@ -52,6 +52,28 @@ async function exercise(){
  $('opt_hp1').value=2200;$('opt_hp1').oninput();check(draft.r.hp2===2200,'sync');
  $('opt_hp1').nextElementSibling.click();check(draft.r.hp2===1300,'defaults');
  exitSettings();newGame(2);check(G.left===5400&&G.p[1].life===G.p[0].life,'duel');
+
+ const sample=[];
+ for(let m=0;m<5;m++){
+ const r=newPath(m,1,0,23);let frames=0,loss=0,picks=0;
+ while(r.w<=roads[m][1]){
+ let g=new Expedition(r),p=g.p[0],b=g.p[1],t=0;
+ while(t<7200&&b.life>0&&r.lamp){
+ let d=b.x-p.x,keys={l:d< -32,r:d>32};
+ if(t%10===0)g.input(0,p.beans>=4&&Math.abs(d)<100?'o':!p.cd&&Math.abs(d)<150?'i':Math.abs(d)>120?'uShot':'j',keys);
+ if(t%60===0&&p.y>b.y+40)g.input(0,'k',keys);
+ if(p.power>=100)g.input(0,'wake',keys);
+ g.tick([keys,{}]);t++;
+ if(!p.life){loss++;p.life=p.maxHP;g.end=null;g.finalCut=null}
+ }
+ frames+=t;if(!r.lamp)r.lamp=100;
+ r.xp+=14*(g.defeated||0)+(g.boss?125:g.elite?95:72);
+ let n=1+Math.floor(r.xp/100);r.xp%=100;picks+=n;
+ while(n--)gainJ(r,offerJ(r)[0]);
+ r.life=Math.min(r.max,p.life+380);r.w++;
+ }
+ sample.push([m,Math.round(frames/60),picks,loss])
+ }
  let waves=0;
  for(let m=0;m<5;m++){
  launchJ(newPath(m,m%4,m,10));
@@ -87,5 +109,5 @@ async function exercise(){
  if(paused)break
  }
  check(take.length>60,'movie');
- return {waves,count:take.length,heroes:10,modes:5,damage:G.p[1].maxHP-G.p[1].life,settings:true,cap:true,resume:true}
+ return {sample,waves,count:take.length,heroes:10,modes:5,damage:G.p[1].maxHP-G.p[1].life,settings:true,cap:true,resume:true}
 }

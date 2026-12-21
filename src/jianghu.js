@@ -21,7 +21,7 @@ treasure='照夜剑 玄甲印 归元玉 灵狐铃'.split(' '),
 medals=['初试锋芒','破境斩将','三脉合流','问鼎江湖','十境皆破'];
 const jKey='mao.jianghu.812.',jMemory={};
 let jDisk=true,jSlot=0,jMode=0,jRank=1,jHero=0;
-function getJ(k){try{return JSON.parse(localStorage.getItem(jKey+k))||jMemory[k]}catch{return jMemory[k]}}
+function getJ(k){if(!jDisk&&k in jMemory)return structuredClone(jMemory[k]);try{return JSON.parse(localStorage.getItem(jKey+k))||jMemory[k]}catch{return jMemory[k]}}
 function putJ(k,v){jMemory[k]=structuredClone(v);try{localStorage.setItem(jKey+k,JSON.stringify(v))}catch{jDisk=false}}
 function journal(){return getJ('book')||{seen:[],boss:[],loot:[],won:[],stars:[]}}
 function enterJ(group,id){const b=journal();if(!b[group].includes(id)){b[group].push(id);putJ('book',b)}}
