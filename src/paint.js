@@ -729,7 +729,8 @@ function roninPanel(p,t){
  }
  dot(w*.23,h*.5,h*.65,col);
  c.save();c.translate(w*.24,h*.46);c.scale((ult?3.45:2.35)+.016*age,(ult?3.45:2.35)+.016*age);
- celActor({...p,x:0,y:title?48:41,d:1,a:'',awake:form?20:0,school:form,veil:0,stun:0,hold:false,walk:0,down:0,wasHit:0,ground:true,dash:0},t,false,false);
+ if(p.kind===8)face60(8,col,'attack',t,6);
+ else celActor({...p,x:0,y:title?48:41,d:1,a:'',awake:form?20:0,school:form,veil:0,stun:0,hold:false,walk:0,down:0,wasHit:0,ground:true,dash:0},t,false,false);
  c.restore();
  poly('#071123ea',w*.36,h,w*.47,0,w,0,w,h);
  for(let j=0;j<4;j++)skyStroke([w*.34+4*j,h,w*.45+4*j,0],col,1);
@@ -1650,6 +1651,13 @@ function legendSky(p,o,t){
    }
    if(f>=0)for(let i=0;i<3;i++)slice(i*rad/6,156,2);
  }else if(k===8){
+   if(p.aspect===2)for(let i=0;i<8;i++){
+     c.save();c.translate(x,y);c.rotate(i*rad/8+t*.04);
+     const r=230-103*q;
+     poly('#71239aaa',r-89,0,r+28,-16,r+12,0,r+28,16);
+     poly('#f5d7ff',r-89,0,r+28,-16,r-3,-2);
+     skyStroke([r-80,0,r+10,4,r+28,16],'#dc83ff',2);c.restore()
+   }
    if(p.aspect===2)for(let i=-3;i<=3;i++)skyStroke([x-320,y+i*52,x+320,y-i*52],i?'#d486ffab':'#fff4ff',i?2:4);
    for(let i=0;i<6;i++){
      const a=t*.047+i*rad/6;

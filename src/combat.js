@@ -771,6 +771,7 @@ class Arena{
  if(a==='vortexEnd')applyState(o,'root',Math.round(36*controlScale(o)));
 
  if(a==='scroll5'){o.vx=Math.sign(o.x-p.x)*9;o.vy=-4;o.ground=false;o.fall=true}
+ const shattered=source===7&&o.ice>0&&o.rime>0&&['low','j5'].includes(a);
  if(o.ice&&!(source===7&&frostFrames[a])){
    if(o.rime){
      meltSnow(o);
@@ -822,7 +823,7 @@ class Arena{
  if(this.relic&&o.life)fracture(this,p,o,a,fin>=0,heavy);
  if(source===7&&frostFrames[a])snowBind(this,p,o,a,bolt);
  if(p.kind===4&&source===4)moonHit(this,p,o,a,dam,bolt);
- if(p.kind>=4&&source===p.kind)heroImpact(this,p,o,a,dir,bolt);
+ if(p.kind>=4&&source===p.kind)heroImpact(this,p,o,a,dir,bolt,shattered);
  if(a==='low')lowImpact(this,p,o,dir);
  if(a==='shot'&&bolt?.ox!=null)rangedImpact(this,p,o,bolt,dir);
  if(!(source===7&&a==="sky7")&&(o.lifts>=3||o.chain>=12)){o.ice=0;o.inv=60;o.vy=4;o.fall=true;o.stun=50}

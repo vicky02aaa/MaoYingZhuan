@@ -81,7 +81,7 @@ class Squad extends Arena{
   }else if(k==='wake'){
    if(p.power===100&&!p.awake){p.power=0;p.awake=480;
      p.cd=awakeCD(p,p.cd);p.extraCD=awakeCD(p,p.extraCD);
-     if(p.kind===7||p.kind===8)p.meter=3;
+     if(p.kind===8)p.meter=3;
      if(crimsonNames[p.kind]){p.school=b.u?2:1;p.drawAt=this.t}
      if(p.kind===6){p.plates=p.meter=3;p.forge=p.fracture=0;p.inv=Math.max(8,p.inv)}
      if(p.kind===7){p.meter=3;p.inv=Math.max(p.inv,8)}
@@ -389,7 +389,7 @@ function heroDamage(p,o,a,dam){
  if(k===9&&!p.stance&&a==='grab')dam+=12;
  return dam
 }
-function heroImpact(g,p,o,a,d,bolt){
+function heroImpact(g,p,o,a,d,bolt,shattered=false){
  const k=p.kind;
  if(k===6){
    if(a==='second'){o.vx=-d*1.5;o.vy=-6;o.ground=false;o.lifts++}
@@ -419,14 +419,15 @@ function heroImpact(g,p,o,a,d,bolt){
  if(k===7&&a==='j3'&&crimsonArt(g,p,'hoar'))snowMark(o,1);
  if(k===8&&a==='j3'&&crimsonArt(g,p,'fang'))venom(p,o);
  if(k===7&&p.aspect===1&&['j1','j4'].includes(a))snowMark(o,1);
- if(k===7&&p.aspect===2&&['j5','low'].includes(a)&&o.shards){p.meter=Math.min(3,p.meter+1);g.note(p,'碎晶 · 雪瓣')}
+ if(k===7&&p.aspect===2&&shattered){p.meter=Math.min(3,p.meter+1);g.note(p,'碎晶 · 雪瓣')}
  if(k===8){
    const form=bolt?.aspect??p.aspect;
    if(['shot',openers[k],'snare','second','rush'].includes(a)||form===2&&['j2','j4'].includes(a))venom(p,o,form===1&&a==='shot'?2:1);
-   if(a==='extra')p.detonated=!!o.states.poison;
+   const reapply=a==='extra'&&o.states.poison&&crimsonArt(g,p,'sting');
    if((a==='extra'||a==='j5'&&form===1)&&o.states.poison){
      g.fx('notice',o.x,o.y-76,d,8,'蚀心 ×'+(o.states.poison.layers||1),24);delete o.states.poison
    }
+   if(reapply)venom(p,o);
    if(a==='sky8'&&form===1)venom(p,o,3);
    if(a==='sky8'&&form===2){applyState(o,'seal',90);p.veil=18}
  }
@@ -439,7 +440,7 @@ function heroImpact(g,p,o,a,d,bolt){
    if(k===5){o.vy=9;o.ground=false;o.fall=true;if(p.bladeForm===2&&!o.bounced){o.vx=17*d;o.vy=-3;o.rebound=2}}
    if(k===6){o.vx=d*9;o.vy=-3;o.ground=false;o.fall=true;applyState(o,'weak',100)}
 
-   if(k===8){if(crimsonArt(g,p,'sting')&&p.detonated)venom(p,o);p.detonated=false;applyState(o,'seal',120)}
+   if(k===8)applyState(o,'seal',120)
    if(k===9){o.vx=d*9;o.fall=true;o.vy=-6;o.ground=false}
    p.meter=0
  }
@@ -469,7 +470,7 @@ function snowBind(g,p,o,a,bolt){
  const frames=ult?180:Math.round((frostFrames[a]+(a==='extra'?p.meter*10:0)+old*6)*controlScale(o));
  o.ice=Math.max(o.ice,frames);o.stun=Math.max(o.ice,o.stun);o.vx=o.vy=o.rebound=0;o.fall=false;
  o.thaw=0;applyState(o,'cold',o.ice+120);
- g.fx('notice',o.x,o.y-76,p.d,7,ult?'永夜 · 冰封 3 秒':'霜痕 ×'+o.rime,23)
+ g.fx('notice',o.x,o.y-76,p.d,7,ult?'冰封 3 秒':'霜痕 ×'+o.rime,23)
 }
 // 上挑、下扫、对空远招、贴地远招。派生沿用普攻和远招的输入节奏。
 const branches=[
