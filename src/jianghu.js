@@ -23,7 +23,7 @@ mix={'03':'火旋风','47':'冰狱','57':'感电','37':'蒸腾','34':'融化','1
 traits='强攻 健体 调息 轻身 贯气 会心 续命 破阵 凝神 返照 追击 余韵 传功 变招 越界'.split(' '),
 bonus=['招式增伤 8%','气血上限 +100，恢复增量的一半','每秒回气 3','冲刺冷却加快','技能冷却加快','每五击追加 55 伤害','过关多恢复 15','对杂兵增伤 35%','每击多积攒 2 觉醒','三成血以下每秒恢复 6','每三击追打最近目标','元素印记延长 2 秒','借用对应侠客的远招，每六击触发','技能衍生环形冲击','每八击免去技能冷却'],
 treasure='照夜剑 玄甲印 归元玉 灵狐铃'.split(' '),
-medals=['初试锋芒','破境斩将','三脉合流','问鼎江湖','十境皆破'];
+medals=['初试锋芒','破境斩将','五式合流','问鼎江湖','十境皆破'];
 const jKey='mao.jianghu.812.',jMemory={};
 let jDisk=true,jSlot=0,jMode=0,jRank=1,jHero=0;
 function getJ(k){if(!jDisk&&k in jMemory)return structuredClone(jMemory[k]);try{return JSON.parse(localStorage.getItem(jKey+k))||jMemory[k]}catch{return jMemory[k]}}
@@ -143,7 +143,7 @@ class Expedition extends Duel{
  const p=this.p[0];this.chainJ=this.age<(this.chainTime||0)?this.chainJ+1:1;this.chainTime=this.age+320;
  this.drops.push({x:o.x,y:o.y-27,t:24});
  p.qi=Math.min(100,p.qi+2);if(this.defeated%3===0)this.heal(20);
- if(o.job===15){this.heal(65);chargeSoul(p,10)}
+ if(o.job===15){mobFlash(this,o,o.x);this.heal(65);chargeSoul(p,10)}
  this.fx('hit',o.x,o.y-24,1,2,'',10)
  }
  reap(){
@@ -224,7 +224,7 @@ class Expedition extends Duel{
  damage(o,n){
  if(o.crown?.change||o.life<=0||o.inv||o.phaseTime||this.finalCut)return;
  if(this.run.d===3&&!o.crown)n*=1.2;if(this.run.d&&this.boons.length>8)n*=Math.max(.28,1/(1+(this.boons.length-8)*[0,.019,.033,.038][this.run.d]));
- o.life=Math.max(0,o.life-Math.round(n*(o.crown?.broken?1+o.crown.expose:1)*(o.crown?[.60,.72,.96,1][this.run.d]:1)));o.flash=5;
+ o.life=Math.max(0,o.life-Math.round(n*(o.crown?.broken?1+o.crown.expose:1)*(o.crown?[.48,.72,.96,1][this.run.d]:1)));o.flash=5;
 
  }
  heal(n){
@@ -282,7 +282,7 @@ class Expedition extends Duel{
  const limit=Math.ceil(o.maxHP*(p.boost?[.10,.05,.035,.025]:[.08,.04,.025,.015])[this.run.d]);
  o.life=Math.max(o.life,hp-limit)
  }else{
- const rate=[.62,.72,.96,1][this.run.d]*(o.crown.broken?1+o.crown.expose:1);
+ const rate=[.50,.72,.96,1][this.run.d]*(o.crown.broken?1+o.crown.expose:1);
  o.life=Math.max(0,hp-Math.max(1,Math.round((hp-o.life)*rate)))
  }
  fracture(this,finishers.includes(a)?60:tierOf(a)===2?35:tierOf(a)===1?18:a==='shot'?5:a==='j5'?15:4);
@@ -407,7 +407,6 @@ class Expedition extends Duel{
  if(!this.end&&!this.freeze&&!this.drop&&!this.intro&&!this.finalCut)this.advance();
  if(this.boss)p.life=Math.min(prior,p.life);
  if(this.king){
- p.life=Math.min(prior,p.life);
  b.life=Math.max(b.life,Math.floor(b.maxHP*fateGate(this.king)));
  }
  if(this.affixes?.includes(11))for(let z of [b,...this.mobs])if(z.rank90&&!z.life&&!z.lastStand){z.life=Math.ceil(z.maxHP*.1);z.lastStand=true;this.finalCut=null;this.end=null;this.wins=[0,0]}
@@ -424,7 +423,7 @@ class Expedition extends Duel{
  for(const o of this.targets())if(o.enemy){
  if(o!==b)littleCat(o,this.t);
  c.fillStyle='#302432';c.fillRect(o.x-14,o.y-47,28,3);c.fillStyle=o.job>=16?'#ff8c60':'#ffce82';c.fillRect(o.x-14,o.y-47,28*o.life/o.maxHP,2)
- if(o.rank90)sign(o.x,o.y-59,'精英','#ffbc50');
+ if(o.rank90)sign(o.x,o.y-59,'精英 · '+(this.affixes?.length?affix90[this.affixes[0]]:'护卫'),'#ffbc50');
  }
  for(const d of this.drops){c.fillStyle='#ffe47b';c.beginPath();c.arc(d.x,d.y,3,0,7);c.fill()}
  if(this.chainJ>=5&&this.age<this.chainTime){c.save();c.font='bold 14px serif';c.fillStyle='#15262e';c.fillRect(p.x-50,p.y-103,100,22);c.fillStyle='#ffcf76';c.fillText(this.chainJ+'  '+(this.chainJ>=100?'天下无双':this.chainJ>=50?'一骑当千':this.chainJ>=30?'横扫千军':this.chainJ>=20?'所向披靡':this.chainJ>=10?'势如破竹':'连斩'),p.x,p.y-87);c.restore()}
@@ -599,7 +598,7 @@ function handleJ(s){
 function clockJ(ms){
  const r=G.run;if(!r||r.phase==='over'||paused&&panel!=='jPick')return;
  let old=r.ms;r.ms+=Math.max(0,ms);
- if(r.ms+(r.legacyClock?0:r.elapsed||0)>=1200000){r.ms=Math.max(0,1200000-(r.elapsed||0));return finishJ(false,'时限已至 · 本局结算')}
+ if(r.ms+(r.legacyClock?0:r.elapsed||0)>=1200000){r.ms=Math.max(0,1200000-(r.legacyClock?0:r.elapsed||0));return finishJ(false,'时限已至 · 本局结算')}
  if(Math.floor(old/5000)!==Math.floor(r.ms/5000))saveJ()
 }
 window.addEventListener('pagehide',()=>{if(G.run)saveJ()});

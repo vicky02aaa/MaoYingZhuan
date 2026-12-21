@@ -349,11 +349,8 @@ class Arena{
  if(key==='wake'){this.action(p,cmd);return}
  if(key==='escape'){if(p.stun||p.down||p.ice||p.toss||p.states.root)this.action(p,cmd);return}
  if(this.freeze||this.slow||p.stun&&!p.down||p.block||p.down&&key!=='k')return;
- const prev=p.buf[0];
- if(prev&&prev.key!==key&&['j','lDash'].includes(key)&&['j','lDash'].includes(prev.key)){
-   p.buf=[{...(key==='j'?cmd:prev),dashKey:key==='lDash'?cmd:prev}];return
- }
- p.buf=[cmd]
+ if(p.down&&key==='k'&&p.down>=14){p.down=p.stun=0;p.inv=Math.max(p.inv,18);this.fx('notice',p.x,p.y-62,p.d,p.kind,'受身');return}
+ if(this.reversal?.actor!==p)this.action(p,cmd)
  }
  think(){
  const [a,b]=this.p,dx=a.x-b.x,d=Math.abs(dx),dy=a.y-b.y;
@@ -652,18 +649,8 @@ class Arena{
  if(!p.broken&&p.guard===0&&!p.block)p.guard=50;
  if(!p.stun&&!p.down){p.grabbed=false;p.chain=p.damage=p.lifts=p.rebound=0;p.bounced=false;p.floorUsed=p.floorPending=false;o.floorChase=0;o.evaded=false}
  if(p.hold&&!k.s){p.lock=12;p.hold=false;p.parry=0}
- if(p.down&&p.down>=14&&p.buf.some(b=>b.key==='k')){
- p.down=0;p.stun=0;p.inv=Math.max(p.inv,18);p.buf=[];this.fx('notice',p.x,p.y-62,p.d,p.kind,'受身')
- }else if(p.down===1){p.inv=Math.max(p.inv,19)}
- // 同帧先按普攻再按方向也识别，保留更早输入的方向快照。
- for(const cmd of p.buf)if(cmd.key==='j'&&cmd.frame===this.t-1&&!cmd.side&&(k.l||k.r)){
-   cmd.side=true;cmd.x=x
- }
- const cmd=p.buf[0];p.buf=[];
- if(cmd){
-   if(cmd.dashKey)this.action(p,cmd.dashKey);
-   this.action(p,cmd)
- }else if(fired&&k.uShot&&!k.s&&!p.a&&!p.dash&&p.qi>=15)
+ if(p.down===1)p.inv=Math.max(p.inv,19);
+ if(fired&&k.uShot&&!k.s&&!p.a&&!p.dash&&p.qi>=15)
    this.action(p,{key:'uShot',x:0,u:k.u});
  const free=!p.stun&&!p.down&&!p.dash&&!p.a&&!p.block;
  if(free&&k.s&&p.ground){p.hold=true}
@@ -690,7 +677,7 @@ class Arena{
    if(p.charge===10||p.charge===35)this.fx('notice',p.x,p.y-72,p.d,2,p.charge===35?'满炉':'聚焰',15);
    if(p.charge===20)this.fx('notice',p.x,p.y-72,p.d,2,'炉心 · 破防',20)
  }
- if(p.kind>=4&&a===openers[p.kind]&&!p.nine?.row&&roster[p.kind].hold&&p.f===4&&k.i&&p.charge<45&&!p.buf.some(v=>v.key==='i')){
+ if(p.kind>=4&&a===openers[p.kind]&&!p.nine?.row&&roster[p.kind].hold&&p.f===4&&k.i&&p.charge<45){
    p.charge++;p.f--
  }
  p.f++;
@@ -811,7 +798,7 @@ class Arena{
    o.floorChase=18;this.fx('notice',p.x,p.y-52,p.d,p.kind,'弹地',16)
  }
  if(p.ground&&p.fall){p.fall=false;p.down=18;p.stun=0;
- if(p.buf.some(b=>b.key==='k')){p.buf=[];p.down=0;p.inv=18;this.fx('notice',p.x,p.y-62,p.d,p.kind,'受身')}}
+}
  }
  box(p){
  if(!p.a)return null;

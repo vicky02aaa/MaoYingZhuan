@@ -36,12 +36,13 @@ async function run(){
  await js('let before=newPath(0,3,4,24);before.w=50;launchJ(before);G.intro=0;draw();true');await snap('king');
  await js('royalCast(G,3);G.p[0].x=390;for(let n=0;n<G.king.wind+6;n++)emperorTick(G);draw();true');await snap('final');
  await js('launchJ(newPath(0,1,0,20));for(let i=0;i<125;i++)updateGame();draw();true');await snap('battle');
- await js("G.run.phase='pick';G.run.choices=offerJ(G.run);G.run.remaining=1;pickJ();true");await snap('pick');
+ await js("newGame(0);let opening=newPath(0,3,4,24);opening.phase='pick';opening.opening=true;opening.remaining=1;opening.found=-1;opening.choices=offerJ(opening);launchJ(opening);true");await snap('pick');
  await js('newGame(0);putJ(0,null);true');continue
  }
  await js('Promise.all(Object.values(tImages).map(i=>i.decode())).then(()=>true)');
  const result=await js('('+exercise.toString()+')()');
  console.log('PASS',JSON.stringify(result));fs.writeFileSync(file+'.json',JSON.stringify(result));
+ await js("newGame(0);let opening=newPath(0,3,4,24);opening.phase='pick';opening.opening=true;opening.remaining=1;opening.found=-1;opening.choices=offerJ(opening);launchJ(opening);true");
  await snap('pick');
  await js("handleJ('jhPick0');for(let i=0;i<152;i++)updateGame();draw();true");await snap('battle');
  await js("let trial90=newPath(0,3,4,24);trial90.w=50;launchJ(trial90);G.intro=0;draw();true");await snap('king');
@@ -89,10 +90,14 @@ function exercise(){
  if(frames%2900===0)draw()
 }
 runs.push([m,r.w,r.phase,frames,r.life,r.max,r.kills,r.cards.length,timeJ(r),G.king?.phase,G.king?.dead,G.p[1].life,r.kills,style,ticks,G.p[0].life,!!G.cleared&&r.w===length90(r)]);}
- check(runs.every(x=>x[1]>=6&&x[2]==='over'||x[2]==='retry'),'runs '+JSON.stringify(runs));
+ check(runs.every(x=>x[1]>=6&&['over','retry'].includes(x[2]))&&runs.slice(4).every(x=>x.at(-1)),'runs '+JSON.stringify(runs));
  check(archive90.length===405,'pool');
  for(let id=150;id<555;id++){const r=newPath(0,1,1);r.choices=[id];gainJ(r,id);const z=new Expedition(r);z.proc(z.p[1],'j1',25);check(Number.isFinite(z.p[1].life),'card '+id)}
 const reports=[];
+ const trial=newPath(0,3,0);trial.w=50;
+ const q=new Expedition(trial),[hero,king]=q.p;q.intro=0;hero.x=king.x-60;royalCast(q,3);q.king.frame=q.king.wind-1;emperorTick(q);
+ hero.power=100;q.input(0,'wake');emperorTick(q);check(!q.king.lock&&!hero.stun&&hero.awake,'wake release');
+ const free=new Expedition(newPath(0,1,1));free.intro=0;free.input(0,'j');check(free.p[0].a&&!free.p[0].buf.length,'immediate');
  for(let d=0;d<4;d++){
  const r=newPath(0,d,0,33);check(r.max===1000,'start');r.w=length90(r);r.life=504;launchJ(r);G.intro=0;
  const h=G.king,[p,b]=G.p;
@@ -108,7 +113,7 @@ const reports=[];
  if(throws912[k]){
  check(H.lock,'capture '+k);let limit=150;while(H.lock&&--limit)emperorTick(g);
  check(limit>0&&v.inv>=48&&H.safe&&v.tilt912===0,'release '+k);
- check(v.life===1000-Math.round(tyrantSkills[k][4]*[.55,.83,1.02,1.23][d]),'budget '+v.life+' '+k);
+ check(v.life===1000-Math.round(tyrantSkills[k][4]*[.55,.83,1.02,1.16][d]),'budget '+v.life+' '+k);
  v.inv=H.safe=0;v.phaseTime=20;royalCast(g,k);H.frame=H.wind-1;v.x=H.zones[0].x;emperorTick(g);check(!H.lock,'phase');
  count++
  }else check(v.life<1000,'miss '+k+' '+v.life)

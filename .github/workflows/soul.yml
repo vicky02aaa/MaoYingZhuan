@@ -45,6 +45,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           cp *v0.9.12.html evidence/game.html
+          base64 -w0 clip.gif > evidence/clip.txt
           base64 -w0 poses.jpg > evidence/poses.txt
           base64 -w0 mini.jpg > evidence/mini.txt
           base64 -w0 preview.jpg > evidence/preview.txt
@@ -52,6 +53,7 @@ jobs:
           base64 -w0 frames.jpg > evidence/frames.txt
           base64 -w0 newking.jpg > evidence/king.txt
           base64 -w0 newfinal.jpg > evidence/final.txt
+          sha256sum evidence/game.html
           split -b 720000 evidence/game.html evidence/partial-
           git add -f evidence
           git commit -m "Record browser evidence for $GITHUB_SHA"

@@ -161,7 +161,10 @@ function tigerBody(o,t){
  c.restore();
  const grab=k===3?hit*101:k===5?hit*63:k===6?hit*42:0;
  if(h.lock){
- const L=h.lock,ax=cap(L.x,-86,86),ay=cap(L.y+30,-88,38);
+ const L=h.lock;
+ const lift=k===12?Math.sin(Math.min(1,L.u/.77)*Math.PI)*72:0;
+ const X=L.x/1.06-5*hit,Y=(L.y-29+lift)/1.06+60-hit*8-f*1.6;
+ const ax=cap(X*Math.cos(.14*hit)+Y*Math.sin(.14*hit),-92,92),ay=cap(Y*Math.cos(.14*hit)-X*Math.sin(.14*hit),-98,48);
  arm(-25,-45,ax*.42-14,ay*.47-8,ax,ay);
  for(let j=-1;j<=1;j++)stroke(lit,2,ax-4,ay+j*5,ax+10,ay+j*6,ax+14,ay+j*4)
  }else if(!overhead||prep<.3)arm(-25,-45,-43,-11,-24+grab,2-21*hit);
@@ -282,7 +285,7 @@ function emperorTick(g){
  a.hit=true;
  const grab=throws912[k],heavy=k===9;
  if(p.parry&&!grab&&!heavy){fracture(g,35);p.beans=Math.min(6,p.beans+1);p.parry=0;return}
- const n=Math.round(tyrantSkills[k][4]*[.55,.83,1.02,1.23][r.d]*(p.hold&&!grab&&!heavy?.24:1)*(1-g.armor));
+ const n=Math.round(tyrantSkills[k][4]*[.55,.83,1.02,1.16][r.d]*(p.hold&&!grab&&!heavy?.24:1)*(1-g.armor));
  if(grab){
  if(h.safe||p.down)return;
  h.lock={tick:0,step:0,total:n,left:n,start:[0,(p.x-b.x)*d,310-p.y,0],bx:b.x,px:p.x,d,awake:!!p.awake};
@@ -427,6 +430,7 @@ function fateOverlay(g){
  }
  if(u>.18&&u<.82)ring(x,y,17+Math.sin(t*.28)*3,16,'#ffd277',1.5)
  }
+ c.save();if(L)c.translate(0,237);
  const life=cap((b.life-(h.layer-1)*h.unit)/h.unit,0,1),gold='#ffda8e';
  const status=h.dead?'霸皇陨落':h.change?'破甲 · '+fateNames[h.phase-1]:h.broken?'破韧 '+(h.broken/60).toFixed(1)+' 秒 · 增伤 '+Math.round(h.expose*100)+'%':k<0?'绝命领域 · 禁疗':tyrantSkills[k][0]+' · '+(L?'觉醒可挣脱':h.frame<h.wind?tyrantSkills[k][5]:'反击时机');
  c.fillStyle='#120e1ee6';c.fillRect(180,79,280,37);
@@ -436,4 +440,11 @@ function fateOverlay(g){
  c.fillStyle=h.layer===1?'#ff3728':'#c82c40';c.fillRect(188,97,228*life,8);c.fillStyle='#ff9965';c.fillRect(188,97,228*life,2);
  c.fillStyle=h.broken?'#86ffe1':gold;c.fillRect(188,108,228*(h.broken?h.broken/h.pause:h.guard/h.breakMax),3);
  c.font='bold 15px serif';c.fillStyle=gold;c.fillText('×'+(h.dead?0:h.layer),437,108);
+ c.translate(166,97);c.fillStyle='#160f1d';c.strokeStyle=gold;c.lineWidth=1.4;
+ c.beginPath();c.moveTo(-17,-15);c.lineTo(-6,-10);c.lineTo(0,-16);c.lineTo(6,-10);c.lineTo(17,-15);c.lineTo(14,6);c.lineTo(0,17);c.lineTo(-14,6);c.closePath();c.fill();c.stroke();
+ for(let side of [-1,1]){
+ c.save();c.scale(side,1);c.fillStyle='#f55b35';c.beginPath();c.moveTo(2,2);c.lineTo(12,-4);c.lineTo(9,2);c.fill();
+ c.fillStyle=gold;c.fillRect(0,-9,6,1.5);c.fillRect(0,-5,4,1.5);c.fillRect(0,6,3,2);c.restore()
+ }
+ c.fillRect(-1,-10,2,9);c.restore();
 }

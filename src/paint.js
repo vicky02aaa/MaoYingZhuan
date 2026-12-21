@@ -904,7 +904,7 @@ function render(g,debug,shake){
  for(const p of g.p)if(finishers.includes(p.a))drawHeavens(p,g.p[1-p.i],t);
  InkFX.begin(g);
  ComicFX.draw(g,'back',c);
- const order=g.p[0].a&&!g.p[1].a?[g.p[1],g.p[0]]:g.p;
+ const order=g.king?.lock||g.p[0].a&&!g.p[1].a?[g.p[1],g.p[0]]:g.p;
  for(let p of order){
  let y=310;if(!g.flat)for(let [l,r,h,,active] of (g.tiles||pads))if(active!==false&&p.x>=l&&p.x<=r&&p.y<=h)y=Math.min(y,h);
  dot(p.x,y+1,18,'#070b179a',3);
@@ -1109,6 +1109,7 @@ function render(g,debug,shake){
  }
  if(g.run)g.paintWorld();
  if(g.stage){foreground(g);c.restore()}else {if(!g.king)boundaryWalls(g);c.restore()}
+ if(g.king){c.save();c.translate(-132,0)}
  if(!g.p.some(h=>h.a==='thunder'||h.a==='blaze'))for(const p of g.p.filter(o=>!o.crown&&!o.enemy))if(p.kind>=4)legendGauge(p,g.rows);else if(p.kind===2||p.kind===3){
    const x=p.i?433:207,y=g.rows?122:108,fire=p.kind===2,col=fire?'#ff9960':'#98f4ff';
    rect(x-54,y-12,108,16,'#070f20ed');glyph(fire?'炉心':'雷印',x-30,y,col,10);
@@ -1130,9 +1131,10 @@ function render(g,debug,shake){
      poly(j<(s?p.snow:p.meter)?col:'#536170',X,y-4,X+5,y-9,X+10,y-4,X+5,y+1)
    }
  }
+ if(g.king)c.restore();
  for(const p of g.p)if(finishers.includes(p.a))skyBanner(p);
  for(const p of g.p)if(p.kind===5||crimsonNames[p.kind])roninPanel(p,t);
- if(!debug){drawPracticeLink(g,0);if(g.mode===2)drawPracticeLink(g,1)}
+ if(!debug&&!g.king?.lock){drawPracticeLink(g,0);if(g.mode===2)drawPracticeLink(g,1)}
  if(debug&&!g.mode)drawFlowPanel(g);
  c.restore()
 }

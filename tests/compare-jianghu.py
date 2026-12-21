@@ -16,5 +16,7 @@ tile(['movie/'+str(i*n//12) for i in range(12)],320,3).save('frames.jpg',quality
 
 tile(['pose'+str(i) for i in range(10)],520,2).save('moves.jpg',quality=90)
 tile(['pose'+str(i) for i in range(10)],340,2).save('poses.jpg',quality=86)
-seq=[Image.open('movie/'+str(i*n//48)+'.jpg').resize((384,216),Image.Resampling.LANCZOS) for i in range(48)]
-seq[0].save('demo.gif',save_all=True,append_images=seq[1:],duration=190,loop=0,optimize=False)
+seq=[Image.open('movie/'+str(i*n//75)+'.jpg').resize((352,198),Image.Resampling.LANCZOS) for i in range(75)]
+seq[0].save('demo.gif',save_all=True,append_images=seq[1:],duration=230,loop=0,optimize=True)
+mini=[Image.open('movie/'+str(i*2)+'.jpg').resize((400,225),Image.Resampling.LANCZOS) for i in range(29)]
+mini[0].save('clip.gif',save_all=True,append_images=mini[1:],duration=75,loop=0,optimize=True)
