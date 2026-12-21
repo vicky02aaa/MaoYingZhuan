@@ -61,7 +61,7 @@ class Expedition extends Duel{
  useStage(this,i+1,true);
  const [p,b]=this.p;
  Object.assign(p,{maxHP:r.max,life:r.life,beans:r.beans,power:r.power});
- b.maxHP=b.life=Math.round((this.boss?1680:this.elite?1350:990)*(1+r.w*.055)*[.77,1,1.2,1.38][r.d]);
+ b.maxHP=b.life=Math.round((this.boss?1680:this.elite?1350:990)*[1.76,1.46,1.49,1.22,1.53][r.m]*(1+r.w*.074)*[.77,1,1.2,1.38][r.d]);
  this.title=this.boss?lords[i]:this.elite?'精英 · '+names[i]:names[i];
  this.lampX=this.width/2-160;
  for(let n=0;n<(r.m===2?0:r.m===1?4:r.m===3?3:2);n++)this.spawn(n);
@@ -123,6 +123,9 @@ class Expedition extends Duel{
  }
  sweep(){
  const p=this.p[0],box=this.box(p);
+ if(!p.a&&!p.stun&&!p.dash&&!p.keys?.l&&!p.keys?.r){
+ const target=this.nearest(p.x);if(target&&Math.abs(target.x-p.x)<105)p.d=Math.sign(target.x-p.x)||p.d
+ }
  for(const o of this.mobs)if(o.life){
  const cut=box&&this.contact(o,box)&&o.lastSwing!==this.swing;
  if(cut){
@@ -192,9 +195,9 @@ class Expedition extends Duel{
  if(--a.t>0)return true;
  const {x,k,atk}=a;this.fx('hit',x,282,1,b.kind,'',18);
  if(Math.abs(x-p.x)>a.r+9||p.inv||p.phaseTime||p.dodge||p.y<(k===6?0:243)||guardTier(this,p)>=4)return false;
- if(p.parry){p.beans=Math.min(6,p.beans+1);return false}
+ if(p.parry){p.beans=Math.min(6,p.beans+1);p.parry=0;return false}
  const n=Math.round(atk*[.6,.86,1,1.24][r.d]*(p.hold?.18:1)*(this.loot[1]?.82:1));
- p.life=Math.max(0,p.life-n);p.flash=4;
+ p.life=Math.max(0,p.life-n);p.flash=4;chargeSoul(p,n*.02);
  if(!p.hold&&!p.iron&&!guardTier(this,p)){
  p.stun=Math.max(p.stun,7);if(k===4)p.ice=40;if(k===3)p.vy=-6;
  if(k===5&&a.max!==20)this.danger(x,38,35,5,20);
@@ -221,7 +224,12 @@ class Expedition extends Duel{
  sign(o.x,o.y-61,guards[o.job],'#ffc493');c.fillStyle='#802b2a';c.fillRect(o.x-21,o.y-56,42,3);c.fillStyle='#ffac73';c.fillRect(o.x-21,o.y-56,42*o.life/o.maxHP,3)
  }
  for(const o of this.targets())if(o.jMarkUntil>this.age)sign(o.x,o.y-82,elements[o.jMark]+'印','#8ce9ec');
- if(this.boss)sign(b.x,b.y-103,this.phase===2?'破境':rites[this.zone],'#ffc15a');
+ if(this.boss){
+ c.save();c.translate(b.x,b.y-38);c.rotate(this.t*.015);
+ c.strokeStyle=this.phase===2?'#ff503d':'#d99534';c.lineWidth=1.6;
+ for(let n=0;n<6;n++){c.rotate(Math.PI/3);c.beginPath();c.arc(0,0,44+this.phase*2,.12,.85);c.stroke();c.fillStyle=c.strokeStyle;c.fillRect(43,-2,4,4)}
+ c.restore();sign(b.x,b.y-103,this.phase===2?'破境':rites[this.zone],'#ffc15a')
+ }
  if(this.loot[3]||this.fused[7]){c.save();c.translate(p.x-p.d*30,p.y-52+Math.sin(this.age/9)*5);c.fillStyle='#168577';c.beginPath();c.moveTo(-11,-12);for(let [x,y] of [[-3,-6],[3,-6],[11,-12],[8,3],[0,9],[-8,3]])c.lineTo(x,y);c.fill();c.fillStyle='white';c.fillRect(-5,-2,3,3);c.fillRect(2,-2,3,3);c.restore()}
  for(const l of this.lines){c.strokeStyle=l.color;c.lineWidth=2;c.beginPath();c.moveTo(l.x,l.y);c.lineTo(l.u,l.v);c.stroke()}
  c.restore()
@@ -254,7 +262,7 @@ function checkJ(){
  if(r.w===roads[r.m][1])return finishJ(true,'通关 · '+roads[r.m][0]);
  const pool=treasure.map((_,i)=>i).filter(i=>!r.items.includes(i));
  r.found=-1;if(pool.length&&(G.boss||G.elite||G.rand()<.28)){r.found=pool[Math.floor(G.rand()*pool.length)];r.items.push(r.found);enterJ('loot',r.found)}
- r.life=Math.min(r.max,p.life+(r.m===2?480:315)+90*G.mods[6]);r.power=p.power;r.beans=p.beans;
+ r.life=Math.min(r.max,p.life+(r.m===2?610:405)+90*G.mods[6]);r.power=p.power;r.beans=p.beans;
  r.remaining=1+Math.floor(r.xp/100);r.lv+=r.remaining-1;r.xp%=100;r.phase='pick';r.choices=offerJ(r);saveJ();pickJ()
 }
 function pickJ(){
@@ -277,7 +285,7 @@ function hubJ(){
  '<div class="jHeroes">'+names.map((z,i)=>button('<img src="'+avatars[0][i]+'">'+z,'jhHero'+i,i===jHero?'selected':'')).join('')+'</div>'+
  group(ranks,jRank,'Rank')+group([0,1,2].map(i=>'卷 '+(i+1)+' · '+(getJ(i)?'有记录':'空')),jSlot,'Slot')+
  '<p>'+(slot?names[slot.h]+'　'+jStatus(slot):'过关自动存档　·　暂停不计时　·　击破主将过关')+(b.won.length?'　已解锁还魂一次':'　首通解锁还魂')+'</p></section>'+
- row(button('启程','jhNew','primary'),slot?button('续行','jhLoad')+button('清卷','jhDel'):'',button('江湖志','jhBook'),button('离开','jhHome')))
+ row(button('启程','jhNew','primary'),slot?button('续行','jhLoad')+button('清卷','jhDel'):'',button('江湖志','jhBook'),button('导出','jhExport'),button('导入','jhImport'),button('离开','jhHome')))
 }
 function handleJ(s){
  let r=G.run,id=+s.slice(-1);
@@ -285,6 +293,9 @@ function handleJ(s){
  if(s==='jhHome'||s==='jhExit'){if(r)saveJ();newGame(0);if(s==='jhExit')hubJ();return}
  if(s==='jhPause'||s==='select')return pauseJ();
  if(s==='jhResume')return closePanel();
+ if(s==='jhExport')return packJ();
+ if(s==='jhImport')return readJ();
+ if(s==='jhApply'&&jPending){jPending.slots.forEach((v,i)=>putJ(i,v));putJ('book',jPending.book);jPending=null;return hubJ()}
  if(s==='jhLoad')return launchJ(getJ(jSlot));
  if(s==='jhRoll'&&r.reroll>0){r.reroll--;r.choices=offerJ(r);saveJ();return pickJ()}
  if(s.startsWith('jhPick')&&r.phase==='pick'){
@@ -309,3 +320,27 @@ function clockJ(ms){
  if(Math.floor(old/5000)!==Math.floor(r.ms/5000))saveJ()
 }
 window.addEventListener('pagehide',()=>{if(G.run)saveJ()});
+
+function packJ(){
+ const data={version:812,slots:[0,1,2].map(i=>getJ(i)||null),book:journal()};
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='MaoYing-812.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+}
+function verifyJ(data){
+ const int=(n,max,min=0)=>Number.isInteger(n)&&n>=min&&n<=max,
+ list=(a,max)=>Array.isArray(a)&&a.length<=max&&new Set(a).size===a.length&&a.every(i=>int(i,max-1));
+ if(data?.version!==812||data.slots?.length!==3||!Array.isArray(data.slots))return false;
+ for(const [k,n] of Object.entries({seen:150,boss:10,loot:4,won:5,stars:5}))if(!list(data.book?.[k],n))return false;
+ return data.slots.every(r=>r===null||r?.version===812&&int(r.m,4)&&int(r.h,9)&&int(r.d,3)&&int(r.w,roads[r.m][1],1)&&int(r.seed,4294967295)&&Number.isFinite(r.ms)&&r.ms>=0&&r.ms<1200000&&int(r.life,r.max,1)&&int(r.max,4000,1800)&&int(r.beans,6)&&Number.isFinite(r.power)&&r.power>=0&&r.power<=100&&int(r.xp,99)&&int(r.lv,100,1)&&int(r.kills,10000)&&int(r.lamp,100)&&int(r.reroll,2)&&int(r.revive,1)&&list(r.cards,150)&&list(r.items,4)&&(r.phase==='fight'||r.phase==='pick'&&list(r.choices,150)&&r.choices.length===3&&r.choices.every(i=>!r.cards.includes(i))&&int(r.remaining,100,1)&&int(r.found,3,-1)))
+}
+let jPending;
+function readJ(){
+ const input=document.createElement('input');input.type='file';input.accept='.json';
+ input.onchange=async()=>{
+ try{
+ const file=input.files[0];if(!file||file.size>80000)throw Error();
+ const data=JSON.parse(await file.text());if(!verifyJ(data))throw Error();
+ if(panel!=='jHub')return;
+ jPending=data;dialog('jImport','导入将覆盖三卷及江湖志',row(button('取消','jhHub'),button('导入 '+data.slots.filter(Boolean).length+' 卷','jhApply')))
+ }catch{dialog('jImport','存档无效，原记录已保留',row(button('返回','jhHub')))}
+ };input.click()
+}

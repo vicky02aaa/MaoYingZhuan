@@ -36,6 +36,7 @@ async function run(){
  const result=await js('('+exercise.toString()+')()');
  console.log('PASS',JSON.stringify(result));
  fs.writeFileSync(file+'.json',JSON.stringify(result));
+ await js('launchJ(newPath(1,1,1,20));G.intro=0;for(let i=0;i<85;i++)updateGame();draw();true');
  await snap('battle');
  fs.mkdirSync('movie',{recursive:true});
  for(let i=0;i<result.count;i+=12)(await js('take.slice('+i+','+(i+12)+')')).forEach((v,j)=>fs.writeFileSync('movie/'+(i+j)+'.jpg',Buffer.from(v.split(',')[1],'base64')));
@@ -60,7 +61,7 @@ async function exercise(){
  let g=new Expedition(r),p=g.p[0],b=g.p[1],t=0;
  while(t<7200&&b.life>0&&r.lamp){
  let d=b.x-p.x,keys={l:d< -32,r:d>32};
- if(t%10===0)g.input(0,p.beans>=4&&Math.abs(d)<100?'o':!p.cd&&Math.abs(d)<150?'i':Math.abs(d)>120?'uShot':'j',keys);
+ if(t%15===0)g.input(0,p.beans>=4&&Math.abs(d)<100?'o':!p.cd&&Math.abs(d)<150?'i':Math.abs(d)>120?'uShot':'j',keys);
  if(t%60===0&&p.y>b.y+40)g.input(0,'k',keys);
  if(p.power>=100)g.input(0,'wake',keys);
  g.tick([keys,{}]);t++;
@@ -70,7 +71,7 @@ async function exercise(){
  r.xp+=14*(g.defeated||0)+(g.boss?125:g.elite?95:72);
  let n=1+Math.floor(r.xp/100);r.xp%=100;picks+=n;
  while(n--)gainJ(r,offerJ(r)[0]);
- r.life=Math.min(r.max,p.life+380);r.w++;
+ r.life=Math.min(r.max,p.life+(m===2?610:405));r.w++;
  }
  sample.push([m,Math.round(frames/60),picks,loss])
  }
@@ -85,7 +86,7 @@ async function exercise(){
  if(waves>65)throw Error('loop');
  while(G.run.phase==='pick'){
  check(new Set(G.run.choices).size===3,'choices');
- let old=G.run.choices.join();launchJ(getJ(jSlot));check(old===G.run.choices.join(),'restore');handleJ('jhPick0')
+ check(verifyJ({version:812,book:journal(),slots:[G.run,null,null]}),'save validation');let old=G.run.choices.join();launchJ(getJ(jSlot));check(old===G.run.choices.join(),'restore');handleJ('jhPick0')
  }
  }
  }
