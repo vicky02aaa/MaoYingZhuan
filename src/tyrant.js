@@ -73,6 +73,19 @@ function tigerBody(o,t){
  if(dead)c.globalAlpha=1-fall*.84;
  c.fillStyle='#090713aa';c.beginPath();c.ellipse(0,0,65,7,0,0,7);c.fill();
  if(phase===3){c.save();c.globalAlpha=.45;for(let j=0;j<18;j++){let x=-73+8*j;shape('#ff3c20',x,-34,x+f*9,-105-(t*1.4+j*27)%94,x+18,-42)}c.restore()}
+ if(phase===3){
+ c.save();c.translate(-24,-133+f*4);c.globalAlpha=.66; c.scale(1.05,.9);
+ for(let side of [-1,1]){
+ c.save();c.scale(side,1);
+ shape('#421426',0,-55,45,-41,76,-67,67,-20,90,1,67,0,83,30,45,25,31,61,0,29);
+ stroke('#ff7b1b',3,4,-52,44,-35,72,-58,61,-20,78,-6,48,-12);
+ for(let l=0;l<3;l++)stroke('#b33121',5,60,2+l*9,33,7+l*8);
+ stroke('#ff641c',10,9,-4,43,-15);stroke('#ffe98f',4,9,-4,43,-15);
+ shape('#ffbb47',12,22,26,19,15,48);c.restore()
+ }
+ for(let l=0;l<3;l++)stroke('#ff9532',3,-18+3*l,-41+10*l,18-3*l,-41+10*l);
+ stroke('#ff9532',3,0,-48,0,-17);shape(ink,-13,8,13,8,0,17);c.restore()
+ }
  for(let j=0;j<6;j++){
  let a=j*Math.PI/3+t*.009,x=Math.cos(a)*66,y=-94+Math.sin(a)*48;
  c.save();c.translate(x,y);c.rotate(.78);shape('#46172b',-7,-7,7,-7,7,7,-7,7);stroke(gold,1,-6,6,-6,-6,6,-6,6,6,-6,6);stroke(lit,1,-3,-2,2,-2,2,2,-2,2);c.restore()
@@ -99,8 +112,8 @@ function tigerBody(o,t){
  }
  stroke(ink,9,-25,0,23,0);stroke(gold,2,-25,-3,24,-3);gem(4,0,7);gem(6,-28,10+phase);
  // 手腕带动刀柄、刃口与刀尖，重斩绕肩蓄力。
- let overhead=[1,7,9].includes(k),theta=.53+f*.025-prep*(overhead?2.51:1.36)+hit*(overhead?.01:-.76)+kn*.12;
- let x=40-prep*24+hit*16,y=-15-prep*(overhead?62:24)+hit*7+kn*4;
+ let overhead=[1,7,9].includes(k),theta=.53+f*.025-prep*(overhead?2.16:1.36)+hit*(overhead?.01:-.76)+kn*.12;
+ let x=40-prep*3+hit*16,y=-15-prep*(overhead?62:24)+hit*7+kn*4;
  if(k===3||k===6){x-=prep*31;y+=prep*21;theta+=prep*.45}
  function arm(sx,sy,ex,ey,hx,hy){
  stroke(ink,20,sx,sy,ex,ey,hx,hy);stroke(iron,15,sx,sy,ex,ey,hx,hy);
@@ -120,7 +133,7 @@ function tigerBody(o,t){
  if(prep>.4||phase===3){c.shadowColor='#ff4214';c.shadowBlur=14;stroke('#ffb755',3,21,9,83,7,106,0,118,-19);c.shadowBlur=0}
  c.restore();
  const grab=k===3?hit*76:0;
- arm(-25,-45,-43,-11,overhead&&prep>.3?x-14:-24+grab,overhead&&prep>.3?y+17:2-21*hit);
+ if(!overhead||prep<.3)arm(-25,-45,-43,-11,-24+grab,2-21*hit);
  for(let j=0;j<3;j++)stroke(lit,2,-32+grab+j*6,6-21*hit,-28+grab+j*6,13-21*hit);
  for(let side of [-1,1]){
  c.save();c.scale(side,1);c.translate(33,-47);
@@ -130,6 +143,7 @@ function tigerBody(o,t){
  }else{shape(ink,-14,2,0,-17,20,-10,16,12,-5,16);stroke(hot,3,1,-10,9,-5,3,5,15,7)}
  c.restore()
  }
+ if(overhead&&prep>=.3){arm(-25,-45,-12,-29,x-9,y+18);orb(x,y,8,ink);stroke(gold,3,x-5,y-3,x+6,y+2)}
  // 黑虎面具、耳、颊毛、王纹、獠牙。
  c.translate(5+hit*7,-69+kn*11);c.rotate(kn*.28+hit*.11);
  for(let d of [-1,1]){
