@@ -3,9 +3,9 @@ from PIL import Image
 P=pathlib.Path
 out=P('../evidence')
 out.mkdir(exist_ok=True)
-sheet=Image.new('RGB',(720,7*106),'#152332')
+sheet=Image.new('RGB',(720,13*106),'#152332')
 data={}
-for j,id in enumerate('fire/torch melee/heavy-cleave melee/hammer-smash impacts/ground-slam shadow/dark-explosion melee/claw-swipe impacts/crit-hit'.split()):
+for j,id in enumerate('fire/torch melee/sword-slash melee/double-slash melee/spear-sweep melee/thrust projectiles/arrow impacts/blunt-hit impacts/hit-spark melee/uppercut melee/whip-crack lightning/zap-hit status/burning melee/dagger-flurry'.split()):
  d=P('records')/id
  n=d.name
  p=Image.open(d/(n+'.png')).convert('RGBA')

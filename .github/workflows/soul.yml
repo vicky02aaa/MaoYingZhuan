@@ -1,69 +1,31 @@
-name: Soul 0.9.0 verification and publication
+name: PixelFX reference
 on:
   push:
-    branches: [dev-v090-asura]
+    branches: [dev-v0912-fate]
 permissions:
   contents: write
 jobs:
-  verify:
+  render:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Verify scripts and build
-        run: |
-          for f in src/*.js src/*/*.js client.js; do node --check "$f"; done
-          node tests/soul.cjs
-          mkdir baseline
-          git archive c4f2d3a28d675f45e9e6fa61ca5f43aa8921f7c6 src assets style.css index.html client.js build.py | tar -x -C baseline
-          (cd baseline && python3 build.py && mv *v0.8.18.html ../old.html)
-          python3 build.py
-
-      - name: Compare both games in Chrome
-        run: |
-          mkdir -p "$HOME/.local/share/fonts"
-          if ! curl --fail --silent --show-error --location --max-time 45 --retry 1 https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf -o "$HOME/.local/share/fonts/NotoSansSC-Regular.otf"; then
-            sudo timeout 30 apt-get update -qq || true
-            sudo timeout 160 apt-get install -y --no-install-recommends fonts-noto-cjk
-          fi
-          fc-cache -f "$HOME/.local/share/fonts"
-          export CHROMIUM=$(which google-chrome)
-          google-chrome --version
-          timeout 320 node tests/browser-jianghu.cjs old.html *v0.9.0.html
-      - name: Compose comparison
-        run: |
-          python3 -m pip install Pillow imageio-ffmpeg
-          python3 tests/compare-jianghu.py
-          "$(python3 -c 'import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())')" -loglevel error -framerate 30 -i movie/%d.jpg -pix_fmt yuv420p -c:v libx264 -movflags +faststart highlights.mp4
-          mkdir -p evidence
-          cp demo.gif moves.jpg new*.jpg old*.jpg *.html.json motion.jpg preview.jpg comparison.jpg highlights.mp4 *v0.9.0.html evidence/
+          repository: patch-gg/pixelfx
+          ref: 5294518ce7c72e48b6100a744596e0acf57f2826
+          path: pixelfx
+          persist-credentials: false
+      - run: |
+          cd pixelfx
+          node tools/render.mjs fire/torch
+          node tools/list.mjs slash
+          node tools/render.mjs fire/torch melee/sword-slash melee/double-slash melee/spear-sweep melee/thrust projectiles/arrow impacts/blunt-hit impacts/hit-spark melee/uppercut melee/whip-crack lightning/zap-hit status/burning melee/dagger-flurry --no-actor --sheet --fps 16 --zoom 1
+          node tools/check.mjs melee/uppercut
+          python3 -m pip install Pillow
+          python3 ../tests/fxpack.py
+          cd ..
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          cp *v0.9.0.html evidence/game.html
-          base64 -w0 poses.jpg > evidence/poses.txt
-          base64 -w0 mini.jpg > evidence/mini.txt
-          base64 -w0 preview.jpg > evidence/preview.txt
-          base64 -w0 motion.jpg > evidence/motion.txt
-          base64 -w0 frames.jpg > evidence/frames.txt
-          base64 -w0 newking.jpg > evidence/king.txt
-          base64 -w0 newfinal.jpg > evidence/final.txt
-          split -b 720000 evidence/game.html evidence/partial-
           git add -f evidence
-          git commit -m "Record browser evidence for $GITHUB_SHA"
+          git commit -m 'PixelFX sheets'
           git push origin HEAD:refs/heads/evidence-nine-$GITHUB_RUN_ID
-      - name: Publish verified v0.9.0
-        if: github.event.head_commit.message == '发布 v0.9.0 修罗霸业'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          git archive --format=zip -o MaoYingZhuan-v0.9.0.zip "$GITHUB_SHA" src assets tests index.html client.js style.css build.py README.md CHANGELOG-v0.9.0.md QA-v0.9.0.md
-          cp *v0.9.0.html MaoYingZhuan-v0.9.0.html
-          cp *v0.9.0.html.json browser-v0.9.0.json
-          if gh release view v0.9.0 >/dev/null 2>&1; then exit 0; fi
-          gh release create v0.9.0 --target "$GITHUB_SHA" --title "猫影传 · 八门 v0.9.0「修罗霸业」" --notes-file CHANGELOG-v0.9.0.md MaoYingZhuan-v0.9.0.html MaoYingZhuan-v0.9.0.zip browser-v0.9.0.json comparison.jpg moves.jpg demo.gif highlights.mp4 QA-v0.9.0.md
-          gh release view v0.9.0 --json url,assets,tagName
