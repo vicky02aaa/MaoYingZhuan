@@ -1,31 +1,25 @@
-name: PixelFX reference
+name: Tyrant study verification and publication
 on:
   push:
     branches: [dev-v090-asura]
 permissions:
   contents: write
 jobs:
-  render:
+  verify:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
         with:
-          repository: patch-gg/pixelfx
-          ref: 5294518ce7c72e48b6100a744596e0acf57f2826
-          path: pixelfx
-          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - run: |
-          cd pixelfx
-          node tools/render.mjs fire/torch
-          node tools/list.mjs slam
-          node tools/render.mjs fire/torch melee/heavy-cleave melee/hammer-smash impacts/ground-slam shadow/dark-explosion melee/claw-swipe impacts/crit-hit --no-actor --sheet --fps 16 --zoom 1
-          node tools/check.mjs melee/heavy-cleave
-          python3 -m pip install Pillow
-          python3 ../tests/fxpack.py
-          cd ..
+          mkdir evidence
+          CHROMIUM=$(which google-chrome) node tests/study.cjs
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f evidence
-          git commit -m 'PixelFX sheets'
+          git commit -m 'Tyrant poses'
           git push origin HEAD:refs/heads/evidence-nine-$GITHUB_RUN_ID
