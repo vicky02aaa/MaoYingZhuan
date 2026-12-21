@@ -23,7 +23,7 @@ async function run(){
  const art=await js('(async()=>{'+source+'\nreturn ('+(async function(){
  await Promise.all(Object.values(tImages).map(img=>img.decode()));
  const a=document.createElement('canvas');a.width=960;a.height=540;
- const c=a.getContext('2d'),cap=(v,l,h)=>Math.min(h,Math.max(l,v));
+ const c=window.c=a.getContext('2d'),cap=window.cap=(v,l,h)=>Math.min(h,Math.max(l,v));
  for(let i=0;i<4;i++){
  c.save();c.translate(i%2*480,Math.floor(i/2)*270);c.scale(.75,.75);c.beginPath();c.rect(0,0,640,360);c.clip();
  imperialHall(180,1+i%3);tigerBody({x:400,y:310,d:-1,crown:{wind:75,k:[-1,1,0,3][i],frame:[0,63,79,79][i],phase:[1,1,2,3][i]}},180);c.restore()

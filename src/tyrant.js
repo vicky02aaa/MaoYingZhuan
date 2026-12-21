@@ -151,3 +151,102 @@ function tigerBody(o,t){
  for(let d of [-1,1])shape('#fff3c8',d*6,12,d*11,12,d*8,22+jaw*.5);
  stroke('#e94226',1.4,-16,-8,-9,10);c.restore()
 }
+
+function throne(g){
+ const [p,b]=g.p,r=g.run;
+ g.title='玄狱霸皇 · 阎罗天';g.flat=true;g.stage=null;g.width=640;g.cam=null;g.chaos=false;g.props=[];g.relic=null;
+ p.x=155;b.x=451;b.life=b.maxHP=[4250,6200,9800,14800][r.d];b.d=-1;
+ const max=180+r.d*35;
+ g.king=b.crown={k:-1,frame:0,wind:0,phase:1,dead:0,broken:0,breakMax:max,guard:max,fx:[],wait:45,serial:0,stride:false};
+}
+function kFx(g,n,x,y,z=1,d=1,skip=0){
+ g.king.fx.push({n,x,y,z,d,t:skip})
+}
+function fracture(g,n){
+ const h=g.king,b=g.p[1];if(!h||h.broken||!b.life||h.change||h.dead)return;
+ h.guard=Math.max(0,h.guard-n);
+ if(!h.guard){
+ h.broken=318-24*g.run.d;h.k=-1;h.frame=0;h.zones=[];h.stride=false;
+ kFx(g,'crit-hit',b.x,b.y-89,1.65);g.fx('notice',b.x,b.y-165,1,2,'破韧 · 伤害 +30%',56);g.shake=6
+ }
+}
+function royalCast(g,k){
+ const [p,b]=g.p,h=g.king,d=b.d=Math.sign(p.x-b.x)||b.d;
+ const [name,w,recover,r,dam]=tyrantSkills[k];
+ h.k=k;h.stride=false;h.frame=0;h.wind=Math.round(w*(1.08-.06*g.run.d));h.zones=[];h.target=p.x;
+ const add=(x,rad,wait=0,v=0,life=1)=>h.zones.push({x:cap(x,0,640),r:rad,at:h.wind+wait,v,life});
+ if(k===0||k===3)add(b.x+d*r*.5,r*.57);
+ if(k===1)add(b.x+d*137,r);
+ if(k===2||k===6)add(b.x,r);
+ if(k===4)add(b.x+40*d,r,0,6*d,92);
+ if(k===5){add(p.x,r);add(p.x+105*d,r,18);add(p.x-105*d,r,18)}
+ if(k===7)for(let j=0;j<3;j++)add(b.x+d*(94+93*j),r,j*25);
+ if(k===8)for(let j=0;j<4;j++)add(p.x,r,j*36);
+ if(k===9)add(b.x+d*111,r);
+ h.duration=h.wind+recover+Math.max(...h.zones.map(z=>z.at-h.wind+z.life-1));
+}
+function emperorTick(g){
+ const [p,b]=g.p,h=g.king,r=g.run;
+ h.fx=h.fx.filter(e=>++e.t<200);
+ if(!b.life){h.dead++;h.k=-1;h.stride=false;if(h.dead===1){kFx(g,'dark-explosion',b.x,308,1.15);g.shake=8}return}
+ const frac=b.life/b.maxHP;
+ if(!h.change&&h.phase<3&&frac<=(h.phase===1?.65:.30)){
+ g.phase=++h.phase;h.change=63;h.k=-1;h.broken=0;h.guard=h.breakMax;h.stride=false;
+ g.shake=8;kFx(g,'dark-explosion',b.x,310,1.16);
+ g.fx('notice',b.x,130,1,2,h.phase===2?'镇狱魔君':'万妖之皇',58)
+ }
+ if(h.change){h.change--;h.wait=12;return}
+ if(h.broken){if(!--h.broken){h.guard=h.breakMax;h.wait=35}return}
+ if(h.k<0){
+ const dx=p.x-b.x;b.d=Math.sign(dx)||b.d;
+ h.stride=Math.abs(dx)>123; if(h.stride)b.x=cap(b.x+b.d*(.59+.14*h.phase),71,569);
+ if(--h.wait<=0){
+ const list=[[0,1,2,3],[5,4,6,1,3,0],[9,7,8,4,6,5,1,0]][h.phase-1];
+ let k=list[h.serial++%list.length];
+ if(Math.abs(dx)>212&&[0,1,2,3,6].includes(k))k=h.phase===1?4:5;
+ royalCast(g,k)
+ }
+ return
+ }
+ const k=h.k,d=b.d,f=++h.frame;
+ if(f===h.wind-20&&[0,9].includes(k))kFx(g,'heavy-cleave',b.x+9*d,310,1.45,d);
+ if(f===h.wind-9&&[1,7].includes(k))kFx(g,'hammer-smash',b.x+d*42,310,1.55,d);
+ if(f===h.wind-3&&k===3)kFx(g,'claw-swipe',b.x+45*d,300,1.22,d);
+ for(let a of h.zones){
+ const elapsed=f-a.at;if(elapsed<0||elapsed>=a.life)continue;
+ if(!elapsed&&k!==4){
+ if([1,2,7,9].includes(k)){kFx(g,'ground-slam',a.x,310,k===9?1.7:1);g.shake=k===9?10:5}
+ if([8,9].includes(k))kFx(g,'dark-explosion',a.x,310,k===9?1.45:.76);
+ if(k===5||k===6)kFx(g,'crit-hit',a.x,265,1.1)
+ }
+ if(a.hit||Math.abs(p.x-a.x-a.v*elapsed)>a.r+10||p.y<([0,2,4,7].includes(k)?249:146)||p.inv||p.phaseTime||p.dodge||guardTier(g,p)===4)continue;
+ a.hit=true;
+ if(p.parry&&k!==3&&k!==9){fracture(g,35);p.beans=Math.min(6,p.beans+1);p.parry=0;return}
+ let n=Math.round(tyrantSkills[k][3]*[.63,1,1.26,1.6][r.d]*(p.hold&&k!==3&&k!==9?.24:1)*(g.loot[1]?.82:1)*(1-g.armor));
+ p.life=Math.max(0,p.life-n);p.flash=5;chargeSoul(p,n*.02);kFx(g,'crit-hit',p.x,p.y-27,1);g.freeze=4;
+ if(!p.iron&&!p.hold&&!guardTier(g,p)){
+ p.stun=k===5?32:14;p.vx=k===6?d*11:d*3;
+ if(k===3){p.x=b.x+d*58;p.vy=-7;p.ground=false}
+ if(k===2){p.vy=-8;p.ground=false}
+ }
+ }
+ if(f>=h.duration){h.k=-1;h.frame=0;h.wait=[82,56,39,27][r.d]}
+}
+function imperialEffects(g){
+ const h=g.king,b=g.p[1],k=h.k,d=b.d;
+ c.save();c.textAlign='center';c.font='bold 11px serif';
+ if(k>=0)for(const a of h.zones){
+ const dt=h.frame-a.at;
+ if(dt<0&&dt>=-h.wind){
+ c.fillStyle='#ff362044';c.fillRect(a.x-a.r,293,a.r*2,17);
+ c.fillStyle='#ffba42';c.fillRect(a.x-a.r,306,(1+dt/h.wind)*a.r*2,4);
+ c.strokeStyle='#ff8953';c.lineWidth=1.5;c.beginPath();c.ellipse(a.x,303,a.r,8,0,0,7);c.stroke()
+ }
+ if(k===4&&dt>=0&&dt<a.life){c.strokeStyle='#ffd271';c.lineWidth=6;c.beginPath();c.arc(a.x+a.v*dt-d*36,270,42,d===1?-1:2.14,d===1?1:4.14);c.stroke()}
+ if(k===5&&dt>=0&&dt<27){c.strokeStyle='#ffb84b';for(let j=0;j<9;j++){c.beginPath();c.ellipse(a.x+Math.sin(j)*5,310-10*j,3,6,j*.4,0,7);c.stroke()}}
+ if(k===6&&dt>=0&&dt<24){c.strokeStyle='#ffd685';c.lineWidth=3;c.beginPath();c.arc(b.x,240,9*dt,0,7);c.stroke()}
+ }
+ if(display.effects)for(const e of h.fx)tSheet(e.n,e.x,e.y,e.t,e.d,e.z);
+ const status=h.dead?'霸皇陨落':h.change?'破甲 · '+['玄甲霸皇','镇狱魔君','万妖之皇'][h.phase-1]:h.broken?'破韧 '+(h.broken/60).toFixed(1)+'s · 伤害 +30%':k<0?'万骨帝阙  /  '+['玄甲霸皇','镇狱魔君','万妖之皇'][h.phase-1]:tyrantSkills[k][0]+' · '+(h.frame<h.wind?tyrantSkills[k][5]:'收招在即');
+ c.fillStyle='#130e1ee0';c.fillRect(219,82,202,23);c.fillStyle='#ffe4af';c.fillText(status,320,96);c.fillStyle=h.broken?'#66e5d2':'#ffbe55';c.fillRect(219,102,202*(h.broken?h.broken/(318-24*g.run.d):h.guard/h.breakMax),3);c.restore()
+}
