@@ -1,0 +1,62 @@
+name: Nine 0.7.2 verification and publication
+on:
+  push:
+    branches: [dev-v072-frost]
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify scripts and build
+        run: |
+          for f in src/*.js src/*/*.js client.js; do node --check "$f"; done
+          node tests/thunder613.cjs
+          node tests/nine.cjs
+          node tests/twin.cjs
+          node tests/frost.cjs
+          mkdir baseline
+          git archive f563ac5aa9d29587e0e7039ffd32de21ef08ea00 src assets style.css index.html client.js build.py | tar -x -C baseline
+          (cd baseline && python3 build.py && mv *v0.7.1.html ../old.html)
+          python3 build.py
+      - name: Compare both games in Chrome
+        run: |
+          sudo timeout 60 apt-get -o Acquire::Retries=1 -o Acquire::https::Timeout=10 update -qq || echo "Using existing package index"
+          sudo timeout 90 apt-get -o Acquire::Retries=2 install -y --no-install-recommends fonts-noto-cjk ffmpeg
+          export CHROMIUM=$(which google-chrome)
+          google-chrome --version
+          timeout 110 node tests/browser-frost.cjs old.html *v0.7.2.html
+      - name: Compose comparison
+        run: |
+          python3 -m pip install Pillow
+          python3 tests/compare-frost.py
+          ffmpeg -loglevel error -framerate 30 -i movie/%d.jpg -pix_fmt yuv420p -c:v libx264 -movflags +faststart highlights.mp4
+          mkdir -p evidence
+          cp *.html.json motion.jpg preview.jpg comparison.jpg highlights.mp4 *v0.7.2.html evidence/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp *v0.7.2.html evidence/game.html
+          base64 -w0 mini.jpg > evidence/mini.txt
+          base64 -w0 preview.jpg > evidence/preview.txt
+          base64 -w0 motion.jpg > evidence/motion.txt
+          git add -f evidence
+          git commit -m "Record browser evidence for $GITHUB_SHA"
+          git push origin HEAD:refs/heads/evidence-nine-$GITHUB_RUN_ID
+      - name: Publish verified v0.7.2
+        if: github.event.head_commit.message == '发布 v0.7.2 霜毒千机'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git archive --format=zip -o MaoYingZhuan-v0.7.2.zip "$GITHUB_SHA" src assets tests index.html client.js style.css build.py README.md CHANGELOG-v0.7.2.md QA-v0.7.2.md
+          cp *v0.7.2.html MaoYingZhuan-v0.7.2.html
+          cp *v0.7.2.html.json browser-v0.7.2.json
+          if gh release view v0.7.2 >/dev/null 2>&1; then exit 0; fi
+          gh release create v0.7.2 --target "$GITHUB_SHA" --title "猫影传 · 八门 v0.7.2「霜毒千机」" --notes-file CHANGELOG-v0.7.2.md MaoYingZhuan-v0.7.2.html MaoYingZhuan-v0.7.2.zip browser-v0.7.2.json comparison.jpg highlights.mp4 QA-v0.7.2.md
+          gh release view v0.7.2 --json url,assets,tagName

@@ -292,7 +292,7 @@ function registerHero(h){
  for(const r of equipped)r.push(h.book);
  for(let j=0;j<k;j++)bonds[''+j+k]=['同心','山河照影','双侠并肩出击',215,115]
 }
-Object.assign(moves,{phantom:[0,1,0,22,12,0,'残影'],snare:[0,1,0,25,17,0,'毒阵'],frostwall:[0,1,0,26,14,0,'冰墙']});
+Object.assign(moves,{needle:[0,1,0,18,11,0,'飞针'],shade:[0,1,0,21,13,0,'毒影'],hail:[0,1,0,19,12,0,'落晶'],phantom:[0,1,0,22,12,0,'残影'],snare:[0,1,0,25,17,0,'毒阵'],frostwall:[0,1,0,26,14,0,'冰墙']});
 statesInfo.poison=['中毒','#bcf876'];
 function roninRift(g,p,from,end,stage,wait){
  const d=Math.sign(end-from)||p.d;
@@ -385,10 +385,70 @@ function heroStart(g,p,o,a){
  }
  if(k===6&&!nineBooks[k]&&a==='extra'&&p.ground){p.vy=-4.4;p.ground=false}
  if(k===7&&p.aspect===2&&a==='extra'&&o.rime)g.note(p,'天镜 · 碎晶');
- if(k===7&&a==='second'&&p.ground){p.vy=-4;p.ground=false}
+ if(k===7&&!nineBooks[k]&&a==='second'&&p.ground){p.vy=-4;p.ground=false}
  if(k===9&&a==='extra'){p.vy=-5;p.ground=false}
  if(a==='up'+k){p.vy=-7;p.ground=false;p.jumps=1}
  if(a===finishers[k])p.inv=9
+}
+function mistMotion(g,p,o,f){
+ const {row:r,stage:s,aim,m}=p.nine,k=p.kind,d=p.d,ice=k===7;
+ const clamp=x=>cap(x,14,g.width-14),gap=Math.abs(o.x-p.x);
+ function field(heroField,x,y,r,wait,life,extra={}){
+   g.fields.push({p,kind:k,aspect:p.aspect,heroField,x:clamp(x),y,r,wait,life,age:0,d,mist:true,fromSkill:true,...extra})
+ }
+ if(f===1){
+   if(g.sound)g.sound('hero'+k);
+   const x=p.x,y=p.y;
+   if(ice){
+     if(r===1&&s===1){
+       field('frostwall',x,y,33,15,64);
+       if(o.rime&&gap<335&&Math.abs(o.y-y)<142){p.x=clamp(o.x-d*47);p.y=Math.max(65,y-cap(y-o.y,0,93));p.veil=4}
+       p.vy=-3;p.ground=false
+     }
+     if(r===1&&s===2)for(const j of [-1,0,1])field('hail',aim+j*68,y,36,12+4*(j+1),26);
+     if(r===2&&!s)field('mistIce',x+d*94,y,65,20,77,{zone:true});
+     if(r===2&&s===1)field('frostwall',aim,y,58,23,110+(crimsonArt(g,p,'mirrorWall')?60:0));
+     if(r===2&&s===2)field('mistIce',x,y,m[5],12,133,{zone:true});
+     if(!r&&s===1||p.aspect===1&&!s)field('frostwall',x+d*(s?151:75),y,39,16,79);
+     if(p.aspect===2&&s===1)field('frostwall',x-d*54,y,35,19,77)
+   }else{
+     if(r===1&&s!==1){
+       p.ground=false;p.vy=s?-3:-6;p.jumps=Math.max(1,p.jumps);
+       const group={hit:false},n=s?4:2;
+       for(let j=-n;j<=n;j++)field('needle',x+d*25,y-35,9,0,32,{needle:true,group,dy:j*2.2+(s?2:0)})
+     }
+     if((!r||r===1)&&s===1){
+       field('shade',x,y,56,11,17);
+       const behind=o.x+d*36;
+       if(gap<(r?265:179)&&Math.abs(y-o.y)<105){
+         if(behind>=14&&behind<=g.width-14){p.x=behind;p.d=-d}else p.x=clamp(o.x-d*34);
+         p.veil=5;
+         if(r){p.ground=false;p.y=Math.max(65,y-cap(y-o.y,0,76));p.vy=-2}
+       }
+     }
+     if(r===2&&!s){field('snare',x,y,69,16,101,{clone:true});p.x=clamp(x-d*69);p.veil=7}
+     if(r===2&&s===1)field('snare',aim,y,75,18,81);
+     if(r===2&&s===2)field('snare',x,y,m[5],9,127,{zone:true});
+     if(p.aspect===2&&s!==1)field('shade',aim,y,66,12,20)
+   }
+ }
+ if(f>m[1])return 0;
+ if(!r&&!s&&f>=-3)return d*Math.min(ice?5:13,Math.max(0,gap-36));
+ if(!ice&&r===1&&s===1&&f>1)p.vy=-.5;
+ return 0
+}
+function mistImpact(p,o,d){
+ const {row:r,stage:s}=p.nine;
+ if(p.kind===7){
+   if(r===1&&!s){o.vy=-8;o.ground=false;o.fall=false;o.lifts++}
+   if(o.ice)o.vx=o.vy=0;
+   if(r===1&&s===2&&!o.ice){o.vy=10;o.fall=true}
+ }else{
+   if(r===2&&s===1){o.vx=cap((p.x-o.x)*.24,-16,16);o.vy=0;applyState(o,'root',24)}
+   if(s===1&&r!==2){o.vx=d;o.vy=r?-4:-2}
+   if(s===2&&!r)applyState(o,'seal',120)
+ }
+ if(s===2)p.meter=0
 }
 function twinMotion(g,p,o,f){
  const {row:r,stage:s,m}=p.nine,d=p.d,moon=p.kind===4;
@@ -462,6 +522,7 @@ function heroMotion(g,p,o,speed){
  const k=p.kind,a=p.a;
  if(!a)return speed*roster[k].pace;
  const f=p.f-activeMove(p)[0];
+ if(p.nine&&(k===7||k===8))return mistMotion(g,p,o,f);
  if(p.nine&&(k===4||k===6))return twinMotion(g,p,o,f);
  if(p.nine?.row)return nineMotion(g,p,o,f);
  const plant=(heroField,x,r,wait,life)=>g.fields.push({heroField,aspect:p.aspect,fromSkill:characterSkill(a),x:cap(x,15,g.width-15),y:p.y,wait,r,life:life+(heroField==='frostwall'&&crimsonArt(g,p,'mirrorWall')?60:0),p,d:p.d,kind:k,age:0});
@@ -575,7 +636,12 @@ function heroDamage(p,o,a,dam){
  if(k===5&&a==='down5'&&p.returnCut)dam+=16;
  if(k===5&&a==='sky5'&&p.boost)dam+=46+p.meter*14;
  if(k===9&&a==='extra')dam+=Math.min(p.meter,3)*14;
- if(k===8&&o.states.poison&&(a==='extra'||a==='j5'&&p.aspect===1))dam+=(o.states.poison.layers||1)*(a==='extra'?15:10);
+ if(k===8&&o.states.poison){
+   const v=o.states.poison;
+   if(a==='extra'&&!p.nine?.row)dam+=Math.ceil(v.dot*(v.time<v.interval?0:1+Math.floor((v.time-v.interval)/60))*.75);
+   if(a==='j5'&&p.aspect===1)dam+=v.layers*10
+ }
+ if(k===7&&a==='extra'&&!p.nine?.row&&o.ice)dam+=o.rime*16;
  if(k===7&&p.aspect===2&&o.rime&&['j5','low','extra'].includes(a))dam+=o.rime*11;
  if(k===7&&a==='extra'&&o.states.cold)dam+=14;
  if(k===7&&['low','j5'].includes(a)&&o.ice&&o.rime)dam+=16*o.rime;
@@ -618,9 +684,9 @@ function heroImpact(g,p,o,a,d,bolt,shattered=false){
  if(k===7&&p.aspect===2&&shattered){p.meter=Math.min(3,p.meter+1);g.note(p,'碎晶 · 雪瓣')}
  if(k===8){
    const form=bolt?.aspect??p.aspect;
-   if(['shot',openers[k],'snare','second','rush'].includes(a)||form===2&&['j2','j4'].includes(a))venom(p,o,form===1&&a==='shot'?2:1);
-   const reapply=a==='extra'&&o.states.poison&&crimsonArt(g,p,'sting');
-   if((a==='extra'||a==='j5'&&form===1)&&o.states.poison){
+   if(['shot',openers[k],'snare','needle','shade','second','rush'].includes(a)||a==='extra'&&p.nine?.row||form===2&&['j2','j4'].includes(a))venom(p,o,form===1&&['shot','art8'].includes(a)?2:1);
+   const reapply=a==='extra'&&!p.nine?.row&&o.states.poison&&crimsonArt(g,p,'sting');
+   if((a==='extra'&&!p.nine?.row||a==='j5'&&form===1)&&o.states.poison){
      g.fx('notice',o.x,o.y-76,d,8,'蚀心 ×'+(o.states.poison.layers||1),24);delete o.states.poison
    }
    if(reapply)venom(p,o);
@@ -636,20 +702,20 @@ function heroImpact(g,p,o,a,d,bolt,shattered=false){
    if(k===5&&!p.nine?.row){o.vy=9;o.ground=false;o.fall=true;if(p.bladeForm===2&&!o.bounced){o.vx=17*d;o.vy=-3;o.rebound=2}}
    if(k===6&&!p.nine){o.vx=d*9;o.vy=-3;o.ground=false;o.fall=true;applyState(o,'weak',100)}
 
-   if(k===8)applyState(o,'seal',120)
+   if(k===8&&!p.nine)applyState(o,'seal',120)
    if(k===9){o.vx=d*9;o.fall=true;o.vy=-6;o.ground=false}
    if(!p.nine)p.meter=0
  }
- if(p.nine&&a===p.a&&!bolt){if(k===5)nineHit(p,o,d);else twinImpact(g,p,o,d)}
+ if(p.nine&&a===p.a&&!bolt){if(k===5)nineHit(p,o,d);else if(k===7||k===8)mistImpact(p,o,d);else twinImpact(g,p,o,d)}
 }
 registerHero({name:'绯月姬',title:'双刃幻影',resource:'绯印',tip:'地一绕背，天三留印，地三引爆，↑冲刺追击',color:'#ff5486',hair:'#f8dfed',fur:'#fff4ed',cloth:'#9b183d',width:9,rest:.58,lean:8,tempo:.17,pace:1.12,angles:[-.45,.45,-.7,.2,-.08],book:15,pitch:740,velocity:13,wind:6,step:[4,5,4,5,6],damage:[65,61,84],reach:[113,143,166],range:306,rear:150,ult:374,chain:'裁樱 追霞 飞花 燕剪 绯刃',combo:[[3,31,52],[10,33,57],[11,37,64],[10,40,60],[7,79,80]],moves:'花影步 乱樱舞 血月追命 樱吹雪 逆绯 绯轮摔 樱刃 红月千樱杀'});
 registerHero({name:'无明斋',title:'纳刀浪客',resource:'剑意',tip:'九式 · 每段自由选方向，↑挑追、↓截势回拉、平按穿身',color:'#69e8ec',hair:'#253547',fur:'#384557',cloth:'#355579',width:10,rest:2.96,lean:14,tempo:.15,pace:1.32,angles:[.3,-.5,.08,-.8,-.1],book:9,pitch:930,velocity:16,wind:8,hold:true,step:[2,4,4,3,7],damage:[70,49,66],reach:[133,91,125],range:412,rear:40,ult:398,chain:'扣鞘 流川 逆袈裟 回雁 霁月',combo:[[5,36,73],[12,41,79],[12,45,83],[11,41,79],[9,88,102]],moves:'穿云拔刀 燕返穿刺 无念断空 风切 静心 鞘返 月牙 一刀两断'});
 registerHero({name:'鬼铠丸',title:'修罗鬼神',resource:'鬼气',tip:'地一切攻守，地二架甲，长按正一破防，正三撞墙',color:'#ff7246',hair:'#762a19',fur:'#77707a',cloth:'#842521',width:15,rest:-1.97,lean:7,tempo:.08,pace:.84,angles:[-.36,.58,-.85,.15,.77],book:11,pitch:105,velocity:9,wind:10,hold:true,step:[4,2,5,3,7],damage:[85,57,70],reach:[113,130,143],range:265,rear:220,ult:410,chain:'撞钟 腰断 逆鳞 横扫 崩山',combo:[[7,46,64],[13,46,67],[14,51,70],[12,49,75],[11,95,98]],moves:'踏狱冲阵 逆刃挑月 断狱崩山 破军升斩 铁阵 折甲投 裂轮 修罗断界'});
-registerHero({name:'雪见',title:'永夜雪姬',resource:'雪瓣',tip:'霜痕叠缓，五扇碎冰，↑冲刺耗瓣飞渡，奥义冻结三秒',color:'#8aeaff',hair:'#e5fdff',fur:'#fff8fe',cloth:'#467cbe',width:11,rest:-1.45,lean:4,tempo:.115,pace:1.06,angles:[-.3,.11,-.6,.25,-.15],book:6,pitch:1120,velocity:11,wind:8,step:[5,3,6,2,7],damage:[52,48,61],reach:[152,100,156],range:268,rear:268,ult:365,chain:'探梅 回袖 踏雪 旋霜 碎月',combo:[[5,33,72],[11,36,80],[12,36,81],[12,41,86],[8,78,103]],moves:'穿雪流光 镜花冰屏 霜莲绽 天雪回旋 退月留霜 冰棺 飞雪扇 永夜雪葬'});
-registerHero({name:'夜叉绫',title:'毒镰伏击',resource:'毒印',tip:'毒阵定身，二段回拉，S + I 遁走留陷阱',color:'#c387ff',hair:'#57307b',fur:'#43325b',cloth:'#402257',width:9,rest:.8,lean:10,tempo:.2,pace:1.09,angles:[.45,-.6,.37,-.29,-.4],book:10,pitch:510,velocity:12,wind:7,step:[3,3,4,5,3],damage:[48,48,68],reach:[122,154,110],range:291,rear:195,ult:359,chain:'毒牙 挂月 绞丝 影舞 收镰',combo:[[4,31,59],[10,34,64],[12,38,77],[11,40,73],[7,81,94]],moves:'烟瘴 索魂 蚀心 逆镰 蝉蜕 缠身 毒针 百鬼夜行'});
+registerHero({name:'雪见',title:'永夜雪姬',resource:'雪瓣',tip:'天一起柱，天二追霜，正三碎冰，地三持续叠霜',color:'#8aeaff',hair:'#e5fdff',fur:'#fff8fe',cloth:'#467cbe',width:11,rest:-1.45,lean:4,tempo:.115,pace:1.06,angles:[-.3,.11,-.6,.25,-.15],book:6,pitch:1120,velocity:11,wind:8,step:[5,3,6,2,7],damage:[52,48,61],reach:[152,100,156],range:268,rear:268,ult:365,chain:'探梅 回袖 踏雪 旋霜 碎月',combo:[[5,33,72],[11,36,80],[12,36,81],[12,41,86],[8,78,103]],moves:'穿雪流光 镜花冰屏 霜莲绽 天雪回旋 退月留霜 冰棺 飞雪扇 永夜雪葬'});
+registerHero({name:'夜叉绫',title:'毒镰伏击',resource:'毒印',tip:'地一留影，地二牵引，正三结毒，地三续毒',color:'#c387ff',hair:'#57307b',fur:'#43325b',cloth:'#402257',width:9,rest:.8,lean:10,tempo:.2,pace:1.09,angles:[.45,-.6,.37,-.29,-.4],book:10,pitch:510,velocity:12,wind:7,step:[3,3,4,5,3],damage:[48,48,68],reach:[122,154,110],range:291,rear:195,ult:359,chain:'毒牙 挂月 绞丝 影舞 收镰',combo:[[4,31,59],[10,34,64],[12,38,77],[11,40,73],[7,81,94]],moves:'烟瘴 索魂 蚀心 逆镰 蝉蜕 缠身 毒针 百鬼夜行'});
 registerHero({name:'玄藏',title:'伏魔行者',resource:'佛印',tip:'掌劲命中积印，↑冲刺缩地追击，↓技能换势防反，六印金身',color:'#ffcb61',hair:'#da7e3b',fur:'#ffb85b',cloth:'#bc5c1a',width:14,rest:0,lean:12,tempo:.12,pace:1.07,angles:[.06,-.43,-.73,.09,.34],book:8,pitch:167,velocity:10,wind:6,step:[5,5,6,5,6],damage:[81,77,96],reach:[118,126,161],range:221,rear:190,ult:405,chain:'探山拳 穿云掌 贴山肘 撞钟膝 伏魔腿',combo:[[4,38,45],[11,40,51],[13,45,54],[11,44,56],[8,87,70]],moves:'韦驮踏山 金刚锁喉 大地崩拳 佛光普照 不动如山 大摔碑 金刚掌劲 千手镇世'});
 
-const frostFrames={shot:30,art7:48,second:54,frostwall:42,extra:72,up7:42,down7:48,sky7:180};
+const frostFrames={hail:24,shot:30,art7:48,second:54,frostwall:42,extra:72,up7:42,down7:48,sky7:180};
 function snowMark(o,n){
  o.rime=Math.min(3,o.rime+n);
  applyState(o,'cold',Math.max(120+o.ice,o.states.cold?.time||0))
@@ -661,6 +727,8 @@ function meltSnow(o){
 function snowBind(g,p,o,a,bolt){
  const ult=a==='sky7',old=o.rime;
  snowMark(o,ult?3:(bolt?.aspect??p.aspect)===1&&a==='shot'?2:1);
+ if(!ult&&o.ice){o.stun=Math.max(o.stun,o.ice);return}
+ if(!ult&&!bolt&&p.nine&&(a==='art7'&&p.nine.row||a==='second'&&p.nine.row===2))return;
  if(o.thaw&&!ult&&!o.ice){
    g.fx('notice',o.x,o.y-74,p.d,7,'消融 · 仅减速',18);return
  }

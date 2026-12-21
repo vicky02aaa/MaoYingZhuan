@@ -143,7 +143,15 @@ const awakeRun=p=>p.awake?1+.36*(p.awake/480)**1.5:1;
 const awakeCD=(p,n)=>p.awake?Math.ceil(n*.8):n;
 // 下段占用普通连段中的同一拍。只取时序，保留实际招式的伤害、硬直与攻击距离。
 // Each direction is sampled only on the accepted key edge.
-const nineBooks = {4:[
+const nineBooks = {7:[
+ [[8,5,14,51,25,157,'冰棱突刺'],[7,5,14,47,26,223,'飞雪穿心'],[11,6,20,74,36,285,'极寒贯穿']],
+ [[9,6,15,48,26,181,'霜柱升华'],[6,6,14,42,25,108,'冰镜追魂'],[12,7,21,63,32,173,'千雪天降']],
+ [[7,6,13,38,22,143,'寒霜蔓延'],[9,5,14,36,24,110,'冰莲陷阱'],[13,7,22,55,31,153,'永冻领域']]
+],8:[
+ [[5,5,11,49,24,95,'毒牙突刺'],[6,5,13,46,27,117,'蛇影穿身'],[9,6,19,71,34,148,'万毒噬心']],
+ [[7,5,13,35,22,103,'飞燕毒针'],[6,6,13,45,26,114,'幻身追杀'],[10,7,19,54,32,132,'夜叉千针']],
+ [[8,5,14,38,21,107,'潜影布毒'],[8,6,14,41,28,186,'蛇缚毒阵'],[11,6,21,49,31,138,'腐骨毒沼']]
+],4:[
  [[5,5,10,42,24,88,'绯影双切'],[6,6,12,45,27,114,'乱蝶穿花'],[8,6,17,62,31,138,'绯月千刃']],
  [[6,5,12,47,26,82,'月轮升舞'],[5,7,12,39,27,93,'空月连环'],[7,7,18,68,34,106,'满月坠华']],
  [[7,5,12,44,24,81,'蝶步潜袭'],[6,6,13,42,26,103,'回旋绞杀'],[10,6,20,61,36,135,'血莲绽放']]
@@ -162,6 +170,7 @@ function nineStart(g,p,b,stage){
  const m=nineBooks[p.kind][row][stage].slice();
  if(p.boost)m[5]=Math.round(m[5]*1.15);
  p.nine={row,stage,a,m};
+ if(p.kind===7||p.kind===8)p.nine.aim=cap(g.p[1-p.i].x,Math.max(14,p.x-m[5]),Math.min(g.width-14,p.x+m[5]));
  p.phase2=p.phase3=0;
  p.cd=stage===2?skillCooldown:0;p.ninePending=stage!==2;
  p.d=Math.sign(g.p[1-p.i].x-p.x)||p.d;
@@ -778,6 +787,13 @@ class Arena{
    if(rise)return [Math.min(from,end)-14,p.y-rise,Math.abs(end-from)+28,rise+below];
    return [Math.min(from,end)-18,p.y-92,Math.abs(end-from)+36,111]
  }
+ if(p.nine&&p.a===p.nine.a&&(p.kind===7||p.kind===8)){
+   const {row:r,stage:s}=p.nine,R=m[5],ice=p.kind===7;
+   if(ice&&r===1&&!s)return [p.nine.aim-38,p.y-151,76,174];
+   const back=r===2&&s===2||r===1&&s===2&&ice?R:20;
+   const top=r===1?134:r===2?61:79,low=r===1?104:r===2?54:19;
+   return [p.x-(p.d>0?back:R),p.y-top,R+back,top+low]
+ }
  if(p.nine&&p.a===p.nine.a&&(p.kind===4||p.kind===6)){
    const {row:r,stage:s}=p.nine,wide=r===2&&(s!==0||p.kind===6)||p.kind===4&&s===2;
    const front=m[5],back=wide?front:19,h=r===1?[134,119,99][s]:r===2&&!s?56:82;
@@ -910,11 +926,12 @@ class Arena{
  if(a==='vortexEnd')applyState(o,'root',Math.round(36*controlScale(o)));
 
  if(a==='scroll5'){o.vx=Math.sign(o.x-p.x)*9;o.vy=-4;o.ground=false;o.fall=true}
- const shattered=source===7&&o.ice>0&&o.rime>0&&['low','j5'].includes(a);
- if(o.ice&&!(source===7&&frostFrames[a])){
+ const breakIce=source===7&&a==='extra'&&p.nine?.row===0&&o.ice&&o.rime;
+ const shattered=breakIce||source===7&&o.ice>0&&o.rime>0&&['low','j5'].includes(a);
+ if(breakIce||o.ice&&!(source===7&&frostFrames[a])){
    if(o.rime){
      meltSnow(o);
-     if(source===7&&['low','j5'].includes(a)){
+     if(shattered){
        o.rime=0;delete o.states.cold;this.freeze=Math.max(this.freeze,7);
        this.fx('notice',o.x,o.y-69,dir,7,'碎月 · 破冰',24)
      }
@@ -960,7 +977,7 @@ class Arena{
  if(p.kind<4&&!o.bounced&&(a==='j5'||a==='second'&&p.kind<3&&p.kind!==1))o.rebound=p.kind+1;
  branchImpact(p,o,a,dir,source,bolt);
  if(this.relic&&o.life)fracture(this,p,o,a,fin>=0,heavy);
- if(source===7&&frostFrames[a])snowBind(this,p,o,a,bolt);
+ if(!breakIce&&source===7&&frostFrames[a])snowBind(this,p,o,a,bolt);
  if(p.kind===4&&source===4)moonHit(this,p,o,a,dam,bolt);
  if(p.kind>=4&&source===p.kind)heroImpact(this,p,o,a,dir,bolt,shattered);
  if(a==='low')lowImpact(this,p,o,dir);
@@ -1087,6 +1104,20 @@ class Arena{
  this.fields=this.fields.filter(e=>{
    const o=other(e.p);e.age++;
    if(e.heroField){
+     if(e.mist){
+       if(e.kind!==e.p.kind)return false;
+       if(e.needle){
+         e.x+=e.d*12;e.y+=e.dy;
+         if(this.contact(o,[e.x-10,e.y-6,20,12])&&!e.group.hit&&add(e.p,'needle',e.d,8,e)){e.group.hit=true;return false}
+         return e.age<e.life&&e.x>0&&e.x<this.width
+       }
+       if(e.zone){
+         if(e.age>=e.wait&&(e.age-e.wait)%36===0&&Math.abs(o.x-e.x)<e.r&&Math.abs(o.y-e.y)<62&&!o.down&&!o.inv&&!o.veil&&!o.phaseTime&&!o.hold&&!o.block){
+           if(e.kind===7)snowMark(o,1);else venom(e.p,o)
+         }
+         return e.age<e.life
+       }
+     }
      if(e.heroField==='fault'){
        if(e.p.kind!==6)return false;
        if(e.age>=e.wait&&this.contact(o,[e.x-e.r,e.y-34,e.r*2,39])&&add(e.p,'fault',e.d,6,e))return false;
