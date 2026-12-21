@@ -284,6 +284,7 @@ function skillBar(p,i){
 }
 function resources(p,i){
  const k=p.kind,keys=[8,14,15,9],nameset=[p.phase3?extraSkills[k][6]:p.phase2?arts[k][0][6]:moves[openers[k]][6],scrolls[p.scroll][0],'替身',ultLabel(p)];
+ if(nineBooks[k])nameset[0]=nineBooks[k][held[i]?.u?1:held[i]?.s?2:0][p.phase3?2:p.phase2?1:0][6];
  const seconds=v=>(Math.ceil(v/6)/10).toFixed(1);
  [p.phase2||p.phase3?0:p.cd,p.extraCD,p.escapeCD,0].forEach((v,j)=>{
   const el=$('ab'+i+j),lock=j===2&&!p.beans||j===3&&p.beans<4;
@@ -293,7 +294,7 @@ function resources(p,i){
     const left=p.phase3||p.phase2;
     el.style.setProperty('--remain',left/linkFrames);
     el.classList.toggle('lastBeat',!!left&&left<=60);
-    el.title=left?'可立即续按，剩余 '+seconds(left)+' 秒':p.awake?'觉醒三段技 · 冷却 4.8 秒':'三段技 · 冷却 6 秒'
+    el.title=nineBooks[k]?nineBooks[k].map((row,n)=>['正','天','地'][n]+'　'+row.map(x=>x[6]).join(' → ')).join('\n'):left?'可立即续按，剩余 '+seconds(left)+' 秒':p.awake?'觉醒三段技 · 冷却 4.8 秒':'三段技 · 冷却 6 秒'
   }
   const tag=keyName(bind[i][keys[j]])+' '+nameset[j],txt=v?seconds(v):lock?(j===2?'缺豆':p.beans+'/4'):state==='again'?(p.phase3?'三段 ':'二段 ')+seconds(p.phase3||p.phase2):'';
   if(el.lastChild.textContent!==tag)el.lastChild.textContent=tag;

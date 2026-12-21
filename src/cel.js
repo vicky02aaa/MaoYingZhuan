@@ -451,6 +451,18 @@ function celActor(p,t,ghost,alt){
    if(form)[dx,dy,angle]=form.arm(d,dx,dy,angle);
    if(k===5&&sheathe){dx=d>0?-7:-14;dy=-4-Math.min(5,p.charge*.15);angle=2.93}
    if(k===5&&school===2&&d<0&&p.cut){dx=6;dy=-12}
+   if(p.nine&&p.nine.a===a&&(k===4||k===6)){
+     const {row:r,stage:s}=p.nine;
+     if(k===4){
+       const arc=d*(s===1?-1:1);
+       dx+=arc*(14*q-7*wind);dy+=arc*9*q+(r===1?(s===2?15:-21)*q:r===2?9:0);
+       angle+=arc*(1.3*q-.9*wind)+(r===1?(s===2?1:-1):0)
+     }else{
+       dx+=q*[8,12,16][s]-wind*10;
+       dy+=r===1&&s<2?-22*q:r===2||s===2?19*q-17*wind:-8*wind;
+       angle+=r===1&&s<2?1-2.3*q:r===2||s===2?2.1*q-1.3*wind:.74*q-.54*wind
+     }
+   }
    if((k===4||k===6)&&/^j[1-5]$/.test(a)){
      const n=+a[1]-1,swing=(n%2?-1:1)*d;
      if(k===4){

@@ -143,7 +143,15 @@ const awakeRun=p=>p.awake?1+.36*(p.awake/480)**1.5:1;
 const awakeCD=(p,n)=>p.awake?Math.ceil(n*.8):n;
 // 下段占用普通连段中的同一拍。只取时序，保留实际招式的伤害、硬直与攻击距离。
 // Each direction is sampled only on the accepted key edge.
-const nineBooks = {5:[
+const nineBooks = {4:[
+ [[5,5,10,42,24,88,'绯影双切'],[6,6,12,45,27,114,'乱蝶穿花'],[8,6,17,62,31,138,'绯月千刃']],
+ [[6,5,12,47,26,82,'月轮升舞'],[5,7,12,39,27,93,'空月连环'],[7,7,18,68,34,106,'满月坠华']],
+ [[7,5,12,44,24,81,'蝶步潜袭'],[6,6,13,42,26,103,'回旋绞杀'],[10,6,20,61,36,135,'血莲绽放']]
+],6:[
+ [[10,5,16,79,30,109,'鬼铠冲撞'],[11,5,16,68,29,148,'修罗横断'],[13,6,24,94,39,175,'鬼神破军']],
+ [[9,5,15,72,31,103,'裂空重挑'],[10,6,16,62,32,110,'腾空斩岳'],[12,7,24,91,40,137,'天崩鬼斩']],
+ [[12,5,17,62,27,106,'震地踏'],[10,6,18,58,31,93,'铁壁镇压'],[14,6,26,85,38,151,'地狱崩山']]
+],5:[
  [[8,5,13,70,29,133,'拔刀一闪'],[6,5,15,49,30,91,'穿云过隙'],[9,5,19,66,35,125,'无明绝剑']],
  [[6,5,14,54,28,100,'逆袈裟'],[5,6,13,43,29,118,'踏空追月'],[8,6,20,71,32,115,'天翔龙闪']],
  [[12,4,16,59,30,125,'伏身居合'],[7,5,15,48,28,112,'回身断水'],[10,5,22,78,36,159,'一线断空']]
@@ -157,7 +165,8 @@ function nineStart(g,p,b,stage){
  p.phase2=p.phase3=0;
  p.cd=stage===2?skillCooldown:0;p.ninePending=stage!==2;
  p.d=Math.sign(g.p[1-p.i].x-p.x)||p.d;
- if(row===2&&!stage)p.channel=1;
+ if(row===2&&!stage&&p.kind===5)p.channel=1;
+ if(p.kind===6&&row===2&&!stage){p.stance=!p.stance;g.note(p,p.stance?'守势':'攻势')}
  g.note(p,'正天地'[row]+'一二三'[stage]+' · '+m[6]);
  return true
 }
@@ -768,6 +777,11 @@ class Arena{
    const {from,end,rise,below}=p.cut;
    if(rise)return [Math.min(from,end)-14,p.y-rise,Math.abs(end-from)+28,rise+below];
    return [Math.min(from,end)-18,p.y-92,Math.abs(end-from)+36,111]
+ }
+ if(p.nine&&p.a===p.nine.a&&(p.kind===4||p.kind===6)){
+   const {row:r,stage:s}=p.nine,wide=r===2&&(s!==0||p.kind===6)||p.kind===4&&s===2;
+   const front=m[5],back=wide?front:19,h=r===1?[134,119,99][s]:r===2&&!s?56:82;
+   return [p.x-(p.d>0?back:front),p.y-h,front+back,h+(r===1&&s===2?139:r===2?67:22)]
  }
  if(p.kind===6&&a==='extra')return [p.x-m[5],p.y-95,m[5]*2,135];
  if(p.kind===7&&(a==='up7'||a==='extra'))return [p.x-m[5],p.y-119,m[5]*2,160];
