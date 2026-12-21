@@ -81,7 +81,8 @@ class Squad extends Arena{
   }else if(k==='wake'){
    if(p.power===100&&!p.awake){p.power=0;p.awake=480;
      p.cd=awakeCD(p,p.cd);p.extraCD=awakeCD(p,p.extraCD);
-     if(p.kind===4||p.kind===6){p.school=b.u?2:1;p.drawAt=this.t}
+     if(p.kind===7||p.kind===8)p.meter=3;
+     if(crimsonNames[p.kind]){p.school=b.u?2:1;p.drawAt=this.t}
      if(p.kind===6){p.plates=p.meter=3;p.forge=p.fracture=0;p.inv=Math.max(8,p.inv)}
      if(p.kind===7){p.meter=3;p.inv=Math.max(p.inv,8)}
      if(p.kind===9){p.meter=6;p.inv=Math.max(8,p.inv)}
@@ -231,8 +232,8 @@ function roninRift(g,p,from,end,stage,wait){
  const d=Math.sign(end-from)||p.d;
  g.fields.push({heroField:'rift',fromSkill:true,kind:5,p,x:(from+end)/2,y:p.y,r:Math.abs(end-from)/2+18,wait,life:wait+3,age:0,d,stage})
 }
-const crimsonUlt={4:['','血月葬花','万刃轮舞'],6:['','修罗裂地','八方镇岳']};
-const crimsonNames={4:['绯月姬','血月妖姬','千刃魔舞'],6:['鬼铠丸','修罗鬼神','不动明王']};
+const crimsonUlt={4:['','血月葬花','万刃轮舞'],6:['','修罗裂地','八方镇岳'],7:['','冰宫雪葬','天镜碎星'],8:['','万蛊噬心','十方影杀']};
+const crimsonNames={4:['绯月姬','血月妖姬','千刃魔舞'],6:['鬼铠丸','修罗鬼神','不动明王'],7:['雪见','冰雪女帝','极寒神女'],8:['夜叉绫','万毒罗刹','幽影夜叉']};
 function crimsonArt(g,p,id){return p.i===0&&g.trial?.has(id)}
 function ironWave(g,p,x,r,wait){
  g.fields.push({p,kind:6,heroField:'fault',x:cap(x,14,g.width-14),y:p.y,d:p.d,r,wait,life:wait+5,age:0})
@@ -250,6 +251,17 @@ function ironStep(g,p,b){
  }
  return true
 }
+function venom(p,o,n=1){
+ const layers=Math.min(3,(o.states.poison?.layers||0)+n);
+ applyState(o,'poison',180,5+layers*3,p);o.states.poison.layers=layers
+}
+function shadowStep(g,p,o,b){
+ if(!b.u||!p.meter||!o.states.poison||Math.abs(o.x-p.x)>238||Math.abs(o.y-p.y)>74)return false;
+ const d=Math.sign(o.x-p.x)||p.d,back=p.awake&&p.school===2&&o.x+35*d>=14&&o.x+35*d<=g.width-14;
+ p.meter--;p.qi-=20;p.gasTick=0;if(!p.qi)p.empty=180;p.dc=stride.length;
+ g.fx('dash',p.x,p.y,d,8,'',12);p.d=back?-d:d;p.x=cap(o.x-p.d*35,14,g.width-14);p.vx=0;p.veil=9;
+ g.start(p,'rush');g.note(p,back?'影袭 · 背刺':'寻毒');return true
+}
 function heroStart(g,p,o,a){
  if(crimsonNames[p.kind])p.aspect=p.boost?(p.school||1):0;
  if(p.kind===5){p.bladeForm=p.boost?(p.school||1):0;p.iaiFollow=false;p.windLink=false;p.drawOrigin=p.x}
@@ -261,6 +273,7 @@ function heroStart(g,p,o,a){
    if(k===8)p.veil=22
  }
  if(k===6&&a==='extra'&&p.ground){p.vy=-4.4;p.ground=false}
+ if(k===7&&p.aspect===2&&a==='extra'&&o.rime)g.note(p,'天镜 · 碎晶');
  if(k===7&&a==='second'&&p.ground){p.vy=-4;p.ground=false}
  if(k===9&&a==='extra'){p.vy=-5;p.ground=false}
  if(a==='up'+k){p.vy=-7;p.ground=false;p.jumps=1}
@@ -270,7 +283,7 @@ function heroMotion(g,p,o,speed){
  const k=p.kind,a=p.a;
  if(!a)return speed*roster[k].pace;
  const f=p.f-activeMove(p)[0];
- const plant=(heroField,x,r,wait,life)=>g.fields.push({heroField,fromSkill:characterSkill(a),x:cap(x,15,g.width-15),y:p.y,wait,r,life,p,d:p.d,kind:k,age:0});
+ const plant=(heroField,x,r,wait,life)=>g.fields.push({heroField,aspect:p.aspect,fromSkill:characterSkill(a),x:cap(x,15,g.width-15),y:p.y,wait,r,life:life+(heroField==='frostwall'&&crimsonArt(g,p,'mirrorWall')?60:0),p,d:p.d,kind:k,age:0});
  if(a==='down'+k&&f>=0)p.channel=0;
  if(f===1){
    if(g.sound&&(/^(j[1-5]|art|up|down|sky|extra|second|grab|shot)/.test(a)))g.sound('hero'+k);
@@ -291,8 +304,15 @@ function heroMotion(g,p,o,speed){
        g.fields.at(-1).y=p.y+(a==='extra'?Math.min(16,310-p.y):0)
      }
    }
+   if(k===7&&p.aspect===1&&a==='second')plant('frostwall',p.x-p.d*72,36,17,84);
+   if(k===7&&p.aspect===2&&a==='art7')plant('frostwall',p.x+p.d*162,30,10,29);
    if(k===7&&a==='second')plant('frostwall',p.x+p.d*83,41,14,95);
    if(k===7&&a==='down7')plant('frostwall',p.x+p.d*28,41,18,78);
+   if(k===8&&p.aspect===1&&a===openers[k])plant('snare',p.x+p.d*201,61,24,112);
+   if(k===8&&p.aspect===2&&a==='second'&&Math.abs(o.x-p.x)<182&&Math.abs(o.y-p.y)<70){
+     const x=o.x+p.d*32;
+     if(x>=14&&x<=g.width-14){g.fx('dash',p.x,p.y,p.d,8,'',12);p.x=x;p.d*=-1;p.veil=8}
+   }
    if(k===8&&a===openers[k])plant('snare',p.x+p.d*91,76,17,144);
    if(k===8&&a==='down8'){p.x=cap(p.x-p.d*94,14,g.width-14);plant('snare',p.x+p.d*94,56,4,85)}
    if(k===5&&[openers[k],'second','extra','down5'].includes(a)&&(a!=='down5'||p.returnCut)){
@@ -359,7 +379,8 @@ function heroDamage(p,o,a,dam){
  if(k===5&&a==='down5'&&p.returnCut)dam+=16;
  if(k===5&&a==='sky5'&&p.boost)dam+=46+p.meter*14;
  if(k===9&&a==='extra')dam+=Math.min(p.meter,3)*14;
- if(k===8&&a==='extra'&&o.states.poison)dam+=Math.floor(o.states.poison.time/60)*6;
+ if(k===8&&o.states.poison&&(a==='extra'||a==='j5'&&p.aspect===1))dam+=(o.states.poison.layers||1)*(a==='extra'?15:10);
+ if(k===7&&p.aspect===2&&o.rime&&['j5','low','extra'].includes(a))dam+=o.rime*11;
  if(k===7&&a==='extra'&&o.states.cold)dam+=14;
  if(k===7&&['low','j5'].includes(a)&&o.ice&&o.rime)dam+=16*o.rime;
  if(k!==9&&a==='extra')dam+=p.meter*[11,12,12,11,10,13][k-4];
@@ -395,8 +416,21 @@ function heroImpact(g,p,o,a,d,bolt){
  }
  if(k===4&&a==='second')o.vx=-d*8;
  if((k===4||k===9)&&['lift','low'].includes(a))p.meter=Math.min(3,p.meter+1);
- if(k===8&&['shot',openers[k],'snare'].includes(a))applyState(o,'poison',180,8,p);
- if(a==='snare')applyState(o,'root',30);
+ if(k===7&&a==='j3'&&crimsonArt(g,p,'hoar'))snowMark(o,1);
+ if(k===8&&a==='j3'&&crimsonArt(g,p,'fang'))venom(p,o);
+ if(k===7&&p.aspect===1&&['j1','j4'].includes(a))snowMark(o,1);
+ if(k===7&&p.aspect===2&&['j5','low'].includes(a)&&o.shards){p.meter=Math.min(3,p.meter+1);g.note(p,'碎晶 · 雪瓣')}
+ if(k===8){
+   const form=bolt?.aspect??p.aspect;
+   if(['shot',openers[k],'snare','second','rush'].includes(a)||form===2&&['j2','j4'].includes(a))venom(p,o,form===1&&a==='shot'?2:1);
+   if(a==='extra')p.detonated=!!o.states.poison;
+   if((a==='extra'||a==='j5'&&form===1)&&o.states.poison){
+     g.fx('notice',o.x,o.y-76,d,8,'蚀心 ×'+(o.states.poison.layers||1),24);delete o.states.poison
+   }
+   if(a==='sky8'&&form===1)venom(p,o,3);
+   if(a==='sky8'&&form===2){applyState(o,'seal',90);p.veil=18}
+ }
+ if(a==='snare')applyState(o,'root',crimsonArt(g,p,'nightWeb')?42:30);
 
  if(k===9&&a==='grab')p.meter=Math.min(3,p.meter+1);
  if(a==='extra'){
@@ -405,7 +439,7 @@ function heroImpact(g,p,o,a,d,bolt){
    if(k===5){o.vy=9;o.ground=false;o.fall=true;if(p.bladeForm===2&&!o.bounced){o.vx=17*d;o.vy=-3;o.rebound=2}}
    if(k===6){o.vx=d*9;o.vy=-3;o.ground=false;o.fall=true;applyState(o,'weak',100)}
 
-   if(k===8){delete o.states.poison;applyState(o,'seal',120)}
+   if(k===8){if(crimsonArt(g,p,'sting')&&p.detonated)venom(p,o);p.detonated=false;applyState(o,'seal',120)}
    if(k===9){o.vx=d*9;o.fall=true;o.vy=-6;o.ground=false}
    p.meter=0
  }
@@ -426,9 +460,9 @@ function meltSnow(o){
  if(o.rime){o.thaw=36;o.shards=18}
  applyState(o,'cold',120)
 }
-function snowBind(g,p,o,a){
+function snowBind(g,p,o,a,bolt){
  const ult=a==='sky7',old=o.rime;
- snowMark(o,ult?3:1);
+ snowMark(o,ult?3:(bolt?.aspect??p.aspect)===1&&a==='shot'?2:1);
  if(o.thaw&&!ult&&!o.ice){
    g.fx('notice',o.x,o.y-74,p.d,7,'消融 · 仅减速',18);return
  }
@@ -486,7 +520,7 @@ function branchImpact(p,o,a,d,k,bolt){
  if(k===5&&low)applyState(o,'weak',96);
  if(k===6&&(high||low||a==='j5'||a==='shot')){applyState(o,'weak',120);o.stun+=6}
  if(k===7&&(a==='lift'||a==='low'&&!o.shards||a==='j3'))snowMark(o,1);
- if(k===8&&(high||low||a==='j3'))applyState(o,'poison',180,8,p);
+ if(k===8&&a!=='shot'&&(high||low||a==='j3'))venom(p,o);
  if(k===9){
    if(p.kind===9&&p.stance){o.vx=-d*8;p.guard=Math.min(100,p.guard+6)}
    else {o.vx=d*(high?2:a==='j3'?1:9);o.stun+=7}

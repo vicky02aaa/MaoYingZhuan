@@ -1,4 +1,4 @@
-name: Oni orbit preview
+name: Frost 0.6.10 verification and publication
 on:
   push:
     branches: [dev-v0610-orbit]
@@ -15,29 +15,40 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Check and compare
+      - name: Verify scripts and build
         run: |
-          node --check src/cel.js
-          node tests/crimson69.cjs
+          for f in src/*.js src/*/*.js client.js; do node --check "$f"; done
+          node tests/frost610.cjs
           mkdir baseline
           git archive c2fde2a5383778368fb9f18cdc6fabcaecb6e0d3 src assets style.css index.html client.js build.py | tar -x -C baseline
           (cd baseline && python3 build.py && mv *v0.6.9.html ../old.html)
           python3 build.py
-          CHROMIUM=$(which google-chrome) node tests/browser-orbit.cjs old.html *v0.6.9.html
-          python3 -m pip install Pillow -q
-          mkdir evidence
-          python3 - <<'PY'
-          from PIL import Image
-          import glob
-          pic=Image.new('RGB',(888,976),'#142032')
-          for i in range(3):
-              for j,p in enumerate(['old.html',glob.glob('*v0.6.9.html')[0]]):
-                  pic.paste(Image.open(p+str(i)+'.png'),(448*j,328*i))
-          pic.save('evidence/orbit.jpg',quality=93)
-          PY
-          cp *v0.6.9.html evidence/preview.html
+      - name: Compare both games in Chrome
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y fonts-noto-cjk ffmpeg
+          export CHROMIUM=$(which google-chrome)
+          google-chrome --version
+          node tests/browser-frost610.cjs old.html *v0.6.10.html
+      - name: Compose comparison
+        run: |
+          python3 -m pip install Pillow
+          python3 tests/compare-frost610.py
+          ffmpeg -loglevel error -framerate 15 -i movie/%d.jpg -pix_fmt yuv420p -c:v libx264 -movflags +faststart highlights.mp4
+          mkdir -p evidence
+          cp *.html.json motion.jpg preview.jpg comparison.jpg highlights.mp4 *v0.6.10.html evidence/
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f evidence
-          git commit -m "Compare torso anchors"
-          git push origin HEAD:refs/heads/evidence-orbit-$GITHUB_RUN_ID
+          git commit -m "Record browser evidence for $GITHUB_SHA"
+          git push origin HEAD:refs/heads/evidence-frost610-$GITHUB_RUN_ID
+      - name: Publish verified v0.6.10
+        if: github.event.head_commit.message == '发布 v0.6.10 冰魄毒影'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git archive --format=zip -o MaoYingZhuan-v0.6.10.zip "$GITHUB_SHA" src assets tests index.html client.js style.css build.py README.md CHANGELOG-v0.6.10.md QA-v0.6.10.md
+          cp *v0.6.10.html MaoYingZhuan-v0.6.10.html
+          cp *v0.6.10.html.json browser-v0.6.10.json
+          gh release create v0.6.10 --target "$GITHUB_SHA" --title "猫影传 · 八门 v0.6.10「冰魄毒影」" --notes-file CHANGELOG-v0.6.10.md MaoYingZhuan-v0.6.10.html MaoYingZhuan-v0.6.10.zip browser-v0.6.10.json comparison.jpg highlights.mp4 QA-v0.6.10.md
+          gh release view v0.6.10 --json url,assets,tagName

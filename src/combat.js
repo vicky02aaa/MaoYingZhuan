@@ -176,6 +176,8 @@ const finishers=['moon','storm','blaze','thunder'];
 // 预警、攻击判定和场景特效共用同一范围。
 function field(p,o){
  const id=finishers.indexOf(p.a);
+ if(id===7&&p.aspect===2)return [p.x-405,p.y-348,810,403];
+ if(id===8&&p.aspect===2)return [p.x-(p.d>0?115:655),p.y-168,770,210];
  if(id===4&&p.aspect===2)return [p.x-431,p.y-318,862,403];
  if(id===6&&p.aspect===2)return [p.x-465,p.y-215,930,277];
  if(id===5&&p.bladeForm===2)return [p.x-(p.d>0?22:710),p.y-125,732,152];
@@ -379,12 +381,14 @@ class Arena{
  
  if(p.kind===4&&p.qi>=10&&crimsonArt(this,p,'dance')&&moonStep(this,p,o,b))return true;
  if(p.qi<20)return true;
+ if(p.kind===8&&shadowStep(this,p,o,b))return true;
  if(p.kind===6&&ironStep(this,p,b))return true;
  if(p.kind===4&&moonStep(this,p,o,b))return true;if(!p.ground)p.airDash=true;
  p.qi-=20;p.gasTick=0;if(!p.qi)p.empty=180;
  if(a)p.evaded=true;
  p.snowStep=p.kind===7&&b.u&&p.meter>0;
  if(p.snowStep){
+   if(crimsonArt(this,p,'snowWake'))this.fields.push({p,kind:7,aspect:p.awake?p.school:0,heroField:'frostwall',x:p.x,y:p.y,wait:12,r:32,life:51,age:0,d:p.d});
    p.meter--;p.ground=false;p.jumps=Math.max(p.jumps,1);p.airDash=true;
    this.fx('notice',p.x,p.y-66,p.d,7,'雪渡',18)
  }
@@ -622,6 +626,11 @@ class Arena{
  const w=m[5]/3,i=Math.floor((t-1)/6);
  return [p.x+p.d*w*i-(p.d<0?w:0),p.y-110,w,117]
  }
+ if((p.kind===7||p.kind===8)&&/^j[1-5]$/.test(a)){
+   const n=+a[1]-1,fan=p.kind===7,h=(fan?[56,63,89,67,81]:[50,78,55,62,76])[n];
+   const back=n===3?(fan?49:36):9;
+   return [p.x-(p.d>0?back:m[5]),p.y-h,back+m[5],h+5]
+ }
  if((p.kind===4||p.kind===6)&&/^j[1-5]$/.test(a)){
    const i=+a[1]-1,fan=p.aspect===2,blade=p.kind===4;
    const h=(blade?[60,52,77,58,82]:[61,76,59,82,68])[i];
@@ -811,7 +820,7 @@ class Arena{
  if(p.kind<4&&!o.bounced&&(a==='j5'||a==='second'&&p.kind<3&&p.kind!==1))o.rebound=p.kind+1;
  branchImpact(p,o,a,dir,source,bolt);
  if(this.relic&&o.life)fracture(this,p,o,a,fin>=0,heavy);
- if(source===7&&frostFrames[a])snowBind(this,p,o,a);
+ if(source===7&&frostFrames[a])snowBind(this,p,o,a,bolt);
  if(p.kind===4&&source===4)moonHit(this,p,o,a,dam,bolt);
  if(p.kind>=4&&source===p.kind)heroImpact(this,p,o,a,dir,bolt);
  if(a==='low')lowImpact(this,p,o,dir);
