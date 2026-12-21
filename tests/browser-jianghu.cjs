@@ -81,6 +81,7 @@ function exercise(){
  if(frames%2900===0)draw()
 }
 runs.push([m,r.w,r.phase,frames,r.life,r.max,r.kills,r.cards.length,timeJ(r),G.king?.phase,G.king?.dead,G.p[1].life,r.kills,!!journal().won.includes(m===0?0:m)]);}
+ check(runs.every(x=>x.at(-1)&&x[9]===3&&x[10]>=77),'full run '+JSON.stringify(runs));
  check(archive90.length===405,'pool');
  for(let id=150;id<555;id++){const r=newPath(0,1,1);r.choices=[id];gainJ(r,id);const z=new Expedition(r);z.proc(z.p[1],'j1',25);check(Number.isFinite(z.p[1].life),'card '+id)}
  let boss=newPath(0,3,1);boss.w=50;launchJ(boss);G.intro=0;let h=G.king;

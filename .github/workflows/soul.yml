@@ -26,8 +26,12 @@ jobs:
 
       - name: Compare both games in Chrome
         run: |
-          sudo timeout 25 apt-get -o Acquire::Retries=1 -o Acquire::https::Timeout=10 update -qq || echo "Using existing package index"
-          sudo timeout 180 apt-get -o Acquire::Retries=2 install -y --no-install-recommends fonts-noto-cjk
+          mkdir -p "$HOME/.local/share/fonts"
+          if ! curl --fail --silent --show-error --location --max-time 45 --retry 1 https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf -o "$HOME/.local/share/fonts/NotoSansSC-Regular.otf"; then
+            sudo timeout 30 apt-get update -qq || true
+            sudo timeout 160 apt-get install -y --no-install-recommends fonts-noto-cjk
+          fi
+          fc-cache -f "$HOME/.local/share/fonts"
           export CHROMIUM=$(which google-chrome)
           google-chrome --version
           timeout 320 node tests/browser-jianghu.cjs old.html *v0.9.0.html
