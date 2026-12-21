@@ -85,6 +85,8 @@ class Expedition extends Duel{
  const r=this.run,k=this.elite?n-1:(r.w>=4&&n%6===5?16+(n+r.w)%4:(n*3+r.w+this.zone)%(r.w<3?8:16));
  const p=this.p[0],side=(n%3?1:-1)*(p.x>this.width*.65?-1:1);
  let x=p.x+side*(106+(n*47)%161);
+ if(this.elite)x=p.x+(n===1?-100:58);
+ else if(r.m===1&&r.w===1)x=p.x+(n%2?-1:1)*(104+Math.floor(n/2)*31);
  if(x<28||x>this.width-28)x=p.x-side*(100+n%5*30);
  const u=Object.assign(actor(1,0,cap(x,20,this.width-20)),fighter(0));
  const hp=Math.round((k>=16?189:93+k%5*8)*(1+r.d*.17+r.w*.018));
@@ -174,7 +176,7 @@ class Expedition extends Duel{
  }
  restoreJ(s){
  const [p,b]=this.p;
- this.age=s.age;this.sent=s.sent;this.defeated=s.dead;this.phase=s.phase;this.seed=s.seed;
+ this.intro=0;this.age=s.age;this.sent=s.sent;this.defeated=s.dead;this.phase=s.phase;this.seed=s.seed;
  this.turn=this.age+100;this.nextCast=this.age+155;
  [p.life,p.x,p.qi,p.beans,p.power,p.cd,p.escapeCD,p.extraCD]=s.hero;
  this.mobs=[];
