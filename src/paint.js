@@ -729,7 +729,7 @@ function roninPanel(p,t){
  }
  dot(w*.23,h*.5,h*.65,col);
  c.save();c.translate(w*.24,h*.46);c.scale((ult?3.45:2.35)+.016*age,(ult?3.45:2.35)+.016*age);
- celActor({...p,x:0,y:41,d:1,a:'',awake:form?20:0,school:form,veil:0,stun:0,hold:false,walk:0,down:0,wasHit:0,ground:true,dash:0},t,false,false);
+ celActor({...p,x:0,y:title?48:41,d:1,a:'',awake:form?20:0,school:form,veil:0,stun:0,hold:false,walk:0,down:0,wasHit:0,ground:true,dash:0},t,false,false);
  c.restore();
  poly('#071123ea',w*.36,h,w*.47,0,w,0,w,h);
  for(let j=0;j<4;j++)skyStroke([w*.34+4*j,h,w*.45+4*j,0],col,1);
@@ -749,7 +749,7 @@ function skyBanner(p){
  poly('#070e1bef',-108,-22,110,-22,89,-12,104,-9,84,18,-111,18,-94,6,-116,2);
  skyStroke([-108,-22,110,-22,85,-18],col,1.5);skyStroke([-111,18,84,18,102,10],col,1);
  skySeal(-76,-2,13,p.f*.06,col,6);
- glyph('奥 义',-40,2,col,11);glyph(k===4&&p.boost?"血月葬花":k===5&&p.boost?(p.bladeForm===2?'一剑断空':'千影归一'):m[6],29,6,'#ffefd0',22);c.restore()
+ glyph('奥 义',-40,2,col,11);glyph(crimsonNames[k]&&p.boost?crimsonUlt[k][p.aspect||1]:k===5&&p.boost?(p.bladeForm===2?'一剑断空':'千影归一'):m[6],29,6,'#ffefd0',22);c.restore()
 }
 
 let cameraX=0,lastScene=null,lastTick=-1;
@@ -1518,7 +1518,7 @@ function legendBody(p,t,ghost,alt){
 function legendGauge(p,team){
  const x=p.i?433:207,y=team?122:108,h=roster[p.kind];
  rect(x-57,y-12,114,16,'#070f20dc');
- const txt=p.kind===5&&p.a==='art5'&&p.f===4&&p.charge>=18&&p.charge<=26?'松手！':p.kind===5&&p.awake?(p.school===2?'断空流':'无影流'):p.kind===4&&p.awake?'妖姬':p.kind===4&&p.fury?'暴走':p.charge&&p.f===4&&p.a===openers[p.kind]?'蓄力 '+Math.round(p.charge/45*100)+'%':p.stance?(p.kind===6?'守势':'柔劲'):h.resource;
+ const txt=p.kind===5&&p.a==='art5'&&p.f===4&&p.charge>=18&&p.charge<=26?'松手！':p.kind===5&&p.awake?(p.school===2?'断空流':'无影流'):p.kind===4&&p.awake?(p.school===2?'千刃':'妖姬'):p.kind===4&&p.fury?'暴走':p.charge&&p.f===4&&p.a===openers[p.kind]?'蓄力 '+Math.round(p.charge/45*100)+'%':p.stance?(p.kind===6?'守势':'柔劲'):h.resource;
  glyph(txt,x-24,y,h.color,10);
  if(p.kind===5&&p.a==='art5'&&p.f===4){
    rect(x-56,y+5,112,12,'#091526');
@@ -1528,7 +1528,7 @@ function legendGauge(p,team){
  }
  if(p.kind===6){
    rect(x-57,y+4,114,13,'#181224e8');
-   glyph(p.forge?'重铸 '+(p.forge/60).toFixed(1):p.awake?'鬼神':p.stance?'守势':'攻势',x-25,y+14,'#ffdb91',9);
+   glyph(p.forge?'重铸 '+(p.forge/60).toFixed(1):p.awake?(p.school===2?'明王':'鬼神'):p.stance?'守势':'攻势',x-25,y+14,'#ffdb91',9);
    for(let i=0;i<3;i++){
      const u=x+6+16*i;
      poly(i<p.plates?'#ffc568':'#553945',u,y+6,u+12,y+6,u+10,y+13,u+5,y+15,u,y+12)

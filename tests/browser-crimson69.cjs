@@ -42,13 +42,15 @@ async function exercise(){
  await Promise.all([pixelfxHitSpark,pixelAtlas,comboAtlas].map(i=>i.decode()));
  const tests=runChecks(),failed=Object.keys(tests).filter(k=>!tests[k].pass);
  Object.assign(display,{effects:true,depth:false,wash:true,classic:false,flash:true,quality:2});
- for(const kind of [4,6])for(const [mode,form,shot] of [['shadow',1,10],['steel',2,10],['chase',2,27],['sky',1,41],['sky',2,41]]){
+ for(const kind of [4,6])for(const [mode,form,shot] of [['chain',0,-1],['shadow',1,10],['art',1,-1],['steel',2,10],['chase',2,27],['sky',1,41],['sky',2,41]]){
   const g=new Duel(2,[kind,0],true);g.intro=0;const [p,o]=g.p;
   p.power=100;p.beans=4;p.x=218;o.x=mode==='chase'?360:422;
+  if(mode==='chain'){p.x=288;o.x=325}
+  if(mode==='art')o.x=320;
   if(mode==='chase'&&kind===4)moonHit(g,p,o,'j3',30);
   if(form)g.input(0,'wake',{u:form===2});else g.input(0,'j');
   let sent='',follow=false,max=0;
-  for(let i=0;i<(mode==='shadow'||mode==='steel'?24:mode==='chain'?94:mode==='art'?86:66);i++){
+  for(let i=0;i<(mode==='shadow'||mode==='steel'?24:mode==='chain'?94:mode==='art'?108:66);i++){
    if(i===21){
     if(mode==='sky')g.input(0,'o');
     if(mode==='bolt')g.input(0,'uShot',{u:true});
@@ -68,7 +70,8 @@ async function exercise(){
     if(modern&&i%2===0)movie.push(canvas.toDataURL('image/jpeg',.88))
    }
   }
-  if(modern&&mode==='chain'&&max!==5)throw Error('five hits '+max);
+  if(modern&&mode==='chain'&&sent!=='j4')throw Error('five hits '+max);
+  if(modern&&mode==='art'&&sent!=='extra')throw Error('skill '+kind+' '+sent);
   if(modern&&form&&p.school!==form)throw Error('school '+mode);
   if(modern&&mode==='chase'&&kind===4&&p.x<=o.x)throw Error('failed cross '+JSON.stringify(log));
   if(modern&&mode==='sky'&&o.life>=1500)throw Error('missed ultimate')

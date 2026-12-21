@@ -703,7 +703,17 @@ function ironDance(p,t,m,f,q,pose){
  }
  if(hot&&f<=0)skyRing(0,-1,40,7,'#ffbc52',2);
  if(!display.effects)return;
- if(wake&&a!=='sky6'){
+ if(wake&&p.school===2&&a!=='sky6'){
+   c.save();c.translate(-18,-47);
+   for(let j=0;j<3;j++)skyRing(0,0,52+j*6,52+j*6,'#ffcf66',j===1?2:.6);
+   for(let j=0;j<12;j++){
+     c.rotate(rad/12);
+     poly('#773a14',-8,-60,0,-83,8,-60,0,-52);
+     poly('#ffca53',-6,-60,0,-79,6,-60,0,-54);
+     stroke60('#fff4d8',1.5,0,-75,0,-58)
+   }
+   c.restore()
+ }else if(wake&&a!=='sky6'){
    c.save();c.globalAlpha*=.87;
    glow(-38,-80,81,'#ff320467');
    oniMask(-40+q*14,-89+Math.sin(t*.09)*3,1.05+.18*q,t,q);c.restore()

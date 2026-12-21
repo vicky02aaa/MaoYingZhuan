@@ -17,6 +17,23 @@ function test(){
   if(k===6)assert.equal(!!oniGuard(p),route===2);
   g.start(p,'sky'+k);assert.equal(p.aspect,route);
  }
+ for(const route of [1,2]){
+   const g=new Duel(2,[k,0],true),[p,o]=g.p;
+   g.intro=0;p.x=218;o.x=360;p.power=100;g.input(0,'wake',{u:route===2});g.tick();
+   if(k===4){
+     moonHit(g,p,o,'j3',30);moonHit(g,p,o,'j3',30);
+     g.start(p,'j5');moonHit(g,p,o,'j5',40);
+     assert.equal(!!o.states.bleeding,route===2);
+     moonHit(g,p,o,'j3',30);o.x=g.width-16;p.x=o.x-100;
+     moonStep(g,p,o,{u:true});assert(p.x<o.x)
+   }else{
+     g.start(p,'j1');crackPlate(g,p,true);assert.equal(g.fields.length,route===2?1:0);
+     rangedImpact(g,p,o,{source:k,mode:'fault',aspect:route},1);
+     assert.equal(!!o.states.root,route===2)
+   }
+   g.start(p,'sky'+k);const box=field(p,o);
+   if(route===2)assert.equal(box[0]+box[2]/2,p.x)
+ }
  const squad=new Squad(2,[[k,0,1],[2,1,0]],true),q=squad.p[0];
  squad.intro=0;q.power=100;squad.input(0,'wake',{u:true});squad.tick();
  squad.switchIn(q);assert(!q.school&&!q.aspect);squad.switchIn(q);assert.equal(q.school,2);
