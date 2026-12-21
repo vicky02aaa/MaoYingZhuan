@@ -639,15 +639,24 @@ function drawHeavens(p,o,t){
    const cx=cap(mid,100,540),cy=178;
    glow(cx,cy,142,col+'77');
    if(k===2&&p.aspect===1){
-     c.save();c.translate(aim-70*p.d*(1-u),y-87);c.scale(p.d,1);
+     c.save();c.translate(aim-116*p.d*(1-u),y-87);c.scale(p.d,1);c.rotate(.32);c.lineCap='round';
      glow(0,0,152,'#ff6816aa');
-     poly('#80201e',-220,-42,-74,-34,-45,-70,32,-57,64,-22,48,40,-32,61,-73,30,-220,50);
+     poly('#8b211a',-180,-32,-65,-36,-42,-72,29,-61,63,-23,54,37,-31,66,-69,39,-187,33);
+     for(let j=-2;j<=2;j++){
+       const h=j*15;
+       poly(j%2?'#ff8118':'#ffcf58',-65,h-12,-200+Math.sin(t*.13+j)*53,h-21,-133,h-2,-231,h+24,-61,h+7)
+     }
+     stroke60('#ffdf90',8,-68,-37,-85,35);
+     stroke60('#f98b36',9,-80,-37,-97,34);
      for(let j=0;j<4;j++){
        const h=-49+j*26;
-       stroke60('#ff8825',25,-47,h,27+17*Math.sin(j),h+2);
+       stroke60('#712217',29,-40,h,27+17*Math.sin(j),h+2);
+       stroke60('#ff8825',23,-40,h,27+17*Math.sin(j),h+2);
+       stroke60('#fff4a3',6,28+17*Math.sin(j),h-4,28+17*Math.sin(j),h+4);
        stroke60('#ffe78a',5,-43,h-6,25+17*Math.sin(j),h-5)
      }
-     stroke60('#ffb749',24,-33,39,-5,13,12,13);c.restore()
+     stroke60('#702019',31,-39,39,-5,8,12,8);
+     stroke60('#ffb749',23,-39,39,-5,8,12,8);c.restore()
    }else if(k===2&&p.aspect===2){
      for(let j=-4;j<=4;j++){
        const z=x+79*j,h=83+u*79+28*Math.cos(j*5);
@@ -661,6 +670,9 @@ function drawHeavens(p,o,t){
        poly('#254194',0,-57,43,-41,94,-71,57,-12,79,16,32,13,12,60,-1,69);
        skyStroke([18,-36,48,-79,42,-93,71,-111],'#9bffff',6);
        poly('#d6ffff',10,-5,50,-28,27,0);
+       poly('#3cefff',0,-52,12,-26,0,-8);
+       skyStroke([0,51,16,37,9,22,26,26,60,9],'#a2fcff',3);
+       poly('#101a4d',0,48,14,39,8,53,0,56);
        skyStroke([0,62,22,40,49,45,73,27],'#65dcff',3);c.restore()
      }
      c.restore()
@@ -729,7 +741,7 @@ function drawHeavens(p,o,t){
    if(k===3&&p.aspect===2)for(let j=0;j<5;j++){
      const d=j%2?1:-1;cat({...p,x:aim+d*(33+j*37),y:y-21*j,d:-d,a:'j4',f:10},t,true)
    }
-   if(k===3&&p.aspect===1)for(let j=-2;j<=2;j++)skyBolt(aim+j*48,y,t,j+5,3);
+   if(k===3&&p.aspect===1)for(const j of [-1,1])skyBolt(aim+j*119,y,t,j+5,3);
    if(k===0&&p.aspect===1)for(let j=0;j<6;j++){
      const a=j*rad/6+t*.057;
      cat({...p,x:aim+Math.cos(a)*135,y:y-49+Math.sin(a)*72,d:Math.cos(a)>0?-1:1,a:'j4',f:10},t,true)
@@ -763,8 +775,14 @@ function drawHeavens(p,o,t){
      }
      skyRing(x,y-3,w*.5,18,'#ffdb7b',3)
    }else{
-     if(w>110)for(let j=1;j<=4;j++)skyBolt(left+w*j/5,y,t,j*4,2);
-     skyBolt(aim,y,t,22,6);skyRing(aim,y-3,65,11,'#f3c6ff',3)
+     if(p.aspect===1){
+       skyStroke([aim,209,aim-14,229,aim+13,233,aim,y],'#9affff',6);
+       skyStroke([aim,209,aim-14,229,aim+13,233,aim,y],'#ffffff',2)
+     }else{
+       if(w>110)for(let j=1;j<=4;j++)skyBolt(left+w*j/5,y,t,j*4,2);
+       skyBolt(aim,y,t,22,6)
+     }
+     skyRing(aim,y-3,65,11,'#f3c6ff',3)
    }
  }
  c.restore()
@@ -853,7 +871,10 @@ function render(g,debug,shake){
   for(let p of g.p){
     if(p.a==='duo')cat({...p,kind:p.bench.kind,x:p.x-p.d*34,a:'snow'},t);
     if(p.wallTime)for(let j=0;j<4;j++)line(p.x+p.d*(27+j*3),p.y,p.x+p.d*(25+j*3),p.y-62,'#9aeaff99',2);
-    if(p.mark)glyph('雷',p.x,p.y-88,'#d7b8ff',12);
+    if(p.mark){
+      glyph('雷',p.x,p.y-88,'#d7b8ff',12);
+      rect(p.x-13,p.y-85,26,3,'#181832');rect(p.x-13,p.y-85,26*Math.min(1,p.mark/300),2,'#adfaff')
+    }
     if(p.awake)burstRing(p.x,p.y-27,37,.45,false)
   }
  }
@@ -1082,13 +1103,14 @@ function render(g,debug,shake){
  c.restore()
  }
  if(g.stage){foreground(g);c.restore()}else {boundaryWalls(g);c.restore()}
- for(const p of g.p)if(p.kind>=4)legendGauge(p,g.rows);else if(p.kind===2||p.kind===3){
+ if(!g.p.some(h=>h.a==='thunder'||h.a==='blaze'))for(const p of g.p)if(p.kind>=4)legendGauge(p,g.rows);else if(p.kind===2||p.kind===3){
    const x=p.i?433:207,y=g.rows?122:108,fire=p.kind===2,col=fire?'#ff9960':'#98f4ff';
    rect(x-54,y-12,108,16,'#070f20ed');glyph(fire?'炉心':'雷印',x-30,y,col,10);
    for(let j=0;j<3;j++){
      const X=x+j*14;
      poly(j<p.meter?col:'#536170',X,y-4,X+5,y-9,X+10,y-4,X+5,y+1)
    }
+   if(fire&&p.armor)glyph('护',x+47,y,'#ffdf98',9);
    if(fire&&p.a==='palm'&&p.f===4){
      rect(x-54,y+6,108,14,'#070f20ed');
      rect(x-52,y+8,104*p.charge/35,10,p.charge>=20?'#cf5121':'#8c3727');
