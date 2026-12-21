@@ -121,7 +121,7 @@ class Squad extends Arena{
   if(p.tagging&&p.stun)p.tagging=0;
   if(p.tagging&&!--p.tagging)this.switchIn(p);
   if(p.tagging)k={};
-  if(p.a==='zip'&&p.f<5)p.x=cap(p.x+cap(p.target-p.x-26*p.d,-40,40),14,this.width-14);
+  if(p.a==='zip'&&!p.nine&&p.f<5)p.x=cap(p.x+cap(p.target-p.x-26*p.d,-40,40),14,this.width-14);
   if(!p.nine&&p.a==='pierce'&&(o.x-p.x)*p.before<0&&!p.crossed){p.crossed=true;p.bonus=1;p.meter=Math.min(3,p.meter+1)}
   if(p.ground){p.turned=false;p.canTurn=false;p.extra=false}
   if(p.kind===3&&p.extra&&p.airDash&&!p.dash&&!p.ground){p.airDash=false;p.extra=false}
@@ -197,9 +197,12 @@ class Squad extends Arena{
     }
   }
   if(p.kind===0&&p.bonus&&source===0&&!p.awake&&!['echo','duo','aidHit','moon'].includes(a)){p.bonus=0;p.guard=Math.min(100,p.guard+5)}
+  if(a==='groundVolt'&&!bolt.cast.marked){bolt.cast.marked=true;o.mark=300;p.meter=Math.min(3,p.meter+1)}
+  if(a==='magma'&&bolt?.aspect===1)applyState(o,'burning',120,7,p);
   if(source===p.kind&&[2,3].includes(source)&&['j1','j2','j3','j4','j5','rush','shot','palm','steam','quake','zip','cloud','bolt','second','extra','air','air2','air3','lift','low','grab'].includes(a)){
     const form=a==='shot'?(bolt?.schoolAtCast||0):p.aspect;
     const gain=n=>p.meter=Math.min(3,p.meter+n);
+    if((source===2||source===3)&&p.nine?.a===a&&p.a===a&&!bolt)elementStrike(this,p,o,d);
     if(source===2){
       if(['j3','palm','grab'].includes(a))gain(a==='palm'&&p.charge>=20?2:1);
       if(a==='j3'&&crimsonArt(this,p,'coal'))gain(1);
@@ -210,7 +213,7 @@ class Squad extends Arena{
       }
       if(form===1&&['j3','rush','palm','shot','extra'].includes(a)||a==='palm'&&p.charge>=20)applyState(o,'burning',180,9,p);
       if(form===2&&a==='j5')p.armor=1;
-      if(a==='extra'&&p.meter){
+      if(a==='extra'&&!p.nine&&p.meter){
         const n=p.meter;p.meter=0;
         this.schedule(p,2,o.x,o.y,13,45+n*19,d,true);
         if(n===3&&crimsonArt(this,p,'cinder'))gain(1);
@@ -225,7 +228,7 @@ class Squad extends Arena{
       }
       if(form===1&&['j4','zip','rush','extra'].includes(a))this.schedule(p,3,o.x,o.y,16,53,d,true);
       if(form===2&&a==='air2')this.schedule(p,3,o.x,o.y,10,48,d,true);
-      if(a==='extra'&&p.meter>=2){p.meter-=2;this.schedule(p,3,o.x,o.y,24,78,d,true);this.note(p,'双印 · 霆落')}
+      if(a==='extra'&&!p.nine&&p.meter>=2){p.meter-=2;this.schedule(p,3,o.x,o.y,24,78,d,true);this.note(p,'双印 · 霆落')}
       if(a==='air3'&&crimsonArt(this,p,'stormEye'))o.mark=300
     }
   }
@@ -330,6 +333,102 @@ function shadowStep(g,p,o,b){
  p.meter--;p.qi-=20;p.gasTick=0;if(!p.qi)p.empty=180;p.dc=stride.length;
  g.fx('dash',p.x,p.y,d,8,'',12);p.d=back?-d:d;p.x=cap(o.x-p.d*35,14,g.width-14);p.vx=0;p.veil=9;
  g.start(p,'rush');g.note(p,back?'影袭 · 背刺':'寻毒');return true
+}
+Object.assign(moves,{magma:[0,1,0,25,15,0,'地火'],groundVolt:[0,1,0,31,18,0,'走雷'],skyVolt:[0,1,0,24,13,0,'追雷']});
+function stormField(g,p,key,x,y,r,wait,life,h){
+ const tile=(g.tiles||[]).findIndex(([l,b,t,,on])=>on&&x>=l&&x<=b&&Math.abs(y-t)<4);
+ g.fields.push({heroField:key,storm:true,p,kind:p.kind,aspect:p.aspect,fromSkill:true,d:p.d,x:cap(x,14,g.width-14),y,r,h,wait,age:0,life,tile,left:g.tiles?.[tile]?.[0],cast:p.nine})
+}
+function stormTick(g,e){
+ if(e.heroField==='skyVolt')return true;
+ if(e.tile>=0){
+   const tile=g.tiles?.[e.tile];if(!tile?.[4])return false;
+   e.x+=tile[0]-e.left;e.left=tile[0];e.y=tile[2]
+ }
+ if(e.heroField==='groundVolt'){
+   if(e.cast.marked)return false;
+   e.x+=e.d*10;
+   if(e.x<14||e.x>g.width-14)return false;
+   if(e.tile>=0){const [l,b]=g.tiles[e.tile];if(e.x<l||e.x>b)return false}
+   if(g.tiles?.some(([l,b,t,type,on])=>on&&type==='rock'&&e.x>=l&&e.x<=b&&e.y>t))return false
+ }
+ return true
+}
+function elementMotion(g,p,o,f){
+ const {row:r,stage:s,m}=p.nine,fire=p.kind===2,d=p.d,x=p.x,y=p.y,gap=Math.abs(o.x-x);
+ const step=n=>d*cap((o.x-x)*d-35,0,n),jump=v=>{p.ground=false;p.vy=v;p.jumps=Math.max(p.jumps,1)};
+ if(fire&&!r&&s===1&&(f===5||f===9)){p.hit=false;if(g.sound)g.sound('swish')}
+ if(f===1){
+   if(g.sound)g.sound(fire?'crush':'swish');
+   if(fire){
+     if(r===1){
+       if(s===1)p.y=Math.max(62,y-cap(y-o.y,0,89));
+       jump([-6,-3,-9][s])
+     }
+     if(r===2){
+       if(!p.ground)p.vy=13;
+       const n=s===2?2+p.meter:s===1?3:1;
+       for(let j=0;j<n;j++){
+         const dist=s===2?(j%2?-1:1)*(65+Math.floor(j/2)*69):71+62*j;
+         stormField(g,p,'magma',x+d*dist,y,39,12+j*5,18+j*5,s===1?119:71)
+       }
+     }
+     if(!s&&!r&&p.charge>=35)stormField(g,p,'magma',x+d*92,y,65,14,20,83);
+     if(p.aspect===2&&(!s||s===2))p.armor=1
+   }else{
+     if(r===2&&!s)stormField(g,p,'groundVolt',x,y,17,6,37,33);
+     if(r===1&&!s)jump(-5);
+     if(s===1&&r!==2){
+       const locked=!!o.mark&&gap<=405&&Math.abs(o.y-y)<148;
+       const behind=o.x+d*35,cross=(!r||p.aspect===2)&&behind>=14&&behind<=g.width-14;
+       if(locked||gap<=143&&Math.abs(o.y-y)<84){
+         p.x=cap(cross?behind:o.x-d*36,14,g.width-14);
+         if(locked&&r){p.y=Math.max(62,y-cap(y-o.y,0,113))}
+         g.fx('dash',x,y,d,3,'',10);p.d=Math.sign(o.x-p.x)||d;p.veil=3;
+         if(p.aspect===2)g.schedule(p,3,x,y,10,91,d,true)
+       }
+       if(r)jump(-3)
+     }
+     if(s===2&&r===2)for(let j=-1;j<=1;j++)stormField(g,p,'skyVolt',x+j*117,y,49,17+5*Math.abs(j),28,151);
+     if(s===2&&r===1)jump(10)
+   }
+ }
+ if(f>m[1]||r===2)return 0;
+ if(fire)return step(!s&&!r?(p.charge>=20?23:p.charge>=10?17:12):s===1&&r?17:8);
+ if(!s&&!r)return step(24);
+ return s===2&&!r?step(15):0
+}
+function elementStrike(g,p,o,d){
+ const {row:r,stage:s}=p.nine,fire=p.kind===2;
+ o.fall=false;o.rebound=0;
+ if(r===1){
+   o.vx=d*(s===2?3:1);o.vy=!s?-9:s===1?-4:fire?-12-p.meter:14;o.ground=false;
+   if(!s||s===2&&fire)o.lifts++;
+   if(s===2&&!fire)o.fall=true
+ }else if(!r){
+   o.vx=d*(s===2?(fire?14+p.meter*2:13):.65);
+   if(s===2){o.ground=false;o.vy=-4;if(fire&&!o.bounced)o.rebound=3}
+ }else{
+   o.vx=0;
+   if(fire&&s){o.vy=s===1?-7:-9;o.ground=false;o.lifts++}
+   if(!fire&&s)applyState(o,'root',Math.round((s===1?34:52)*controlScale(o)))
+ }
+ if(fire){
+   if(p.aspect===1)applyState(o,'burning',180,9,p);
+   if(s===2&&p.meter){
+     const n=p.meter;p.meter=0;
+     if(!r)g.schedule(p,2,o.x+d*61,o.y,13,56+n*15,d,true);
+     if(n===3&&crimsonArt(g,p,'cinder'))p.meter=1;
+     g.note(p,'爆炉 ×'+n)
+   }
+ }else{
+   if(!s&&!p.nine.marked){p.nine.marked=true;o.mark=300;p.meter=Math.min(3,p.meter+1)}
+   if(s===2&&r!==2&&o.mark){
+     const n=Math.min(2,p.meter);o.mark=0;p.meter-=n;
+     for(let j=0;j<n;j++)stormField(g,p,'skyVolt',o.x+d*(j+1)*26,o.y,79,11+j*8,17+j*8,142);
+     if(n)g.note(p,'引雷 ×'+n)
+   }
+ }
 }
 function elementStride(g,p,o,b){
  const fire=p.kind===2,gap=Math.abs(o.x-p.x),d=Math.sign(o.x-p.x)||p.d;

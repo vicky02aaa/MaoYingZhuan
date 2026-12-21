@@ -146,7 +146,15 @@ const awakeCD=(p,n)=>p.awake?Math.ceil(n*.8):n;
 function monkGrab(p,a){
  return p.kind===9&&p.a===a&&p.nine?.a===a&&((a==='second'&&p.nine.row===2)||(a==='extra'&&p.nine.row===1))
 }
-const nineBooks = {0:[
+const nineBooks = {2:[
+ [[7,5,17,77,28,86,'开炉冲拳'],[5,11,14,27,23,84,'烈焰连打'],[11,6,23,91,37,146,'焚天重炮']],
+ [[7,6,14,62,30,93,'炎龙升拳'],[6,6,14,55,30,103,'腾炎追拳'],[9,7,22,81,35,118,'火龙冲霄']],
+ [[9,5,15,48,25,105,'熔火踏地'],[9,6,17,52,30,137,'地脉喷发'],[12,7,24,77,36,149,'熔岩爆炉']]
+],3:[
+ [[5,5,13,56,25,88,'奔雷突'],[5,5,13,46,26,113,'闪雷穿身'],[8,6,19,74,33,179,'千雷贯杀']],
+ [[6,6,14,51,30,92,'雷鸣升击'],[5,6,13,45,27,99,'逐电追星'],[10,6,20,71,33,126,'九霄雷落']],
+ [[7,5,15,38,22,48,'地走雷'],[8,6,15,39,26,213,'雷网束缚'],[11,7,22,59,32,155,'万雷天牢']]
+],0:[
  [[6,5,12,57,26,96,'逐影突袭'],[6,5,14,46,28,108,'双影穿杀'],[9,6,18,72,33,126,'百影绝杀']],
  [[7,5,13,53,27,95,'残月升刃'],[5,6,12,42,28,98,'踏影追魂'],[8,7,19,69,35,115,'天月乱舞']],
  [[8,5,14,41,25,113,'潜影遁形'],[5,5,13,45,27,126,'移形换影'],[11,6,21,59,34,126,'万影归墟']]
@@ -189,6 +197,11 @@ function nineStart(g,p,b,stage){
  p.phase2=p.phase3=0;
  p.cd=stage===2?skillCooldown:0;p.ninePending=stage!==2;
  p.d=Math.sign(g.p[1-p.i].x-p.x)||p.d;
+ if(p.kind===2||p.kind===3){
+   p.nine.stock=p.meter;
+   if(stage===2&&p.kind===2)m[5]+=p.meter*[10,7,17][row];
+   if(p.kind===3&&stage===2&&row===1)p.nine.aim=cap(g.p[1-p.i].x,Math.max(14,p.x-315),Math.min(g.width-14,p.x+315))
+ }
  if(p.kind===9){
    if(!stage&&row===2){p.stance=!p.stance;p.channel=1;m[5]+=p.stance?44:0}
    if(stage===2){p.nine.spend=Math.min(p.meter,3);m[5]+=p.nine.spend*[9,5,14][row]}
@@ -473,7 +486,7 @@ class Arena{
  const whiff=links.includes(a)&&!p.hit&&p.f>this.timeline(p).last;
 
  if(a&&!((whiff||links.includes(a)&&p.hit)&&k==='j')&&!(p.cancel&&(
-    (p.kind===9&&p.vault&&a==='rush'&&k==='i')||(basic&&['j','i','extra','uShot'].includes(k))||
+    ((p.kind===9&&p.vault||p.elementStep)&&a==='rush'&&k==='i')||(basic&&['j','i','extra','uShot'].includes(k))||
     (a==='breach'&&k==='j'&&p.f>=moves.breach[0]+5)||
     (['j','k'].includes(k)&&(a==='lift'||(p.kind===5&&p.windLink&&p.cancel)||(a==='riposte'||a==='second'||a==='grab'||a==='rush'&&p.elementStep)&&p.kind===3)&&o.stun&&!o.ground&&!o.toss)||
     (airborne.includes(a)&&['j','i'].includes(k))||
@@ -630,8 +643,9 @@ class Arena{
  }
  if(p.a){
  let a=p.a,m=activeMove(p);
- if(p.kind===2&&a==='palm'&&p.f===4&&k.i&&p.charge<35){
+ if(p.kind===2&&a==='palm'&&!p.nine?.row&&p.f===4&&k.i&&p.charge<35){
    p.charge++;p.f--;
+   if(p.charge===10||p.charge===35)this.fx('notice',p.x,p.y-72,p.d,2,p.charge===35?'满炉':'聚焰',15);
    if(p.charge===20)this.fx('notice',p.x,p.y-72,p.d,2,'炉心 · 破防',20)
  }
  if(p.kind>=4&&a===openers[p.kind]&&!p.nine?.row&&roster[p.kind].hold&&p.f===4&&k.i&&p.charge<45&&!p.buf.some(v=>v.key==='i')){
@@ -656,7 +670,7 @@ class Arena{
    if(p.kind===0&&f<1)p.inv=2
  }
  if(a==='extra'&&!p.kind&&f>1&&f<=4)speed=p.d*13;
- if(a==='extra'&&p.kind===3&&f===1){p.vy=-6;p.ground=false;p.jumps=1}
+ if(a==='extra'&&p.kind===3&&!p.nine&&f===1){p.vy=-6;p.ground=false;p.jumps=1}
  if(a==='riposte'&&f<=1)speed=p.d*Math.min([12,4,6,9][p.kind],Math.max(0,(o.x-p.x)*p.d-34));
  if(a==='rush'&&f<=m[1]&&(!p.lowBeat||f>=-4)){
    speed=p.d*Math.min(f<=1?23:8,Math.max(0,(o.x-p.x)*p.d-27))
@@ -707,6 +721,7 @@ class Arena{
    if(p.a==='snow'&&f>=-4&&f<1)speed=p.d*cap(gap-82,0,12);
    if(p.a==='second'&&f>=-3&&f<=0)speed=p.d*cap(gap-(p.kind?68:34),0,p.kind?12:20)
  }
+ if((p.kind===2||p.kind===3)&&p.a&&p.nine?.a===p.a)speed=elementMotion(this,p,o,p.f-activeMove(p)[0]);
  if(p.kind<2&&p.nine?.a===p.a&&p.a)speed=moonMotion(this,p,o,p.f-activeMove(p)[0],k);
  if(p.kind>=4)speed=heroMotion(this,p,o,speed);
  if(p.kind===4&&!p.a&&!p.dash&&p.fury&&!p.awake)speed*=1.18;
@@ -809,6 +824,12 @@ class Arena{
    if(rise)return [Math.min(from,end)-14,p.y-rise,Math.abs(end-from)+28,rise+below];
    return [Math.min(from,end)-18,p.y-92,Math.abs(end-from)+36,111]
  }
+ if((p.kind===2||p.kind===3)&&p.nine?.a===a){
+   const {stage:s,row:r,aim}=p.nine,R=m[5],back=r===2&&s===2?R:14;
+   if(p.kind===3&&r===1&&s===2)return [aim-R*.55,p.y-205,R*1.1,327];
+   const h=r===1?136:r===2&&s!==1?52:87;
+   return [p.x-(p.d>0?back:R),p.y-h,R+back,h+(r===1?115:22)]
+ }
  if(p.kind<2&&p.nine?.a===a){
    const {row:r,stage:s}=p.nine,R=m[5],wide=s===2&&r||s===1&&r===1;
    const h=r===1?139:r===2?58:83,back=wide?R:17;
@@ -854,7 +875,8 @@ class Arena{
  const m=p.nine&&p.a===a&&source===p.kind?activeMove(p):combatMove(source,a,p.boost&&p.a===a),base=p.nine&&p.a===a?m:moveOf(source,a),tempo=p.lowBeat&&a===p.beatMove&&p.a===a?moveOf(source,'j'+p.lowBeat):base,heavy=base[3]>=55,fx=()=>{this.freeze=Math.max(this.freeze,airborne.includes(a)?(moveOf(source,'j'+(airborne.indexOf(a)+1))[3]>=55?4:2):tempo[3]>=100?6:tempo[3]>=55?4:2)};
  if(def==='counter'){this.start(o,'snow');o.f=10;this.fx('parry',o.x,o.y-30,o.d,o.kind,'藏锋');fx();return}
  // 正面防御可被裂门靠击破。门派反击和无敌仍然有效。
- if((p.kind===9&&a==='extra'&&p.nine?.row===0&&(p.aspect===1||!p.stance&&p.meter>=3)||a==='breach'||p.kind===2&&a==='palm'&&p.charge>=20||p.kind===5&&p.bladeForm===2&&a==='art5'&&p.charge>=27||p.kind===6&&a===openers[6]&&p.charge>=25)&&def==='guard'){
+ if((p.kind===9&&a==='extra'&&p.nine?.row===0&&(p.aspect===1||!p.stance&&p.meter>=3)||a==='breach'||p.kind===2&&a==='palm'&&p.charge>=20||p.kind===2&&a==='extra'&&p.nine?.row===0&&p.meter===3||p.kind===5&&p.bladeForm===2&&a==='art5'&&p.charge>=27||p.kind===6&&a===openers[6]&&p.charge>=25)&&def==='guard'){
+   if(p.kind===2&&a==='extra')p.meter=0;
    if(p.kind===9&&a==='extra')p.meter=Math.max(0,p.meter-p.nine.spend);
    Object.assign(o,{hold:false,block:0,parry:0,guard:0,regen:48,broken:34,stun:34,
      buf:[],lock:34,wasHit:12,vx:dir*1.15,flash:3});
@@ -878,6 +900,7 @@ class Arena{
    this.freeze=Math.max(this.freeze,3)
  }
  let dam=Math.floor((a==="scroll2"&&p.f<=m[0]+12?12:m[3])*Math.max(fin>=0 ? .75 : .35,.9**o.chain));
+ if(source===2&&p.kind===2&&a==='extra'&&p.nine)dam+=p.meter*[14,10,7][p.nine.row];
  if(source===2&&p.kind===2&&a==='palm')dam+=Math.floor(p.charge*1.25);
  if(source>=4&&p.kind===source)dam=heroDamage(p,o,a,dam);
  if(bolt?.empowered)dam+=26;
@@ -900,7 +923,7 @@ class Arena{
  p.combo=o.chain;p.sum=o.damage;p.show=80;
  if(a!=='shot'&&p.a===a)p.cancel=10;
  // 两个技能独立记账。二段沿用门派技的标志，满豆命中也消耗本次回豆资格。
- if(isTechnique(a)){
+ if(isTechnique(a)||bolt?.storm){
    const flag=a.startsWith('scroll')?'extraEarned':'earned';
    if(!p[flag]){p[flag]=true;p.beans=Math.min(4,p.beans+1)}
  }
@@ -938,7 +961,7 @@ class Arena{
     o.stun=Math.max(o.stun,32)
    }
    p.reboundDive=false;o.vy=o.ground?-2:14;o.ground=false;o.fall=true;o.vx=dir*3}
- if(a==='extra'){
+ if(a==='extra'&&!((p.kind===2||p.kind===3)&&p.nine)){
    o.fall=false;
    if(p.kind===0)o.vx=Math.sign(o.x-p.x)*5;
    if(p.kind===1)o.vx=-dir*6;
@@ -1004,7 +1027,7 @@ class Arena{
    p.cancel=0;o.toss=9;o.vx=o.vy=0;o.fall=false;o.block=0;o.parry=0;
    this.fx('notice',p.x,p.y-55,dir,p.kind,m[6],25)
  }
- if(a==='second'){
+ if(a==='second'&&!((p.kind===2||p.kind===3)&&p.nine)){
    o.ground=false;o.vx=dir*[12,-7,18,6,1,2,4,-4,-7,2][p.kind];o.vy=[-3,-2,-4,-8,-3,-7,-3,-2,-2,-6][p.kind];
    if(p.kind===3){o.lifts++;o.vx=dir*1.4}
    if(p.kind===2)o.fall=false
@@ -1145,6 +1168,12 @@ class Arena{
  this.fields=this.fields.filter(e=>{
    const o=other(e.p);e.age++;
    if(e.heroField){
+     if(e.storm){
+       if(e.heroField==='groundVolt'&&e.cast.marked)return false;
+       if(e.kind!==e.p.kind||!e.p.life||!stormTick(this,e))return false;
+       if(e.age>=e.wait&&this.contact(o,[e.x-e.r,e.y-e.h,e.r*2,e.h+6])&&add(e.p,e.heroField,e.d,e.kind,e))return false;
+       return e.age<e.life
+     }
      if(e.moon){
        if(e.kind!==e.p.kind||!e.p.life)return false;
        if(e.moon==='shadow')return e.age<e.life;
@@ -1283,7 +1312,7 @@ class Arena{
      if(steel)dmg=Math.max(1,Math.round(dmg*.65));
      dmg=paceDamage(this,o.states.stone?Math.round(dmg*.8):dmg);if(this.trial)dmg=this.trial.damage(p,o,a,dmg);
      dmg=awakenedDamage(p,punchDamage(a,skillDamage(a,dmg,h[6])),a);o.life=Math.max(0,o.life-dmg);o.flash=3;
-     if(isTechnique(a)){
+     if(isTechnique(a)||h[6]?.storm){
        const flag=a.startsWith('scroll')?'extraEarned':'earned';
        if(!p[flag]){p[flag]=true;p.beans=Math.min(4,p.beans+1)}
      }
