@@ -267,7 +267,7 @@ function vaultPalm(g,p,o,b){
  p.meter--;p.qi-=20;p.gasTick=0;if(!p.qi)p.empty=180;
  p.dc=24;p.evaded=true;p.vx=0;p.d=Math.sign(o.x-p.x)||p.d;
  g.start(p,'rush');p.vault=true;
- g.fx('dash',p.x,p.y,p.d,9,'',14);g.note(p,'缩地 · 一印');return true
+ g.fx('dash',p.x,p.y,p.d,9,'',14);g.note(p,'缩地掌 · 一印');return true
 }
 function heroStart(g,p,o,a){
  p.vault=false;

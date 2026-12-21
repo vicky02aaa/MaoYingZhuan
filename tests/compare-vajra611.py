@@ -25,7 +25,7 @@ preview.paste(img.crop((0,0,1480,145)).resize((976,96),Image.Resampling.LANCZOS)
 preview.save('preview.jpg',quality=88)
 sheet=Image.new('RGB',(4*512,20*288))
 for i in range(80):
-    j=[12,50,82,99,160,215,252,308][i//10]+2*(i%10)
+    j=[12,48,82,99,160,209,252,305][i//10]+2*(i%10)
     frame=Image.open('movie/'+str(j)+'.jpg').resize((512,288),Image.Resampling.LANCZOS)
     sheet.paste(frame,(i%4*512,i//4*288))
 sheet.save('motion.jpg',quality=80)

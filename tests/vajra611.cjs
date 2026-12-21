@@ -27,6 +27,10 @@ function test(){
    g.start(p,'j2');monkImpact(g,p,o,'j2',1);assert.equal(g.fields.length,route===2?1:0);
    g.start(p,'extra');monkImpact(g,p,o,'extra',1);assert.equal(p.meter,3)
  }
+ for(const route of [0,1,2]){
+   const {g,p,o}=pair(40);p.school=route;p.awake=route?200:0;p.stance=route===2;
+   g.start(p,'j1');g.hit(p,o,'j1',1,'guard');assert.equal(o.guard,[85,81,90][route])
+ }
  const {g,p}=pair(320);g.input(0,'lDash',{u:true});g.tick();assert(!p.vault);
  console.log('Vajra: both directions, five hits, range limits, routes, seals, freeze passed')
 }

@@ -398,7 +398,12 @@ function celActor(p,t,ghost,alt){
    }else if(rig.walk){dy+=d*Math.cos(cycle)*R[9]*.35;dx-=d*pace*4}
    const limit=Math.min(1,(30+R[5]*3)/Math.max(.01,Math.hypot(dx-sx,dy-sy)));
    dx=sx+(dx-sx)*limit;dy=sy+(dy-sy)*limit;
-   link60(sx,sy,dx,dy,(k===7||k===1?8:5)*width,base,light,trim,d>0?-7:-4);
+   if(k===9&&a==='j3'&&d===1&&q>.15){
+     const ex=sx+24*q,ey=sy-8*q;
+     stroke60(celInk,10,sx,sy,ex,ey,dx,dy);
+     stroke60(base,7,sx,sy,ex,ey,dx,dy);
+     stroke60(trim,2,ex-3,ey-3,ex+2,ey,ex-2,ey+4)
+   }else link60(sx,sy,dx,dy,(k===7||k===1?8:5)*width,base,light,trim,d>0?-7:-4);
    oval60(dx,dy,3.3,3.2,celInk);oval60(dx,dy,2.6,2.6,fur);
    if(lead){
     c.save();c.translate(dx,dy);
@@ -522,6 +527,14 @@ function kingAura(p,t,q,wind,f,m,chestX,chestY){
  if(p.a==='down9'&&p.channel)skyRing(3,-30,26,38,p.f<=7?ivory:gold,3);
  if(!display.effects)return;
  c.save();
+ if(p.vault&&p.a==='rush'){
+   for(let i=0;i<4;i++){
+     const u=(t*8+i*26)%104;
+     skyRing(-u,-30,5+u*.07,22+u*.12,i%2?gold:ivory,1.6,-.18);
+     stroke60(gold,1,-u,-10-i*12,-u-29,-12-i*12)
+   }
+   mudra(42,-32,.68,1.42)
+ }
  if(awake||ult){
   c.save();c.translate(chestX,chestY-49+3*Math.sin(t*.09));c.scale(ult?1.22:1,ult?1.22:1);
   c.globalAlpha*=ult?.92:.77;
