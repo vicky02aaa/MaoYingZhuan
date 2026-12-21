@@ -715,7 +715,7 @@ document.addEventListener('click',e=>{
 $('sound').onclick=()=>{if(draft)return configAction('enabled');enabled=!enabled;keepView();icon('sound',enabled?'sound':'mute');if(enabled){unlock();tone(690,550,.17,.08)}};
 $('keys').onclick=()=>bindings();
 $('settings').onclick=()=>settings();
- $('pause').onclick=()=>panel==='settings'?exitSettings():panel==='jPause'?closePanel():panel==='jPick'?pickJ():panel==='jHub'?newGame(0):panel?.startsWith('j')?hubJ():paused?actions.close():pauseMenu();
+ $('pause').onclick=()=>panel==='settings'?exitSettings():panel==='jPause'?closePanel():panel==='jPick'?pickJ():panel==='jHub'?newGame(0):panel==='jRetry'?retryJ():panel==='jGive'?pauseJ():panel?.startsWith('j')?hubJ():paused?actions.close():pauseMenu();
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{dialog('full','全屏提示','<p>当前预览窗口限制全屏。请在独立浏览器窗口打开游戏。</p>'+row(button('返回游戏','close')))}};
 function input(i,j,down){
  const k=ids[j];if(!k)return;
@@ -821,7 +821,12 @@ function draw(){
    const step=a.phase3?2:a.phase2?1:0,left=a.phase3||a.phase2;
    if(left||!a.cd)s='九式 · '+'一二三'[step]+'　'+(left?(left/60).toFixed(1)+'s　':'')+nineBooks[a.kind].map((row,i)=>['','↑','↓'][i]+keyName(bind[0][8])+' '+row[step][6]).join('　')
  }
- if(G.run){const r=G.run;s=jStatus(r)+'　'+G.stage.name+'　'+G.title+(G.boss?' · '+rites[G.zone]+' '+G.phase+'阶':'')+(r.m===3?'　灯 '+r.lamp:'')+(r.m===4?'　'+['雷雨','禁疗','疾行'][r.w%3]:'');write('time',timeJ(r));write('round','第 '+r.w+' 境');write('win0','');write('win1','')}
+ const crowd=G.run&&b.enemy;
+ $('troops').hidden=!crowd;document.querySelector('#hud .right').style.visibility=crowd?'hidden':'';
+ $('quickSave').hidden=!(G.run&&performance.now()-G.savedAt<1350&&jDisk);
+ if(G.run){const r=G.run;s=jStatus(r)+'　'+G.stage.name+'　'+G.title+'　击败 '+(r.kills+G.defeated)+'　复活 '+r.revive+(r.m===3?'　灯 '+r.lamp:'')+(r.m===4?'　'+['雷雨','减疗','疾行'][r.w%3]:'');write('time',timeJ(r));write('round','第 '+r.w+' 关');write('win0','');write('win1','');
+ if(crowd)$('troops').innerHTML='本波击败　'+G.defeated+' / '+G.total+'<small>'+guards[b.job]+'　'+b.life+' / '+b.maxHP+'</small>'
+ }
  write('stats',(record?'● 录制 '+(tape.length/60).toFixed(1)+'s　':loop?'循环回放　':'')+(panel==='step'?'逐帧　. 前进　Esc 继续　│　':'')+s);
  let p=a.show>=b.show?a:b;
  let html=p.show?'<span class="total">'+p.combo+'</span> 连击<br>'+p.sum+' 伤害':'';

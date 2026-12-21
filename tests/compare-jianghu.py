@@ -5,7 +5,7 @@ def tile(files,w,cols):
  for i,f in enumerate(files):
   with Image.open(f+'.jpg') as p:out.paste(p.resize((w,h),Image.Resampling.LANCZOS),(i%cols*w,i//cols*h))
  return out
-files=['oldprefs','newprefs','oldhub','newhub','newbattle','newpick']
+files=['oldhub','newhub','oldbattle','newbattle','newpause','newelite']
 tile(files,960,2).save('comparison.jpg',quality=94)
 tile(files,640,2).save('preview.jpg',quality=87)
 tile(files,300,2).save('mini.jpg',quality=78)
