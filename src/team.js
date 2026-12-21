@@ -1229,7 +1229,7 @@ function formStrike(g,p,o,a,d,bolt){
    break;
  case 5:
    if(a==='j2'||ranged)p.meter=Math.min(3,p.meter+1);
-   if(last||skill&&p.nine.stage===1&&alt)roninRift(g,p,p.x,o.x+d*54,1,10);
+   if(last||skill&&p.nine.stage===1&&alt){roninRift(g,p,p.x,o.x+d*54,1,10);g.fields.at(-1).fromSkill=skill}
    break;
  case 6:
    o.guard=Math.max(0,o.guard-(heavy?12:4));

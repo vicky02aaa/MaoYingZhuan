@@ -72,6 +72,10 @@ async function exercise(){
      for(let n=0;n<11;n++)bookTick();
      if(folio.g.p[0].nine?.stage!==j)throw Error('preview '+k+i+j)
    }
+   for(const path of [1,2])for(let k=0;k<10;k++){
+     book(k,1,1,path);bookTick();
+     if(folio.g.p[0].school!==path||!folio.g.p[0].awake)throw Error('form preview '+k);
+   }
    bind[0][8]=old;labSetup();const meter=document.querySelector('[data-meter="beans"]');
    meter.value=2;document.querySelector('[data-action="applyLab"]').click();
    if(G.p[0].beans!==2)throw Error('meter');
@@ -99,7 +103,7 @@ async function exercise(){
      };
      render(g,false,false);C.fillText=draw;
      if(modern)movie.push(canvas.toDataURL('image/jpeg',.88));
-     if(i===(scene===0?10:scene===1?7:24)){images.push(canvas.toDataURL());log.push([scene,p.a,p.awake])}
+     if(i===(scene===0?10:scene===1?7:scene===6?13:24)){images.push(canvas.toDataURL());log.push([scene,p.a,p.awake])}
    }
    if(modern&&scene<2){
      for(let n=0;n<=scene;n++)if(!clicks.some(([str,x,y])=>str.startsWith((n+1)+'P ')&&y>290&&(n?x>400:x<220)))throw Error('HUD '+scene+JSON.stringify(clicks.slice(0,2)))

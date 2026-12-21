@@ -452,22 +452,23 @@ const doctrine=[
  ['冲撞破军','重挑劈落','震地镇压'],['冰棱破冰','霜柱追空','冰莲控场'],
  ['穿身引毒','毒针追击','布毒设阵'],['踏步积印','浮空抓取','锁身摔投']
 ];
-function scrollDemo(k,r,t){
+function scrollDemo(k,r,t,path=0){
  const g=new Duel(0,[k,k===0?1:0],true);
  g.p[0].x=272;g.p[1].x=332;
- return {g,k,r,t,age:0}
+ if(path){const p=g.p[0];p.power=100;g.p[1].x=540;g.input(0,'wake',{u:path===2});g.p[1].x=332;p.burstAt=-60;g.effects=[]}
+ return {g,k,r,t,path,age:0}
 }
 function scrollFrame(d){
- if(d.age>=106)Object.assign(d,scrollDemo(d.k,d.r,d.t));
+ if(d.age>=106)Object.assign(d,scrollDemo(d.k,d.r,d.t,d.path));
  if(d.age===8&&d.k===9&&d.r===1&&d.t===2)Object.assign(d.g.p[1],{ground:false,y:d.g.p[0].y-46,vy:-3});
  if(d.age===8)nineStart(d.g,d.g.p[0],{u:d.r===1,s:d.r===2},d.t);
  d.g.tick([{},{}]);d.age++;
  render(d.g,false,false);
 }
-function book(k=G.p[0].kind,r=0,t=0){
+function book(k=G.p[0].kind,r=0,t=0,path=0){
  const rows=nineBooks[k],m=rows[r][t],key=j=>keyName(bind[0][j]);
  const keyFor=i=>(i?key(i===1?2:3)+' + ':'')+key(8);
- folio=scrollDemo(k,r,t);
+ folio=scrollDemo(k,r,t,path);
  dialog('book','武学图鉴　·　'+names[k],
  '<div id="folio">'+names.map((n,i)=>button(n,'hero'+i,i===k?'selected':'')).join('')+'</div>'+
  '<div class="scrollGrid"><div><canvas id="sample" width="640" height="360"></canvas><p>单式演武 · '+m[6]+'　'+keyFor(r)+'　 第'+'一二三'[t]+'段</p></div><div>'+
@@ -475,7 +476,7 @@ function book(k=G.p[0].kind,r=0,t=0){
  '<p>觉醒 · '+soulNames[k]+'　'+soulTips[k]+'<br>基础单次伤害 '+Math.round(Math.round(m[3]*1.1)*1.15)+'　硬直 '+m[4]+'F　前摇 '+m[0]+'F　判定 '+m[1]+'F　后摇 '+m[2]+'F　基础范围 '+m[5]+'<br>'+
  '推荐连段　'+[r,r,k===9&&r===2?0:r].map(keyFor).join(' → ')+'　·　'+(k===9?'天三抓空中目标，地二需自身落地，同一连段限抓一次':arts[k][4])+
  '<br>每段可换方向，3 秒内再按。命中后可接 '+key(4)+' 普攻或 '+key(6)+' 冲刺。数值不含觉醒、衰减与追加效果。</p>'+
- row(!G.mode&&!G.rows?button('换此侠练习','study','primary'):'',button('返回','close')));
+ row(...['常态',key(13)+' 觉醒',key(2)+' + '+key(13)+' 觉醒'].map((label,n)=>button(label,'form'+n,path===n?'selected':'')),!G.mode&&!G.rows?button('换此侠练习','study','primary'):'',button('返回','close')));
 }
 function bookTick(){
  const el=$('sample');if(panel!=='book'||!el)return;
@@ -585,9 +586,10 @@ document.addEventListener('click',e=>{
  if(b.dataset.mode!=null){let m=+b.dataset.mode;if(!m&&(G.mode||G.rows)){squads=null;newGame(0)}else select(m);return}
  let s=b.dataset.action;
  if(s==='book')return book();
- if(/^hero[0-9]$/.test(s))return book(+s[4]);
- if(/^leaf[012][012]$/.test(s))return book(folio.k,+s[4],+s[5]);
- if(s==='study'){kinds[0]=folio.k;return newGame(0)}
+ if(/^form[012]$/.test(s))return book(folio.k,folio.r,folio.t,+s[4]);
+ if(/^hero[0-9]$/.test(s))return book(+s[4],0,0,folio.path);
+ if(/^leaf[012][012]$/.test(s))return book(folio.k,+s[4],+s[5],folio.path);
+ if(s==='study'){kinds[0]=folio.k;newGame(0);if(folio.path){G.p[0].power=100;G.input(0,'wake',{u:folio.path===2})}return}
  if(s==='meters')return labSetup();
  if(s==='applyLab'){
    for(const el of document.querySelectorAll('[data-meter]')){

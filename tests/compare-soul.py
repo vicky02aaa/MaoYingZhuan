@@ -14,6 +14,8 @@ for i,t in enumerate(["训练场 · 缩小提示框并移至左下","双人对�
     for j,p in enumerate(["old.html",next(Path(".").glob("*v0.7.14.html")).name]):
         pic=Image.open(p+str(i)+".png")
         region=(0,0,1280,720) if True else (188,180,1090,687)
+        if i>=2:
+            pic=pic.crop((136,236,904,668))
         img.paste(pic.resize((696,392),Image.Resampling.LANCZOS),(36+710*j,y+40))
 img.save("comparison.jpg",quality=88)
 

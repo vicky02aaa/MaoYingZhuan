@@ -49,5 +49,14 @@ function testSoul(){
    check(o.life<1500&&o.a===high&&!o.stun,'armor '+low+high+' '+o.life+' '+o.a)
  }
  const g=pair();g.freeze=4;g.input(0,'i');tick(g,10);check(!g.p[0].a,'buffer');
+ for(let k=0;k<10;k++){
+  const duel=pair(k,(k+1)%10);
+  for(const p of duel.p){p.beans=6;duel.input(p.i,'o')}
+  tick(duel,110);check(duel.p.every(p=>p.life===1125),'simultaneous '+k)
+ }
+ for(const [a,n] of [['j1',12],['pierce',15]]){
+   const h=pair(),p=h.p[0];h.start(p,a);p.f=h.timeline(p).last+1;h.input(0,'lDash');tick(h,1);check(p.qi===100-n,'cancel '+a+' '+p.qi)
+ }
+ const h=pair(),p=h.p[0];p.qi=0;tick(h,60);check(p.qi===12,'regeneration');p.awake=900;tick(h,300);check(p.qi===100&&p.awake===600,'duration');tick(h,600);check(!p.awake,'end');
  return out
 }
