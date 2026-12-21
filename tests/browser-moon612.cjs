@@ -63,7 +63,7 @@ async function exercise(){
      }
    }finally{skySeal=seal}
  }
- for(const kind of [0,1])for(const [mode,form,shot] of [['chain',0,-1],['shadow',1,10],['art',1,-1],['steel',2,10],['chase',kind?2:1,27],['sky',1,41],['sky',2,41]]){
+ for(const kind of [0,1])for(const [mode,form,shot] of [['chain',0,-1],['shadow',1,10],['art',1,-1],['steel',2,10],['chase',kind?2:1,kind?35:27],['sky',1,41],['sky',2,41]]){
   const g=new Duel(2,[kind,2],true);g.intro=0;const [p,o]=g.p;
   p.power=100;p.beans=4;p.x=218;o.x=mode==='chase'?360:398;
   if(mode==='chain'){p.x=288;o.x=325}

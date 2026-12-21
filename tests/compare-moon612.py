@@ -13,7 +13,7 @@ for i,t in enumerate(["01  夜无痕 · 残月逐影","02  夜无痕 · 墨羽�
     label(36,y,t,23,"#f3c477")
     for j,p in enumerate(["old.html",next(Path(".").glob("*v0.6.12.html")).name]):
         pic=Image.open(p+str(i)+".png")
-        region=(0,0,1280,720) if i not in (2,7) else (188,180,1090,687)
+        region=(0,0,1280,720) if i not in (2,7) else ((50,153,1010,693) if i==7 else (188,180,1090,687))
         img.paste(pic.crop(region).resize((696,392),Image.Resampling.LANCZOS),(36+710*j,y+40))
 img.save("comparison.jpg",quality=88)
 

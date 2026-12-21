@@ -168,7 +168,7 @@ function celActor(p,t,ghost,alt){
    c.save();c.translate(chestX,chestY);
    if(k===0){
      for(const d of [-1,1])for(let j=0;j<4;j++){
-       c.save();c.scale(d,1);
+       c.save();c.globalAlpha*=d>0?.44:.86;c.scale(d,1);
        const a=path69===2?j*.47+t*.025:.28+j*.31+Math.sin(t*.11)*.1;
        c.rotate(a);c.translate(path69===2?44+q*14:17+j*4,-11);
        poly('#220f2d',-8,17,0,-16,13,-40-j*2,10,-5,5,8);
