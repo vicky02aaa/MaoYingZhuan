@@ -53,13 +53,16 @@ class Squad extends Arena{
  }
  action(p,b){
   const k=b.key,o=this.p[1-p.i];
-  if(p.tagging)return false;
+  if(k==='wake'){
+    if(p.power<100||p.awake||p.ultLock||!p.life||finishers.includes(p.a)||this.end||this.finalCut)return false;
+    soulBurst(this,p,o)
+  }else if(p.tagging)return false;
   if(this.solo&&k!=='wake'&&teamKeys.includes(k))return true;
-  if(p.kind===5&&k==='lDash'&&b.u&&p.cancel&&p.hit&&p.ground&&p.meter&&p.qi>=20&&!p.stun&&!p.down&&!p.block&&!p.dc&&!p.states.root&&!p.dash&&o.stun&&!o.inv&&Math.abs(o.x-p.x)<=134&&['j1','j2','j3','j4','art5','second'].includes(p.a)){
+  if(p.kind===5&&k==='lDash'&&b.u&&p.cancel&&p.hit&&p.ground&&p.meter&&p.qi>=dashPrice(p)&&!p.stun&&!p.down&&!p.block&&!p.dc&&!p.states.root&&!p.dash&&o.stun&&!o.inv&&Math.abs(o.x-p.x)<=134&&['j1','j2','j3','j4','art5','second'].includes(p.a)){
     const form=p.awake?p.school:0,d=Math.sign(o.x-p.x)||p.d,from=p.x;
     const x=cap(o.x+d*32,this.wallLeft,this.wallRight);
     if(form!==2&&(x-o.x)*d<20)return false;
-    p.meter--;p.qi-=20;p.gasTick=0;if(!p.qi)p.empty=180;
+    p.meter--;p.qi-=dashPrice(p);p.gasTick=0;if(!p.qi)p.empty=90;
     p.dc=15;p.vx=0;
     if(form!==2){
       for(let j=0;j<4;j++)p.trail.push({x:from+(x-from)*j/4,y:p.y,d,t:12-j,a:p.a,f:p.f});
@@ -70,7 +73,7 @@ class Squad extends Arena{
     this.note(p,form===2?'剑意 · 崩鞘':'剑意 · 影渡');return true
   }
   if(!teamKeys.includes(k))return super.action(p,b);
-  if(p.stun||p.down||p.block||p.dash||p.a&&!(k==='tag'&&p.a==='lift'&&p.cancel))return false;
+  if(k!=='wake'&&(p.stun||p.down||p.block||p.dash||p.a&&!(k==='tag'&&p.a==='lift'&&p.cancel)))return false;
   if(k==='tag'){
    if(!p.swap&&!p.usedQ&&p.bench.life){p.tagging=6;p.a='';p.hold=false}
   }else if(k==='aid'){
@@ -81,7 +84,7 @@ class Squad extends Arena{
     this.note(p,names[h]+' · '+(['背袭','雪幕','震退','落雷'][h]||'协击'))
    }
   }else if(k==='wake'){
-   if(p.power===100&&!p.awake){p.power=0;p.awake=480;
+   if(p.power===100&&!p.awake){p.power=0;p.awake=900;
      p.cd=awakeCD(p,p.cd);p.extraCD=awakeCD(p,p.extraCD);
      if([0,2,3,8].includes(p.kind))p.meter=3;
      if(p.kind===2&&b.u)p.armor=1;
@@ -92,7 +95,7 @@ class Squad extends Arena{
      if(p.kind===9){p.stance=!!b.u;p.meter=6;p.inv=Math.max(8,p.inv)}
      if(p.kind===5){p.school=b.u?2:1;p.meter=3;p.inv=Math.max(p.inv,8);p.drawAt=this.t}
      if(p.kind===4){p.fury=0;p.meter=3;p.inv=Math.max(8,p.inv);
-       if(Math.abs(o.x-p.x)<85&&!o.iron&&!o.ice&&!o.toss&&!o.inv&&!o.phaseTime)o.vx=(Math.sign(o.x-p.x)||p.d)*11
+
      }this.note(p,crimsonNames[p.kind]?.[p.school]||(p.kind===5?(p.school===2?'断空流':'无影流'):'觉醒 · '+names[p.kind]))}
    else this.note(p,'觉醒未蓄满')
   }else if(p.bench.life&&!p.duoCD){
@@ -109,7 +112,7 @@ class Squad extends Arena{
   super.start(p,a);
   if(p.kind<4){p.elementStep=false;p.aspect=p.boost?(p.school||1):0;p.twinStep=false}
   if(p.kind>=4)heroStart(this,p,o,a);
-  if(['blaze','thunder'].includes(a))p.beans=0;
+  
   if(a==='palm'){p.charge=0;p.palmGuard=!!p.awake}
   if(a==='pierce'){p.before=p.d;p.crossed=false}
   if(a==='zip')p.target=o.mark?o.x:p.x+p.d*42;
@@ -143,11 +146,16 @@ class Squad extends Arena{
    return ['02','13','23'].includes(p.bond)?[p.x-w,p.y-h,2*w,h+(p.bond==='23'?100:0)]:[p.x+(p.d<0?-w:0),p.y-h,w,h]
   }
   if(finishers.includes(a))return b;
+  if(melee(a)||a.startsWith('scroll')){
+    const extra=b[2]*(a.startsWith('scroll')?.17:p.boost?.17:.09);
+    if(p.d<0)b[0]-=extra;b[2]+=extra
+  }
   if(a==='quake'){let w=activeMove(p)[5];return [p.x-w,p.y-60,w*2,72]}
   if(a==='steam'||a==='cloud')return [b[0],p.y-93,b[2],110];
   return b
  }
  hit(p,o,a,d,def,source=p.kind,bolt){
+  if(finishers.includes(a)){if(o.phaseTime)return;def=''}
   if(a==='shot'&&o.wallTime){o.wallTime=0;this.note(o,'雪幕');return}
   if(a==='shot'&&source===2&&o.lastEmber&&this.t-o.lastEmber<12){
    if(o.emberHit&&!def&&o.life){let extra=Math.min(awakenedDamage(p,paceDamage(this,o.emberCount++===0?7:8)),o.life);o.life-=extra;o.damage+=extra;p.sum+=extra;this.fx('hit',o.x,o.y-23,d,2,'−'+extra,13)}
@@ -245,16 +253,17 @@ class Squad extends Arena{
   if(a==='palm'&&p.bonus){const bonus=awakenedDamage(p,skillDamage(a,paceDamage(this,35)));o.life=Math.max(0,o.life-bonus);p.bonus=0;o.damage+=bonus;p.sum+=bonus}
   if((a==='steam'||a==='cloud')&&!o.inv){o.vy=-8;o.ground=false;if(++o.lifts>=3){o.inv=60;o.vy=4;o.fall=true;o.stun=50}}
   if(a==='quake'&&p.bond==='23'&&o.mark)o.vx=-d*6;
+  if(source===p.kind&&!armor)formStrike(this,p,o,a,d,bolt);
   if(a==='aidHit')o.vx=d*5;
   if(a==='thunder')o.mark=0;
   if(a==='duo')this.fx('ultimate',o.x,o.y,d,p.kind,bonds[p.bond][1],30)
  }
  partyTick(){
   for(let p of this.p){
-   for(let k of ['fury','swap','assist','wallTime','mark','awake','snowCD'])if(p[k])p[k]--;
+   for(let k of ['fury','swap','assist','wallTime','mark','snowCD'])if(p[k])p[k]--;
    for(let k of ['fury','awake','snowCD'])if(p.bench[k])p.bench[k]--;
    if(!this.p[1-p.i].stun&&!p.tagging&&!this.events.some(e=>e.p===p)){p.usedQ=p.usedE=false}
-   if(p.i&&this.mode===1&&p.power===100&&!p.awake&&!p.stun&&!p.a)this.input(1,'wake');
+   if(p.i&&this.mode===1&&p.power===100&&!p.awake&&(p.chain>=2||!p.a)&&this.t%9===0)this.input(1,'wake',{u:this.rand()<.5});
    if(this.rows&&p.i&&this.mode===1&&this.t%[170,100,53,41,30][this.tier??2]===0&&!p.a&&!p.stun){
     if(p.bench.life&&!p.duoCD)this.input(1,'duo');
     else if(p.bench.life&&!p.swap&&p.life<p.bench.life-160)this.input(1,'tag');
@@ -312,7 +321,7 @@ function ironWave(g,p,x,r,wait){
 }
 function ironStep(g,p,b){
  if(!b.u||!p.ground||!p.meter)return false;
- p.meter--;p.qi-=20;p.gasTick=0;p.dc=stride.length;if(!p.qi)p.empty=180;
+ p.meter--;p.qi-=dashPrice(p);p.gasTick=0;p.dc=stride.length;if(!p.qi)p.empty=90;
  if(p.awake&&p.school===2){
    p.vx=0;p.plates=Math.min(3,p.plates+1);p.forge=0;
    ironWave(g,p,p.x,92,12);g.start(p,'j1');g.note(p,'镇岳 · 铸甲')
@@ -330,7 +339,7 @@ function venom(p,o,n=1){
 function shadowStep(g,p,o,b){
  if(!b.u||!p.meter||!o.states.poison||Math.abs(o.x-p.x)>238||Math.abs(o.y-p.y)>74)return false;
  const d=Math.sign(o.x-p.x)||p.d,back=p.awake&&p.school===2&&o.x+35*d>=14&&o.x+35*d<=g.width-14;
- p.meter--;p.qi-=20;p.gasTick=0;if(!p.qi)p.empty=180;p.dc=stride.length;
+ p.meter--;p.qi-=dashPrice(p);p.gasTick=0;if(!p.qi)p.empty=90;p.dc=stride.length;
  g.fx('dash',p.x,p.y,d,8,'',12);p.d=back?-d:d;p.x=cap(o.x-p.d*35,14,g.width-14);p.vx=0;p.veil=9;
  g.start(p,'rush');g.note(p,back?'影袭 · 背刺':'寻毒');return true
 }
@@ -435,7 +444,7 @@ function elementStride(g,p,o,b){
  if(!b.u||!p.meter||!p.ground||p.evaded||Math.abs(o.y-p.y)>(fire?64:112))return false;
  if(fire?gap>222:!o.mark||gap>405)return false;
  const mode=p.awake?p.school:0;
- p.meter--;p.qi-=20;p.gasTick=0;if(!p.qi)p.empty=180;p.dc=24;p.evaded=true;
+ p.meter--;p.qi-=dashPrice(p);p.gasTick=0;if(!p.qi)p.empty=90;p.dc=24;p.evaded=true;
  p.vx=0;p.d=d;
  if(fire){
    if(mode===2)p.armor=1;
@@ -547,7 +556,7 @@ function twinStride(g,p,o,b){
  const cross=!silk&&form!==2&&o.x+d*36>=14&&o.x+d*36<=g.width-14;
  const dest=retreat?cap(p.x-d*106,14,g.width-14):cap(o.x+(cross?d:-d)*(silk?62:36),14,g.width-14);
  if(retreat&&Math.abs(dest-p.x)<18)return false;
- p[stock]--;p.qi-=20;p.gasTick=0;if(!p.qi)p.empty=180;p.dc=22;p.evaded=true;
+ p[stock]--;p.qi-=dashPrice(p);p.gasTick=0;if(!p.qi)p.empty=90;p.dc=22;p.evaded=true;
  const from=p.x;
  for(let j=0;j<4;j++)p.trail.push({x:from+(dest-from)*j/4,y:p.y,d,t:11-j,a:'rush',f:4});
  if(retreat||form===1&&!silk)g.schedule(p,p.kind,from,p.y,12,64,d,true);
@@ -557,7 +566,7 @@ function twinStride(g,p,o,b){
 }
 function vaultPalm(g,p,o,b){
  if(!b.u||!p.ground||!p.meter||p.evaded||Math.abs(o.y-p.y)>80)return false;
- p.meter--;p.qi-=20;p.gasTick=0;if(!p.qi)p.empty=180;
+ p.meter--;p.qi-=dashPrice(p);p.gasTick=0;if(!p.qi)p.empty=90;
  p.dc=24;p.evaded=true;p.vx=0;p.d=Math.sign(o.x-p.x)||p.d;
  g.start(p,'rush');p.vault=true;
  g.fx('dash',p.x,p.y,p.d,9,'',14);g.note(p,'缩地掌 · 一印');return true
@@ -1090,7 +1099,7 @@ function moonHit(g,p,o,a,amount,bolt){
 function moonStep(g,p,o,b){
  if(!b.u||p.kind!==4||!p.meter||!o.states.bleeding?.petals||Math.abs(o.x-p.x)>265||Math.abs(o.y-p.y)>76)return false;
  const d=Math.sign(o.x-p.x)||p.d;
- p.meter--;p.qi-=crimsonArt(g,p,'dance')?10:20;p.gasTick=0;p.dc=stride.length;p.evaded=true;if(!p.qi)p.empty=180;
+ p.meter--;p.qi-=dashPrice(p);p.gasTick=0;p.dc=stride.length;p.evaded=true;if(!p.qi)p.empty=90;
  bloodEcho(g,p,p.x,p.y,d,8,66);
  const cross=p.awake&&p.school===2&&o.x+d*36>=14&&o.x+d*36<=g.width-14;
  p.x=cap(o.x+(cross?d:-d)*36,14,g.width-14);p.vx=0;p.d=cross?-d:d;
@@ -1183,5 +1192,61 @@ function oniCross(g,hits){
    const denied=melee.find(h=>h[1]===p);
    hits.splice(hits.indexOf(denied),1);
    if(guards.length===2){p.vx=-p.d*6;p.cancel=8}
+ }
+}
+
+const soulNames=['幽月影皇','霜华剑仙','焚天炎王','九霄雷神','血月修罗','无我剑圣','鬼神降临','极寒雪姬','万毒幻姬','金刚明王'];
+const soulTips=['双影延迟夹击','御剑牵引回气护身','重击燃烧积炉心','追雷标记与落雷','双刃追击与汲血','居合回斩与剑意','重击崩防与地裂','冰晶减速与叠霜','毒针蚀气与封印','法掌积印与牵引'];
+// Each trait attaches to a confirmed direct hit. Secondary events never recursively proc.
+function formStrike(g,p,o,a,d,bolt){
+ if(o.inv||o.chain>=12||o.lifts>=3)return;
+ const ranged=a==='shot',skill=p.nine?.a===a&&!bolt,normal=melee(a);
+ if(!(ranged?bolt?.soul:p.boost)||!ranged&&!skill&&!normal)return;
+ const alt=(ranged?bolt.schoolAtCast:p.school)===2;
+ const last=skill&&p.nine.stage===2||a==='j5',heavy=last||ranged||a==='j3';
+ const echo=(wait,r,at=o.x)=>g.schedule(p,p.kind,at,o.y,wait,r,-d,true);
+ switch(p.kind){
+ case 0:
+   if(heavy)echo(alt?14:9,52,o.x-d*12);
+   if(skill&&p.nine.stage===0)p.meter=Math.min(3,p.meter+1);
+   break;
+ case 1:
+   if(!last&&!o.toss)o.vx=cap((p.x+d*38-o.x)*.18,-8,8);
+   if(heavy){p.guard=Math.min(100,p.guard+(alt?10:6));if(alt)echo(11,68)}
+   break;
+ case 2:
+   if(heavy||skill)applyState(o,'burning',alt?90:135,6,p);
+   if(a==='j2'||ranged)p.meter=Math.min(3,p.meter+1);
+   if(last&&alt)o.rebound=3;
+   break;
+ case 3:
+   if(heavy||skill)o.mark=300;
+   if(last||a==='j3'&&alt)g.events.push({p,kind:3,arc:true,x:o.x,y:o.y,wait:11,radius:62,dir:d});
+   break;
+ case 4:
+   if(heavy&&!alt)p.life=Math.min(p.maxHP,p.life+9);
+   if(a==='j3'||ranged||last)bloodEcho(g,p,o.x,o.y,-d,alt?8:13,69);
+   break;
+ case 5:
+   if(a==='j2'||ranged)p.meter=Math.min(3,p.meter+1);
+   if(last||skill&&p.nine.stage===1&&alt)roninRift(g,p,p.x,o.x+d*54,1,10);
+   break;
+ case 6:
+   o.guard=Math.max(0,o.guard-(heavy?12:4));
+   if(last||ranged&&alt)ironWave(g,p,o.x,68,9);
+   if(a==='j3'&&!alt)p.plates=Math.min(3,p.plates+1);
+   break;
+ case 7:
+   if(a==='j2'||ranged)snowMark(o,1);
+   if(skill||heavy)applyState(o,'cold',alt?110:75);
+   break;
+ case 8:
+   if(heavy||skill)o.qi=Math.max(0,o.qi-(alt?7:4));
+   if(last)applyState(o,'seal',72);
+   break;
+ case 9:
+   if(a==='j2'||ranged)sealGain(g,p,1);
+   if((skill||normal)&&!last&&!o.toss&&!o.grabbed)o.vx=cap((p.x+d*(alt?32:48)-o.x)*.22,-9,9);
+   if(last&&!monkGrab(p,a))echo(12,80);
  }
 }

@@ -227,3 +227,5 @@ body:not(.night) #stats{background:linear-gradient(90deg,#182826ea,#182826d9 70%
 .scrollGrid small{color:#e3b76d;letter-spacing:.08em}
 #sample{width:100%;height:auto;border:1px solid #896940}
 .meters input{display:block;width:7cqw;color:#f6d495;background:#0b1c2e;border:1px solid #997948;padding:.4cqw;margin:.4cqw;font:inherit}
+
+.points div{gap:.43cqw}.points i{width:1.03cqw;height:1.03cqw}.points small{white-space:nowrap;font-size:.92cqw}

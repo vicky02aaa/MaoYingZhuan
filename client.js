@@ -280,7 +280,7 @@ const schoolIcons=sigils.slice(4,8).concat([
 function skillBar(p,i){
  const k=p.kind;
  return '<div class="skills">'+[k,p.scroll+4,8,9].map((n,j)=>'<div class="ability" id="ab'+i+j+'"><svg viewBox="0 0 24 24"><path d="'+(j===1?schoolIcons[p.scroll]:j===0&&roster[k]?schoolIcons[roster[k].book]:sigils[n])+'"/></svg><strong></strong><span></span></div>').join('')+
- '<div class="points"><div>'+('<i></i>'.repeat(4))+'</div><small id="charge'+i+'"></small></div></div>'
+ '<div class="points"><div>'+('<i></i>'.repeat(6))+'</div><small id="charge'+i+'"></small></div></div>'
 }
 function resources(p,i){
  const k=p.kind,keys=[8,14,15,9],nameset=[p.phase3?extraSkills[k][6]:p.phase2?arts[k][0][6]:moves[openers[k]][6],scrolls[p.scroll][0],'替身',ultLabel(p)];
@@ -302,9 +302,9 @@ function resources(p,i){
  });
  const charge=$('charge'+i);
  Array.from(charge.previousSibling.children).forEach((e,n)=>e.classList.toggle('lit',n<p.beans));
- write('charge'+i,p.beans===4?'奥义就绪':'奥义 '+p.beans+' / 4');
- write('awake'+i,p.awake?(crimsonNames[p.kind]?crimsonNames[p.kind][p.school||1]+' ':p.kind===5?(p.school===2?'断空 ':'无影 '):'觉醒 ')+seconds(p.awake):p.power===100?(p.kind===5?keyName(bind[i][13])+' 无影 / ↑断空':keyName(bind[i][13])+' 觉醒'):'觉醒 '+p.power);
- $('power'+i).style.width=(p.awake?p.awake/4.8:p.power)+'%';
+ write('charge'+i,p.beans+'/6 '+(p.beans>=4?'奥义就绪':'需4豆'));
+ write('awake'+i,p.awake?(crimsonNames[p.kind]?crimsonNames[p.kind][p.school||1]+' ':p.kind===5?(p.school===2?'断空 ':'无影 '):'觉醒 ')+seconds(p.awake):p.power===100?(p.kind===5?keyName(bind[i][13])+' 无影 / ↑断空':keyName(bind[i][13])+' 觉醒'):'觉醒 '+Math.floor(p.power));
+ $('power'+i).style.width=(p.awake?p.awake/9:p.power)+'%';
  $('awake'+i).classList.toggle('lit',p.power===100);
  write('mana'+i,p.empty?'回气 '+seconds(p.empty):'气 '+p.qi)
 }
@@ -430,15 +430,15 @@ function routes(){
  [ultLabel(hero),key(9)+'　四豆',hero.kind===3&&G.p[1].mark?'雷标锁定':'正面 '+Math.round(hero.d===1?zone[0]+zone[2]-hero.x:hero.x-zone[0])],
  [moveOf(G.p[0].kind,'shot')[6],key(7),styles[G.p[0].kind].tip]
  ];
- if(hero.kind===2)list.splice(1,0,['开炉',key(8)+' 按住','蓄满20帧松手破防。第三拳、开炉和抓取命中积炉心'],['踏炉',key(2)+'＋'+l,'地面一层炉心和20气突进。三式耗尽炉心追加范围震击'],['焚天武神',key(13),'强化灼烧，奥义焚天神拳'],['熔岩霸体',key(2)+'＋'+key(13),'踏炉和第五拳命中可获护身，奥义熔狱山崩']);
- if(hero.kind===3)list.splice(1,0,['闪雷',key(2)+'＋'+l,'第三击、上挑和远招命中挂标并积印。地面耗一印及20气追标，命中接空中普攻'],['九霄雷神',key(13),'第四击、逐电、追标、三式追加落雷，奥义麒麟雷阵'],['瞬狱雷影',key(2)+'＋'+key(13),'追标绕背，空中第二击留影，奥义瞬狱连闪']);
- if(hero.kind===0)list.splice(1,0,['逐影',key(2)+'＋'+l,'地面一羽及20气绕背，墙边正面停。第三爪、远招命中和穿灯越身积羽。三式耗两羽追斩'],['残月逐影',key(13),'二、四爪和二式留影，奥义百影噬月'],['墨羽穿云',key(2)+'＋'+key(13),'正面远袭，远招定身并追加影击。奥义长夜一线']);
- if(hero.kind===1)list.splice(1,0,['流袖',key(2)+'＋'+l,'地面一层雪意及20气贴近。格挡、第三击和防反积雪意。三式耗雪意定身'],['流袖回雪',key(13),'二、四击、二式及雪轮牵回并回防。奥义回雪千重'],['镜心听澜',key(2)+'＋'+key(13),'流袖改为后撤留影并发雪轮，普攻收尾击退。奥义镜湖月落']);
- if(hero.kind===5)list.splice(1,0,['完美居合','按住 '+key(8)+' 见金光松手','蓄力 18 至 26 帧，余切追加判定'],['静心截击',key(3)+' ＋ '+key(8),'抵消普通攻击后自动穿刺'],['影渡',key(2)+'＋'+key(6),'普攻前四段或前两段居合命中后耗一剑意和20气，近身穿背；断空流改为正面崩鞘'],['无影流',key(13),'觉醒 · 残影追切，四段留痕，奥义千影归一'],['断空流',key(2)+'＋'+key(13),'觉醒 · 驻足斩，蓄力27帧起破防，奥义一剑断空']);
- if(hero.kind===9)list.splice(1,0,['缩地掌',key(2)+'＋'+l,'地面耗一印和20气，命中按普攻接第二击。直线掌劲命中得印'],['刚柔换势',key(3)+'＋'+key(8),'刚劲磨防，柔劲牵回。前七帧截击得三印，近处贴身反击'],['斗战金刚',key(13),'起手刚劲，缩地前五帧带甲，三式震地，奥义须弥崩山'],['千手明王',key(2)+'＋'+key(13),'起手柔劲，穿云掌、撞钟膝、缩地和上派生留掌，奥义千手伏魔']);
- if(hero.kind===7)list.splice(1,0,['冰雪女帝',key(13),'一、四扇叠霜，远招加两层，二式前后冰墙。奥义冰宫雪葬'],['极寒神女',key(2)+'＋'+key(13),'首式远处生冰，下扫或第五扇碎冰回雪瓣。奥义天镜碎星'],['雪渡',key(2)+'＋'+l,'耗一瓣与20气，腾空滑行']);
- if(hero.kind===8)list.splice(1,0,['万毒罗刹',key(13),'双毒阵，远招叠两层，第五击引爆。奥义万蛊噬心'],['幽影夜叉',key(2)+'＋'+key(13),'二、四击上毒，二式绕背。奥义十方影杀'],['寻毒',key(2)+'＋'+l,'目标中毒时耗一印与20气追击，幽影可绕背。三式引爆并封印']);
- if(hero.kind===6)list.splice(1,0,['鬼突',key(2)+'＋'+l,'地面耗一鬼气及20气，向前冲撞'],['修罗鬼神',key(13),'鬼突带甲，二式追加地裂。奥义修罗裂地'],['不动明王',key(2)+'＋'+key(13),'前两击带甲，碎甲反震。鬼突改为补一甲并震地。奥义八方镇岳']);
+ if(hero.kind===2)list.splice(1,0,['开炉',key(8)+' 按住','蓄满20帧松手破防。第三拳、开炉和抓取命中积炉心'],['踏炉',key(2)+'＋'+l,'地面一层炉心和12气突进。三式耗尽炉心追加范围震击'],['焚天武神',key(13),'强化灼烧，奥义焚天神拳'],['熔岩霸体',key(2)+'＋'+key(13),'踏炉和第五拳命中可获护身，奥义熔狱山崩']);
+ if(hero.kind===3)list.splice(1,0,['闪雷',key(2)+'＋'+l,'第三击、上挑和远招命中挂标并积印。地面耗一印及12气追标，命中接空中普攻'],['九霄雷神',key(13),'第四击、逐电、追标、三式追加落雷，奥义麒麟雷阵'],['瞬狱雷影',key(2)+'＋'+key(13),'追标绕背，空中第二击留影，奥义瞬狱连闪']);
+ if(hero.kind===0)list.splice(1,0,['逐影',key(2)+'＋'+l,'地面一羽及12气绕背，墙边正面停。第三爪、远招命中和穿灯越身积羽。三式耗两羽追斩'],['残月逐影',key(13),'二、四爪和二式留影，奥义百影噬月'],['墨羽穿云',key(2)+'＋'+key(13),'正面远袭，远招定身并追加影击。奥义长夜一线']);
+ if(hero.kind===1)list.splice(1,0,['流袖',key(2)+'＋'+l,'地面一层雪意及12气贴近。格挡、第三击和防反积雪意。三式耗雪意定身'],['流袖回雪',key(13),'二、四击、二式及雪轮牵回并回防。奥义回雪千重'],['镜心听澜',key(2)+'＋'+key(13),'流袖改为后撤留影并发雪轮，普攻收尾击退。奥义镜湖月落']);
+ if(hero.kind===5)list.splice(1,0,['完美居合','按住 '+key(8)+' 见金光松手','蓄力 18 至 26 帧，余切追加判定'],['静心截击',key(3)+' ＋ '+key(8),'抵消普通攻击后自动穿刺'],['影渡',key(2)+'＋'+key(6),'普攻前四段或前两段居合命中后耗一剑意和12气，近身穿背；断空流改为正面崩鞘'],['无影流',key(13),'觉醒 · 残影追切，四段留痕，奥义千影归一'],['断空流',key(2)+'＋'+key(13),'觉醒 · 驻足斩，蓄力27帧起破防，奥义一剑断空']);
+ if(hero.kind===9)list.splice(1,0,['缩地掌',key(2)+'＋'+l,'地面耗一印和12气，命中按普攻接第二击。直线掌劲命中得印'],['刚柔换势',key(3)+'＋'+key(8),'刚劲磨防，柔劲牵回。前七帧截击得三印，近处贴身反击'],['斗战金刚',key(13),'起手刚劲，缩地前五帧带甲，三式震地，奥义须弥崩山'],['千手明王',key(2)+'＋'+key(13),'起手柔劲，穿云掌、撞钟膝、缩地和上派生留掌，奥义千手伏魔']);
+ if(hero.kind===7)list.splice(1,0,['冰雪女帝',key(13),'一、四扇叠霜，远招加两层，二式前后冰墙。奥义冰宫雪葬'],['极寒神女',key(2)+'＋'+key(13),'首式远处生冰，下扫或第五扇碎冰回雪瓣。奥义天镜碎星'],['雪渡',key(2)+'＋'+l,'耗一瓣与12气，腾空滑行']);
+ if(hero.kind===8)list.splice(1,0,['万毒罗刹',key(13),'双毒阵，远招叠两层，第五击引爆。奥义万蛊噬心'],['幽影夜叉',key(2)+'＋'+key(13),'二、四击上毒，二式绕背。奥义十方影杀'],['寻毒',key(2)+'＋'+l,'目标中毒时耗一印与12气追击，幽影可绕背。三式引爆并封印']);
+ if(hero.kind===6)list.splice(1,0,['鬼突',key(2)+'＋'+l,'地面耗一鬼气及12气，向前冲撞'],['修罗鬼神',key(13),'鬼突带甲，二式追加地裂。奥义修罗裂地'],['不动明王',key(2)+'＋'+key(13),'前两击带甲，碎甲反震。鬼突改为补一甲并震地。奥义八方镇岳']);
  if(hero.kind===4)list.splice(1,0,['血月妖姬',key(13),'强化汲血，第五刀引爆两瓣以上樱痕'],['千刃魔舞',key(2)+'＋'+key(13),'二、四刀追加幻刃，踏樱绕背。奥义万刃轮舞'],['踏樱',key(2)+' ＋ '+l,'目标有樱痕，耗一印及 20 气'],['血影替身',key(3)+' ＋ '+key(15),'受击时替身，额外一印留影'],['觉醒奥义',key(13)+' → '+key(9),'觉醒期间消耗四豆与剩余时间']);
  dialog('routes','连招表','<div class="routes">'+list.map(([name,keys,note])=>'<b>'+name+'</b><span>'+keys+'</span><small>'+note+'</small>').join('')+'</div><p>'+chainText(G.p[0].kind)+'<br>受击按 '+key(15)+' 替身　·　按住下方向普通格挡，主动防反需装备镜返式。</p>'+
  row(button('远招谱','rangeGuide'),button('贴身练习','near'),button('破防练习','shield'),button('拉远练习','far'),button('继续训练','close','primary')))
@@ -472,7 +472,7 @@ function book(k=G.p[0].kind,r=0,t=0){
  '<div id="folio">'+names.map((n,i)=>button(n,'hero'+i,i===k?'selected':'')).join('')+'</div>'+
  '<div class="scrollGrid"><div><canvas id="sample" width="640" height="360"></canvas><p>单式演武 · '+m[6]+'　'+keyFor(r)+'　 第'+'一二三'[t]+'段</p></div><div>'+
  rows.map((line,i)=>'<small>'+keyFor(i)+'　·　'+doctrine[k][i]+'</small>'+row(...line.map((v,j)=>button(v[6],'leaf'+i+j,i===r&&j===t?'selected':'')))).join('')+'</div></div>'+
- '<p>基础单次伤害 '+m[3]+'　硬直 '+m[4]+'F　前摇 '+m[0]+'F　判定 '+m[1]+'F　后摇 '+m[2]+'F　基础范围 '+m[5]+'<br>'+
+ '<p>觉醒 · '+soulNames[k]+'　'+soulTips[k]+'<br>基础单次伤害 '+Math.round(Math.round(m[3]*1.1)*1.15)+'　硬直 '+m[4]+'F　前摇 '+m[0]+'F　判定 '+m[1]+'F　后摇 '+m[2]+'F　基础范围 '+m[5]+'<br>'+
  '推荐连段　'+[r,r,k===9&&r===2?0:r].map(keyFor).join(' → ')+'　·　'+(k===9?'天三抓空中目标，地二需自身落地，同一连段限抓一次':arts[k][4])+
  '<br>每段可换方向，3 秒内再按。命中后可接 '+key(4)+' 普攻或 '+key(6)+' 冲刺。数值不含觉醒、衰减与追加效果。</p>'+
  row(!G.mode&&!G.rows?button('换此侠练习','study','primary'):'',button('返回','close')));
@@ -482,8 +482,8 @@ function bookTick(){
  scrollFrame(folio);el.getContext('2d').drawImage(canvas,0,0,640,360)
 }
 function labSetup(){
- const fields=[['life','生命',1],['qi','气',0],['beans','豆',0],['cd','技能冷却 F',0],['escapeCD','替身冷却 F',0]];
- dialog('lab','训练资源 · 即时调整',G.p.map((p,i)=>'<p>'+names[p.kind]+'</p><div class="meters">'+fields.map(([key,label,min],j)=>'<label>'+label+'<input type="number" data-side="'+i+'" data-meter="'+key+'" min="'+min+'" max="'+[p.maxHP,100,4,360,900][j]+'" value="'+Math.round(p[key]||0)+'"></label>').join('')+'</div>').join('')+row(button('返回','training'),button('应用并继续','applyLab','primary')))
+ const fields=[['life','生命',1],['qi','气',0],['beans','豆',0],['cd','技能冷却 F',0],['escapeCD','替身冷却 F',0],['power','觉醒值',0]];
+ dialog('lab','训练资源 · 即时调整',G.p.map((p,i)=>'<p>'+names[p.kind]+'</p><div class="meters">'+fields.map(([key,label,min],j)=>'<label>'+label+'<input type="number" data-side="'+i+'" data-meter="'+key+'" min="'+min+'" max="'+[p.maxHP,100,6,360,900,100][j]+'" value="'+Math.round(p[key]||0)+'"></label>').join('')+'</div>').join('')+row(button('返回','training'),button('应用并继续','applyLab','primary')))
 }
 function labTick(g){
  if(g.mode||g.rows)return;
@@ -510,11 +510,11 @@ function labTick(g){
  q.active=!!b.chain;q.cd=b.escapeCD
 }
 function labPaint(g){
- if(!g.lab||g.mode||g.rows||g.finalCut)return;
+ if(!g.lab||g.mode||g.rows||g.finalCut||!g.lab.attempts&&!g.lab.last)return;
  const q=g.lab;C.save();const z=canvas.width/640;C.setTransform(z,0,0,z,0,0);
- C.fillStyle='#0b1c2eeb';C.fillRect(134,293,372,29);C.fillStyle='#e3b76d';C.fillRect(134,293,3,29);
- C.font='bold 11px sans-serif';C.textAlign='center';C.fillStyle='#fce0a5';
- C.fillText((g.dummy===5?'确认 '+q.success+'/'+q.attempts:'上次 / 当前 '+q.last+' 连　'+q.total+' 伤害　最高 '+q.best)+'　│　'+q.msg,320,312,358);C.restore()
+ C.fillStyle='#0b1c2edd';C.fillRect(8,286,204,18);
+ C.font='bold 9px sans-serif';C.textAlign='center';C.fillStyle='#fce0a5';
+ C.fillText((g.dummy===5?'确认 '+q.success+'/'+q.attempts:'最高 '+q.best)+'　·　'+q.msg,110,298,195);C.restore()
 }
 
 function training(){
@@ -559,7 +559,7 @@ function rebind(code){
  bind[i][j]=code;bindings(note);guide();save()
 }
 
-function fill(){G.p.forEach(p=>{p.states={};p.controlDebt=p.controlClock=0;p.life=p.maxHP;p.qi=p.guard=100;p.beans=4;p.power=100;p.ninePending=false;p.phase3=0;p.empty=p.escapeCD=p.extraCD=p.phase2=p.cd=p.duoCD=0;if(G.rows){p.bench.life=p.bench.maxHP;p.bench.power=100;p.bench.extraCD=0;p.bench.cd=p.swap=p.assist=0}})}
+function fill(){G.p.forEach(p=>{p.states={};p.controlDebt=p.controlClock=0;p.life=p.maxHP;p.qi=p.guard=100;p.beans=6;p.power=100;p.ninePending=false;p.phase3=0;p.empty=p.escapeCD=p.extraCD=p.phase2=p.cd=p.duoCD=0;if(G.rows){p.bench.life=p.bench.maxHP;p.bench.power=100;p.bench.extraCD=0;p.bench.cd=p.swap=p.assist=0}})}
 function showEnd(){
  if(trial){trial.settle(G);showTrial();return}
  let e=G.end;dialog('end',e.win<0?'平局':label(e.win)+' · '+names[G.p[e.win].kind]+(e.match?' 获胜':' 胜出'),'<h2>'+G.wins.join('　比　')+'</h2><p>'+(e.match?'对决结束':'第 '+G.round+' 回合结束')+'</p>'+row(button(e.match?'再战一场':'下一回合','next','primary'),button('选择角色','select'),button('回训练场','home')))
@@ -698,7 +698,7 @@ function draw(){
  if(G.rows&&G.p.some((p,i)=>document.querySelectorAll('.identity')[i].textContent!==names[p.kind]))heads();
  showTeam();
  for(let p of G.p){let i=p.i;
- const maxLife=p.maxHP,enemy=G.p[1-i];$('ab'+i+'3').classList.toggle('execute',p.beans>=4&&enemy.life>0&&enemy.life<=enemy.maxHP*.25);
+ const maxLife=p.maxHP,enemy=G.p[1-i];$('ab'+i+'3').classList.toggle('execute',p.beans>=4&&enemy.life>0&&enemy.life<=enemy.maxHP*(p.awake?.30:.25));
  $('life'+i).style.width=p.life/maxLife*100+'%';$('qi'+i).style.width=p.qi+'%';
  write('val'+i,p.life+' / '+maxLife);resources(p,i);
  write('win'+i,G.mode&&!trial?'◆'.repeat(G.wins[i])+'◇'.repeat(2-G.wins[i]):'')
@@ -717,7 +717,7 @@ function draw(){
  if(a.phase3)s='三段 '+(Math.ceil(a.phase3/6)/10).toFixed(1)+' 秒　再按 '+keyName(bind[0][8])+'　第三段 · '+extraSkills[a.kind][6];
  if(a.pursue&&b.stun)s='撞墙追击　·　再按 '+keyName(bind[0][4])+'　'+arts[a.kind][4];
  if(G.depth&&!debug)s='下层 · '+depths[G.mapId]+' · '+propHint(G.mapId);else if(G.props?.length&&!debug&&!a.a&&!a.phase2&&!a.phase3&&!a.pursue)s='乱斗 · '+propHint(G.mapId);
- if(a.awake&&!debug&&!a.phase2&&!a.phase3&&!a.pursue)s+='　│　觉醒 · 三连跳 · 伤害 +15% · 攻速约 +22%　冷却 −20%　移速 +'+Math.round((awakeRun(a)-1)*100)+'%';
+ if(a.awake&&!debug&&!a.phase2&&!a.phase3&&!a.pursue)s+='　│　觉醒 · 三连跳 · 伤害 +30% · 攻速 +25%　冷却 −20%　移速 +'+Math.round((awakeRun(a)-1)*100)+'%';
  if(nineBooks[a.kind]&&!debug){
    const step=a.phase3?2:a.phase2?1:0,left=a.phase3||a.phase2;
    if(left||!a.cd)s='九式 · '+'一二三'[step]+'　'+(left?(left/60).toFixed(1)+'s　':'')+nineBooks[a.kind].map((row,i)=>['','↑','↓'][i]+keyName(bind[0][8])+' '+row[step][6]).join('　')

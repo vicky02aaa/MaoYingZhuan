@@ -1127,24 +1127,25 @@ function render(g,debug,shake){
  }
  for(const p of g.p)if(finishers.includes(p.a))skyBanner(p);
  for(const p of g.p)if(p.kind===5||crimsonNames[p.kind])roninPanel(p,t);
- if(!g.mode&&!debug&&!g.rows)drawPracticeLink(g);
+ if(!debug){drawPracticeLink(g,0);if(g.mode===2)drawPracticeLink(g,1)}
  if(debug&&!g.mode)drawFlowPanel(g);
  c.restore()
 }
 
 // Training overlay in screen space, after world camera restoration.
-function drawPracticeLink(g){
- const [p,o]=g.p,step=p.phase3?2:p.phase2?1:0;
+function drawPracticeLink(g,i=0){
+ const p=g.p[i],o=g.p[1-i],step=p.phase3?2:p.phase2?1:0;
  if(g.intro||g.end||g.finalCut||g.p.some(h=>finishers.includes(h.a))||(!step&&!p.a&&!p.show))return;
  const flow=g.timeline(p),frozen=g.freeze||g.slow;
  const title=p.a?activeMove(p)?.[6]||'':step?'可续'+(step===1?'二式':'三式'):'收势';
  const link=g.canNineLink(p),ready=p.shotLink&&p.cancel;
  const tint=frozen?'#ffc580':link||ready?'#88efd6':'#eee2bb';
- const hint=frozen?'停帧 · 请稍候':link?'可接普攻'+(g.canDashLink(p)&&!p.dc&&p.qi>=20&&!p.states.root&&(p.ground||!p.airDash)?' / 冲刺':''):ready&&!p.cd?'远招命中 · 可接技能':p.a?flow.phase:'即时输入';
- c.save();c.textAlign='center';c.textBaseline='middle';
+ const hint=frozen?'停帧 · 请稍候':link?'可接普攻'+(g.canDashLink(p)&&!p.dc&&p.qi>=dashPrice(p)&&!p.states.root&&(p.ground||!p.airDash)?' / 冲刺':''):ready&&!p.cd?'远招命中 · 可接技能':p.a?flow.phase:'即时输入';
+ c.save();c.setTransform(canvas.width/640,0,0,canvas.height/360,0,0);
+ c.translate(i?428:8,307);c.scale(.74,.78);c.translate(-182,-134);c.textAlign='center';c.textBaseline='middle';
  rect(182,134,276,37,'#101e2ced');rect(182,134,3,37,tint);
- c.font='bold 12px sans-serif';c.fillStyle='#fff4d4';c.fillText(title,235,146,92);
- c.fillStyle=tint;c.fillText(hint,369,146,155);
+ c.font='bold 12px sans-serif';c.fillStyle='#fff4d4';c.fillText((i?'2P ':'1P ')+title,241,146,108);
+ c.fillStyle=tint;c.fillText(hint,375,146,145);
  c.font='10px sans-serif';c.fillStyle='#bdd1df';
  c.fillText('连击  '+(p.show?p.combo:0)+'      伤害  '+(p.show?p.sum:0)+'      对手硬直  '+o.stun+' F',320,160,258);
  if(flow.total){
