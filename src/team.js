@@ -40,6 +40,7 @@ class Squad extends Arena{
  switchIn(p,dead=false){
   if(this.reversal)this.reversal=null;
   this.fields=this.fields.filter(e=>e.target!==p);p.ice=0;this.fields=this.fields.filter(e=>e.p!==p||e.n!==13);
+  if(p.ninePending){p.cd=skillCooldown;p.ninePending=false}p.nine=null;
   let old=Object.fromEntries(fields.map(k=>[k,p[k]])),next=p.bench;
   const saved={beans:p.beans,qi:p.qi,empty:p.empty,gasTick:p.gasTick,duoCD:p.duoCD,escapeCD:p.escapeCD,x:p.x,y:p.y,d:p.d,ground:p.ground,jumps:p.jumps,airDash:p.airDash,combo:p.combo,sum:p.sum,show:p.show,buf:dead?[]:p.buf};
   Object.assign(p,actor(p.i,next.kind,p.x),saved,next,{aspect:0,bladeForm:0,drawAt:null,windLink:false,iaiFollow:false,cut:null,bench:old,swap:360,tagging:0,usedQ:true,inv:dead?24:0,mark:0,extra:false,turned:false});
@@ -393,6 +394,7 @@ function heroMotion(g,p,o,speed){
  const k=p.kind,a=p.a;
  if(!a)return speed*roster[k].pace;
  const f=p.f-activeMove(p)[0];
+ if(p.nine?.row)return nineMotion(g,p,o,f);
  const plant=(heroField,x,r,wait,life)=>g.fields.push({heroField,aspect:p.aspect,fromSkill:characterSkill(a),x:cap(x,15,g.width-15),y:p.y,wait,r,life:life+(heroField==='frostwall'&&crimsonArt(g,p,'mirrorWall')?60:0),p,d:p.d,kind:k,age:0});
  if(a==='down'+k&&f>=0)p.channel=0;
  if(f===1){
@@ -562,16 +564,17 @@ function heroImpact(g,p,o,a,d,bolt,shattered=false){
  if(a==='extra'){
    if(p.meter)g.note(p,roster[k].resource+' ×'+p.meter);
 
-   if(k===5){o.vy=9;o.ground=false;o.fall=true;if(p.bladeForm===2&&!o.bounced){o.vx=17*d;o.vy=-3;o.rebound=2}}
+   if(k===5&&!p.nine?.row){o.vy=9;o.ground=false;o.fall=true;if(p.bladeForm===2&&!o.bounced){o.vx=17*d;o.vy=-3;o.rebound=2}}
    if(k===6){o.vx=d*9;o.vy=-3;o.ground=false;o.fall=true;applyState(o,'weak',100)}
 
    if(k===8)applyState(o,'seal',120)
    if(k===9){o.vx=d*9;o.fall=true;o.vy=-6;o.ground=false}
-   p.meter=0
+   if(!p.nine)p.meter=0
  }
+ if(p.nine&&a===p.a&&!bolt)nineHit(p,o,d);
 }
 registerHero({name:'绯月姬',title:'双刃幻影',resource:'绯印',tip:'樱痕三层，↑冲刺追击，↓替身留影，血月汲血',color:'#ff5486',hair:'#f8dfed',fur:'#fff4ed',cloth:'#9b183d',width:9,rest:.58,lean:8,tempo:.17,pace:1.12,angles:[-.45,.45,-.7,.2,-.08],book:15,pitch:740,velocity:13,wind:6,step:[4,5,4,5,6],damage:[65,61,84],reach:[113,143,166],range:306,rear:150,ult:374,chain:'裁樱 追霞 飞花 燕剪 绯刃',combo:[[3,31,52],[10,33,57],[11,37,64],[10,40,60],[7,79,80]],moves:'花影步 乱樱舞 血月追命 樱吹雪 逆绯 绯轮摔 樱刃 红月千樱杀'});
-registerHero({name:'无明斋',title:'纳刀浪客',resource:'剑意',tip:'命中后上＋冲刺耗剑意追斩，觉醒选无影，上＋觉醒选断空',color:'#69e8ec',hair:'#253547',fur:'#384557',cloth:'#355579',width:10,rest:2.96,lean:14,tempo:.15,pace:1.32,angles:[.3,-.5,.08,-.8,-.1],book:9,pitch:930,velocity:16,wind:8,hold:true,step:[2,4,4,3,7],damage:[70,49,66],reach:[133,91,125],range:412,rear:40,ult:398,chain:'扣鞘 流川 逆袈裟 回雁 霁月',combo:[[5,36,73],[12,41,79],[12,45,83],[11,41,79],[9,88,102]],moves:'穿云拔刀 燕返穿刺 无念断空 风切 静心 鞘返 月牙 一刀两断'});
+registerHero({name:'无明斋',title:'纳刀浪客',resource:'剑意',tip:'九式 · 每段自由选方向，↑挑追、↓截势回拉、平按穿身',color:'#69e8ec',hair:'#253547',fur:'#384557',cloth:'#355579',width:10,rest:2.96,lean:14,tempo:.15,pace:1.32,angles:[.3,-.5,.08,-.8,-.1],book:9,pitch:930,velocity:16,wind:8,hold:true,step:[2,4,4,3,7],damage:[70,49,66],reach:[133,91,125],range:412,rear:40,ult:398,chain:'扣鞘 流川 逆袈裟 回雁 霁月',combo:[[5,36,73],[12,41,79],[12,45,83],[11,41,79],[9,88,102]],moves:'穿云拔刀 燕返穿刺 无念断空 风切 静心 鞘返 月牙 一刀两断'});
 registerHero({name:'鬼铠丸',title:'修罗鬼神',resource:'鬼气',tip:'↓I 切攻守，重刃拼刀耗甲，长按 I 破防震地，三气末段追震',color:'#ff7246',hair:'#762a19',fur:'#77707a',cloth:'#842521',width:15,rest:-1.97,lean:7,tempo:.08,pace:.84,angles:[-.36,.58,-.85,.15,.77],book:11,pitch:105,velocity:9,wind:10,hold:true,step:[4,2,5,3,7],damage:[85,57,70],reach:[113,130,143],range:265,rear:220,ult:410,chain:'撞钟 腰断 逆鳞 横扫 崩山',combo:[[7,46,64],[13,46,67],[14,51,70],[12,49,75],[11,95,98]],moves:'踏狱冲阵 逆刃挑月 断狱崩山 破军升斩 铁阵 折甲投 裂轮 修罗断界'});
 registerHero({name:'雪见',title:'永夜雪姬',resource:'雪瓣',tip:'霜痕叠缓，五扇碎冰，↑冲刺耗瓣飞渡，奥义冻结三秒',color:'#8aeaff',hair:'#e5fdff',fur:'#fff8fe',cloth:'#467cbe',width:11,rest:-1.45,lean:4,tempo:.115,pace:1.06,angles:[-.3,.11,-.6,.25,-.15],book:6,pitch:1120,velocity:11,wind:8,step:[5,3,6,2,7],damage:[52,48,61],reach:[152,100,156],range:268,rear:268,ult:365,chain:'探梅 回袖 踏雪 旋霜 碎月',combo:[[5,33,72],[11,36,80],[12,36,81],[12,41,86],[8,78,103]],moves:'穿雪流光 镜花冰屏 霜莲绽 天雪回旋 退月留霜 冰棺 飞雪扇 永夜雪葬'});
 registerHero({name:'夜叉绫',title:'毒镰伏击',resource:'毒印',tip:'毒阵定身，二段回拉，S + I 遁走留陷阱',color:'#c387ff',hair:'#57307b',fur:'#43325b',cloth:'#402257',width:9,rest:.8,lean:10,tempo:.2,pace:1.09,angles:[.45,-.6,.37,-.29,-.4],book:10,pitch:510,velocity:12,wind:7,step:[3,3,4,5,3],damage:[48,48,68],reach:[122,154,110],range:291,rear:195,ult:359,chain:'毒牙 挂月 绞丝 影舞 收镰',combo:[[4,31,59],[10,34,64],[12,38,77],[11,40,73],[7,81,94]],moves:'烟瘴 索魂 蚀心 逆镰 蝉蜕 缠身 毒针 百鬼夜行'});

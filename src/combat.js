@@ -142,7 +142,74 @@ const startBeans=2,awakeSpeed=1.22;
 const awakeRun=p=>p.awake?1+.36*(p.awake/480)**1.5:1;
 const awakeCD=(p,n)=>p.awake?Math.ceil(n*.8):n;
 // 下段占用普通连段中的同一拍。只取时序，保留实际招式的伤害、硬直与攻击距离。
+// Each direction is sampled only on the accepted key edge.
+const nineBooks = {5:[
+ [[8,5,13,70,29,133,'拔刀一闪'],[6,5,15,49,30,91,'穿云过隙'],[9,5,19,66,35,125,'无明绝剑']],
+ [[6,5,14,54,28,100,'逆袈裟'],[5,6,13,43,29,118,'踏空追月'],[8,6,20,71,32,115,'天翔龙闪']],
+ [[12,4,16,59,30,125,'伏身居合'],[7,5,15,48,28,112,'回身断水'],[10,5,22,78,36,159,'一线断空']]
+]};
+function nineStart(g,p,b,stage){
+ const row=b.u?1:b.s?2:0, a=[openers[p.kind],'second','extra'][stage];
+ g.start(p,a);
+ const m=nineBooks[p.kind][row][stage].slice();
+ if(p.boost)m[5]=Math.round(m[5]*1.15);
+ p.nine={row,stage,a,m};
+ p.phase2=p.phase3=0;
+ p.cd=stage===2?skillCooldown:0;p.ninePending=stage!==2;
+ p.d=Math.sign(g.p[1-p.i].x-p.x)||p.d;
+ if(row===2&&!stage)p.channel=1;
+ g.note(p,'正天地'[row]+'一二三'[stage]+' · '+m[6]);
+ return true
+}
+function nineMotion(g,p,o,f){
+ const {row,stage,m}=p.nine,d=p.d;
+ if(row===2&&!stage&&f>=0)p.channel=0;
+ if(f!==1)return 0;
+ const from=p.x,sign=Math.sign(o.x-from)||d;
+ const reach=m[5]+(p.bladeForm===2?45:0)+(stage===2?p.meter*10:0);
+ const clamp=x=>cap(x,14,g.width-14);
+ let left=from,right=clamp(from+sign*reach),rise=66,below=12;
+ if(row===1){
+   rise=[135,128,171][stage];below=42;
+   const step=stage===1?Math.min(reach,Math.max(0,Math.abs(o.x-from)-26)):stage===2?40:22;
+   p.x=clamp(from+sign*step);
+   if(stage===1)p.y=Math.max(65,p.y-cap(p.y-o.y,0,75));
+   p.ground=false;p.vy=[-5,-3,-7][stage];p.jumps=Math.max(1,p.jumps);
+   right=clamp(p.x+sign*(stage===1?64:reach-step))
+ }else if(!stage){
+   if(p.returnCut){right=clamp(from+sign*Math.min(300,Math.abs(o.x-from)+52));p.x=right;p.veil=5}
+   else p.x=clamp(from-sign*25)
+ }else if(stage===1){
+   left=clamp(from-sign*reach);p.x=clamp(from-sign*37);below=62;
+ }else{
+   left=clamp(from-sign*reach*.38);below=p.ground?22:145;
+   if(!p.ground)p.vy=13
+ }
+ p.d=sign;p.vx=0;
+ p.cut={from:left,end:right,stage,dir:sign,still:p.bladeForm===2,rise,below,row};
+ if(p.bladeForm===1)roninRift(g,p,left,right,stage,11);
+ if(g.sound)g.sound('hero5');
+ return 0
+}
+function nineHit(p,o,d){
+ const {row,stage}=p.nine;
+ if(row===1){
+   o.ground=false;o.vy=[-8,-4,-12][stage];o.vx=stage===2?6*d:d;o.fall=false;
+   if(stage!==1)o.lifts++;
+ }else if(row===2){
+   o.vx=stage===1?cap((p.x-o.x)*.19,-12,12):stage===2?d*11:0;
+   o.vy=stage===2?13:0;o.fall=stage===2;
+   if(stage===2&&p.bladeForm===2&&!o.bounced)o.rebound=2
+ }
+ if(stage===2&&p.meter){
+   if(row===1)o.vx+=p.meter*2*d;
+   if(row===2)applyState(o,'weak',30*p.meter);
+   if(!row)o.stun+=p.meter*2;
+   p.meter=0
+ }
+}
 function activeMove(p){
+ if(p.nine&&p.a===p.nine.a)return p.nine.m;
  const move=combatMove(p.kind,p.a,p.boost);
  if(!move||!p.lowBeat||p.beatMove!==p.a)return move;
  const beat=combatMove(p.kind,'j'+p.lowBeat,p.boost);
@@ -247,7 +314,10 @@ class Arena{
  if(this.mode===2)return {};
  if(--this.plan<=0){
  const tier=this.tier??2;this.plan=[27,17,9,7,4][tier]+Math.floor(this.rand()*[17,12,9,8,4][tier]);this.ai={};let k=this.ai,r=this.rand();
- const press=key=>this.input(1,key,k);
+ const press=key=>{
+   if(key==='i'&&nineBooks[b.kind]){k.u=!this.p[0].ground||r<.32;k.s=!k.u&&d<124&&r>.61}
+   this.input(1,key,k)
+ };
  if(this.stage&&navigate(this,b,a,k,press))return k;
  if(!b.stun&&!b.phase2&&!b.phase3&&r<[.72,.44,.15,.09,.045][tier]){if(d<110)k.s=true;return k}
  if(tier<2&&!b.stun)r=this.rand();
@@ -274,6 +344,7 @@ class Arena{
  return this.ai
  }
  start(p,a){
+ p.nine=null;
  const previous=p.lowBeat&&p.beatMove===p.a?p.lowBeat:/^j[1-4]$/.test(p.a)?Number(p.a[1]):0;
  const chasing=p.a==='low'&&p.lowLink&&(a==='lift'||a===lowArts[p.kind][2]);
  p.lowBeat=a==='low'||chasing?Math.min(5,previous+1):0;p.beatMove=p.lowBeat?a:'';
@@ -347,9 +418,11 @@ class Arena{
    return true
  }
  if(k==='i'&&p.phase3&&!inDash&&(!a||a==='second')){
+   if(nineBooks[p.kind])return nineStart(this,p,b,2);
    this.start(p,'extra');return true
  }
  if(k==='i'&&p.phase2&&!inDash&&(!a||a===openers[p.kind])){
+   if(nineBooks[p.kind])return nineStart(this,p,b,1);
    this.start(p,'second');return true
  }
  if(k==='uShot'&&b.s&&dist<=moveOf(p.kind,'grab')[5]+12&&p.ground&&!inDash&&!a){p.d=Math.sign(dx)||p.d;this.start(p,'grab');return true}
@@ -461,6 +534,7 @@ class Arena{
    if(p.lane)this.fx('notice',p.x,p.y-68,p.d,p.kind,branches[p.kind][p.lane>0?2:3],20);
    return true
  }
+ if(k==='i'&&nineBooks[p.kind])return nineStart(this,p,b,0);
  if(k==='i'&&p.kind>=4){
    this.start(p,b.u?'up'+p.kind:b.s?'down'+p.kind:openers[p.kind]);return true
  }
@@ -522,7 +596,7 @@ class Arena{
    p.charge++;p.f--;
    if(p.charge===20)this.fx('notice',p.x,p.y-72,p.d,2,'炉心 · 破防',20)
  }
- if(p.kind>=4&&a===openers[p.kind]&&roster[p.kind].hold&&p.f===4&&k.i&&p.charge<45&&!p.buf.some(v=>v.key==='i')){
+ if(p.kind>=4&&a===openers[p.kind]&&!p.nine?.row&&roster[p.kind].hold&&p.f===4&&k.i&&p.charge<45&&!p.buf.some(v=>v.key==='i')){
    p.charge++;p.f--
  }
  p.f++;
@@ -691,7 +765,8 @@ class Arena{
    return [p.x-(p.d>0?back:m[5]),p.y-high,back+m[5],high+2]
  }
  if(p.kind===5&&p.cut&&[openers[5],'second','extra','down5'].includes(a)){
-   const {from,end}=p.cut;
+   const {from,end,rise,below}=p.cut;
+   if(rise)return [Math.min(from,end)-14,p.y-rise,Math.abs(end-from)+28,rise+below];
    return [Math.min(from,end)-18,p.y-92,Math.abs(end-from)+36,111]
  }
  if(p.kind===6&&a==='extra')return [p.x-m[5],p.y-95,m[5]*2,135];
@@ -712,7 +787,7 @@ class Arena{
  hurt(p){return [p.x-12,p.y-51,24,51]}
  contact(p,b){let [x,y,w,h]=this.hurt(p);return b&&b[0]<=x+w&&b[0]+b[2]>=x&&b[1]<=y+h&&b[1]+b[3]>=y}
  hit(p,o,a,dir,def,source=p.kind,bolt){
- const m=combatMove(source,a,p.boost&&p.a===a),base=moveOf(source,a),tempo=p.lowBeat&&a===p.beatMove&&p.a===a?moveOf(source,'j'+p.lowBeat):base,heavy=base[3]>=55,fx=()=>{this.freeze=Math.max(this.freeze,airborne.includes(a)?(moveOf(source,'j'+(airborne.indexOf(a)+1))[3]>=55?4:2):tempo[3]>=100?6:tempo[3]>=55?4:2)};
+ const m=p.nine&&p.a===a&&source===p.kind?activeMove(p):combatMove(source,a,p.boost&&p.a===a),base=p.nine&&p.a===a?m:moveOf(source,a),tempo=p.lowBeat&&a===p.beatMove&&p.a===a?moveOf(source,'j'+p.lowBeat):base,heavy=base[3]>=55,fx=()=>{this.freeze=Math.max(this.freeze,airborne.includes(a)?(moveOf(source,'j'+(airborne.indexOf(a)+1))[3]>=55?4:2):tempo[3]>=100?6:tempo[3]>=55?4:2)};
  if(def==='counter'){this.start(o,'snow');o.f=10;this.fx('parry',o.x,o.y-30,o.d,o.kind,'藏锋');fx();return}
  // 正面防御可被裂门靠击破。门派反击和无敌仍然有效。
  if((a==='breach'||p.kind===2&&a==='palm'&&p.charge>=20||p.kind===5&&p.bladeForm===2&&a==='art5'&&p.charge>=27||p.kind===6&&a===openers[6]&&p.charge>=25)&&def==='guard'){
@@ -909,6 +984,7 @@ class Arena{
    if(p.ice===1&&this.freeze)meltSnow(p);
    if(p.ice&&this.freeze){p.ice--;p.stun=Math.max(0,p.stun-1)}
    for(const key of ['thaw','shards','veil','phase2','phase3','strike','phaseTime','iron','mirror','restore','escapeCD','extraCD','cd','duoCD'])if(p[key])p[key]--;
+   if(nineBooks[p.kind]&&p.ninePending&&!p.phase2&&!p.phase3&&(!p.nine||!p.a||p.stun)){p.cd=skillCooldown;p.ninePending=false}
    if(p.bench)for(const key of ['cd','extraCD'])if(p.bench[key])p.bench[key]--;
    if(p.empty)p.empty--;
    else if(!p.states.seal&&p.qi<100&&!p.dash&&++p.gasTick>=(p.awake||(p.i===0&&this.trial?.has('breath'))?4:6)){p.gasTick=0;p.qi++}
@@ -951,7 +1027,7 @@ class Arena{
  const add=(p,a,d,source=p.kind,bolt)=>{
  let o=other(p);
  if(this.reversal?.actor===o)return true;
- if(o.kind>=4&&o.channel>0&&o.a==='down'+o.kind&&a!=='grab'&&!finishers.includes(a)){
+ if(o.kind>=4&&o.channel>0&&(o.a==='down'+o.kind||o.nine?.row===2&&o.a==='art5')&&a!=='grab'&&!finishers.includes(a)){
    if(o.kind===9){
      const precise=o.f<=7;sealGain(this,o,precise?3:1);
      o.d=Math.sign(p.x-o.x)||o.d;
@@ -963,7 +1039,7 @@ class Arena{
      o.returnCut=true;o.meter=Math.min(3,o.meter+1);o.inv=5;
      this.slow=9;this.slowOwner=o
    }
-   o.channel=0;o.f=moveOf(o.kind,o.a)[0];o.hit=false;this.fx('parry',o.x,o.y-38,o.d,o.kind,'截势');return true
+   o.channel=0;o.f=activeMove(o)[0];o.hit=false;this.fx('parry',o.x,o.y-38,o.d,o.kind,'截势');return true
  }
  if(o.phaseTime){
    if(!o.perfect&&o.phaseTime>75){

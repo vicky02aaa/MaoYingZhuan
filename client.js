@@ -481,7 +481,7 @@ function rebind(code){
  bind[i][j]=code;bindings(note);guide();save()
 }
 
-function fill(){G.p.forEach(p=>{p.states={};p.controlDebt=p.controlClock=0;p.life=p.maxHP;p.qi=p.guard=100;p.beans=4;p.power=100;p.phase3=0;p.empty=p.escapeCD=p.extraCD=p.phase2=p.cd=p.duoCD=0;if(G.rows){p.bench.life=p.bench.maxHP;p.bench.power=100;p.bench.extraCD=0;p.bench.cd=p.swap=p.assist=0}})}
+function fill(){G.p.forEach(p=>{p.states={};p.controlDebt=p.controlClock=0;p.life=p.maxHP;p.qi=p.guard=100;p.beans=4;p.power=100;p.ninePending=false;p.phase3=0;p.empty=p.escapeCD=p.extraCD=p.phase2=p.cd=p.duoCD=0;if(G.rows){p.bench.life=p.bench.maxHP;p.bench.power=100;p.bench.extraCD=0;p.bench.cd=p.swap=p.assist=0}})}
 function showEnd(){
  if(trial){trial.settle(G);showTrial();return}
  let e=G.end;dialog('end',e.win<0?'平局':label(e.win)+' · '+names[G.p[e.win].kind]+(e.match?' 获胜':' 胜出'),'<h2>'+G.wins.join('　比　')+'</h2><p>'+(e.match?'对决结束':'第 '+G.round+' 回合结束')+'</p>'+row(button(e.match?'再战一场':'下一回合','next','primary'),button('选择角色','select'),button('回训练场','home')))
@@ -626,6 +626,10 @@ function draw(){
  if(a.pursue&&b.stun)s='撞墙追击　·　再按 '+keyName(bind[0][4])+'　'+arts[a.kind][4];
  if(G.depth&&!debug)s='下层 · '+depths[G.mapId]+' · '+propHint(G.mapId);else if(G.props?.length&&!debug&&!a.a&&!a.phase2&&!a.phase3&&!a.pursue)s='乱斗 · '+propHint(G.mapId);
  if(a.awake&&!debug&&!a.phase2&&!a.phase3&&!a.pursue)s+='　│　觉醒 · 三连跳 · 伤害 +15% · 攻速约 +22%　冷却 −20%　移速 +'+Math.round((awakeRun(a)-1)*100)+'%';
+ if(nineBooks[a.kind]&&!debug){
+   const step=a.phase3?2:a.phase2?1:0,left=a.phase3||a.phase2;
+   if(left||!a.cd)s='九式 · '+'一二三'[step]+'　'+(left?(left/60).toFixed(1)+'s　':'')+nineBooks[a.kind].map((row,i)=>['','↑','↓'][i]+keyName(bind[0][8])+' '+row[step][6]).join('　')
+ }
  write('stats',(record?'● 录制 '+(tape.length/60).toFixed(1)+'s　':loop?'循环回放　':'')+(panel==='step'?'逐帧　. 前进　Esc 继续　│　':'')+s);
  let p=a.show>=b.show?a:b;
  let html=p.show?'<span class="total">'+p.combo+'</span> 连击<br>'+p.sum+' 伤害':'';

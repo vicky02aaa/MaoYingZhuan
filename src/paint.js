@@ -1945,6 +1945,19 @@ function skillArt(p,m,b){
    }
  }else if(k===5&&p.cut&&[openers[5],'second','extra','down5'].includes(p.a)){
    const from=(p.cut.from-p.x)*p.d,end=(p.cut.end-p.x)*p.d;
+   if(p.cut.row){
+     const sky=p.cut.row===1,span=end-from;
+     for(let j=-2;j<=2;j++){
+       const h=j*5;
+       const pts=sky?[from,24+h,from+span*.84,8+h,end,-p.cut.rise+40+h]:
+         [from,17+h,from+span*.45,42+h,end,stage===2&&p.cut.below>80?103+h:12+h];
+       ribbon57(pts,j===0?'#ffffff':sky?'#77eeff':'#ffd492',j===0?6:2);
+       for(let i=1;i<=7;i++){
+         const t=i/8,x=from+span*t,y=sky?25-(p.cut.rise-20)*t*t:19+14*Math.sin(t*3);
+         line(x,y+h,x-j*6,y+h+(sky?11:3),sky?'#92faff':'#ffe3ab',1)
+       }
+     }
+   }else{
    const slope=(p.cut.still?[-19,75,-90]:[-10,32,-48])[p.cut.stage],width=p.cut.still?9:stage===2?7:4;
    for(let j=-1;j<=1;j++){
      ribbon57([from,slope*j*.45+8*j,(from+end)*.5,-4*j,end,-slope*j*.55-7*j],j===0?'#82ffff':'#438bd1',j===0?width:1.6)
@@ -1952,7 +1965,7 @@ function skillArt(p,m,b){
    for(let j=0;j<28;j++){
      let x=from+(end-from)*j/28,y=Math.sin(j*6.7)*f*3;
      line(x,y,x+10*p.d,y-2,j%2?'#c2ffff':col,1)
-   }
+   }}
  }else if(k===4){
    for(let j of [-1,1]){
      const path=[];

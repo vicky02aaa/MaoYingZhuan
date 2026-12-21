@@ -446,7 +446,7 @@ function celActor(p,t,ghost,alt){
    if(air&&!a){dx-=8;dy-=d*4}
    if(p.dash){dx-=14;dy-=3}
    if(sheathe){dx=d>0?8:2;dy=-5}
-   if(k===5&&p.cut&&f>0){angle=(school===2?[.32,-1.25,-1.45+q*2.16]:[-.09,-.69,.78])[p.cut.stage];dx=d>0?17+13*q:-13;dy=-10+q*angle*15}
+   if(k===5&&p.cut&&f>0){angle=p.cut.row===1?-.35-1.45*q:p.cut.row===2?.78-q*.65:(school===2?[.32,-1.25,-1.45+q*2.16]:[-.09,-.69,.78])[p.cut.stage];dx=d>0?17+13*q:-13;dy=-10+q*angle*15}
    if(fist)[dx,dy]=fist.wrist(d,dx,dy);
    if(form)[dx,dy,angle]=form.arm(d,dx,dy,angle);
    if(k===5&&sheathe){dx=d>0?-7:-14;dy=-4-Math.min(5,p.charge*.15);angle=2.93}
