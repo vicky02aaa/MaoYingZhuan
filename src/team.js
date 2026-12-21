@@ -173,7 +173,7 @@ class Squad extends Arena{
       if(['j3','shot'].includes(a))p.meter=Math.min(3,p.meter+1);
       if(a==='j3'&&crimsonArt(this,p,'inkDrop'))p.meter=Math.min(3,p.meter+1);
       if(form===1&&(a==='j4'||a==='second'))this.schedule(p,0,o.x,o.y,11,55,-d,true);
-      if(form===2&&a==='shot'){applyState(o,'root',24);this.schedule(p,0,o.x,o.y,17,46,d,true)}
+      if(form===2&&a==='shot'){bindRoot(o,24);this.schedule(p,0,o.x,o.y,17,46,d,true)}
       if(a==='j2'||a==='j4')o.vx=d*.65;
       const price=crimsonArt(this,p,'inkEnd')?1:2;
       if(a==='extra'&&p.meter>=price){
@@ -188,7 +188,7 @@ class Squad extends Arena{
         o.vx=d*12;applyState(o,'wind',86);this.schedule(p,1,o.x+d*73,o.y,16,61,d,true)
       }
       if(a==='extra'&&p.snow){
-        p.snow--;applyState(o,'root',crimsonArt(this,p,'stillLake')?44:30);this.note(p,'雪意 · 缚足')
+        p.snow--;bindRoot(o,crimsonArt(this,p,'stillLake')?44:30);this.note(p,'雪意 · 缚足')
       }
     }
     if(a==='rush'&&p.twinStep){
@@ -411,7 +411,7 @@ function elementStrike(g,p,o,d){
  }else{
    o.vx=0;
    if(fire&&s){o.vy=s===1?-7:-9;o.ground=false;o.lifts++}
-   if(!fire&&s)applyState(o,'root',Math.round((s===1?34:52)*controlScale(o)))
+   if(!fire&&s)bindRoot(o,s===1?34:52)
  }
  if(fire){
    if(p.aspect===1)applyState(o,'burning',180,9,p);
@@ -526,7 +526,7 @@ function moonImpact(g,p,o,d){
    if(!r)o.vx=d*(s===2?10:1);
    if(r===2){o.vx=s===2?0:d*.35;if(s===2)applyState(o,'weak',95)}
  }else{
-   if(r===2){applyState(o,'root',Math.round((s===2?46:20)*controlScale(o)));o.vx=0;o.vy=0}
+   if(r===2){bindRoot(o,s===2?46:20);o.vx=0;o.vy=0}
    if(!r&&s===2){o.vx=d*16;o.vy=-3;o.ground=false}
    if(!r&&s<2||p.aspect===1&&r===1&&s<2){
      o.vx=cap((p.x+d*50-o.x)*(s===1?.23:.12),-38,38);o.vy=0;
@@ -673,7 +673,7 @@ function mistMotion(g,p,o,f){
          if(r){p.ground=false;p.y=Math.max(65,y-cap(y-o.y,0,76));p.vy=-2}
        }
      }
-     if(r===2&&!s){field('snare',x,y,69,16,101,{clone:true});p.x=clamp(x-d*69);p.veil=7}
+     if(r===2&&!s){field('snare',x,y,69,16,101,{clone:true});p.x=clamp(x-d*cap(105-gap,24,69));p.veil=7}
      if(r===2&&s===1)field('snare',aim,y,75,18,81);
      if(r===2&&s===2)field('snare',x,y,m[5],9,127,{zone:true});
      if(p.aspect===2&&s!==1)field('shade',aim,y,66,12,20)
@@ -691,7 +691,7 @@ function mistImpact(p,o,d){
    if(o.ice)o.vx=o.vy=0;
    if(r===1&&s===2&&!o.ice){o.vy=10;o.fall=true}
  }else{
-   if(r===2&&s===1){o.vx=cap((p.x-o.x)*.24,-16,16);o.vy=0;applyState(o,'root',24)}
+   if(r===2&&s===1){o.vx=cap((p.x-o.x)*.24,-16,16);o.vy=0;bindRoot(o,24)}
    if(s===1&&r!==2){o.vx=d;o.vy=r?-4:-2}
    if(s===2&&!r)applyState(o,'seal',120)
  }
@@ -939,10 +939,13 @@ function heroImpact(g,p,o,a,d,bolt,shattered=false){
      g.fx('notice',o.x,o.y-76,d,8,'蚀心 ×'+(o.states.poison.layers||1),24);delete o.states.poison
    }
    if(reapply)venom(p,o);
-   if(a==='sky8'&&form===1)venom(p,o,3);
+   if(a==='sky8'&&form===1){
+     // The full ultimate budget is paid on impact. Keep the stacks for a later skill.
+     venom(p,o,3);o.states.poison.sealedDose=true
+   }
    if(a==='sky8'&&form===2){applyState(o,'seal',90);p.veil=18}
  }
- if(a==='snare')applyState(o,'root',crimsonArt(g,p,'nightWeb')?42:30);
+ if(a==='snare')bindRoot(o,crimsonArt(g,p,'nightWeb')?42:30);
 
  if(k===9&&a==='grab')p.meter=Math.min(3,p.meter+1);
  if(a==='extra'){
@@ -1039,7 +1042,7 @@ function branchImpact(p,o,a,d,k,bolt){
  if(k===9){
    if(p.kind===9&&p.stance){o.vx=-d*8;p.guard=Math.min(100,p.guard+6)}
    else {o.vx=d*(high?2:a==='j3'?1:9);o.stun+=7}
-   if(low)applyState(o,'root',40);
+   if(low)bindRoot(o,40);
    if(a==='j5'||a==='shot')applyState(o,'weak',100)
  }
 }

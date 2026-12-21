@@ -833,7 +833,8 @@ function render(g,debug,shake){
  if(g.drop){drawCollapse(g,shake);c.restore();return}
  if(shake&&g.shake>1){
    rect(0,0,640,360,'#0d1722');
-   c.translate(Math.round(g.shake*Math.sin(t*3)),Math.round(g.shake*.6*Math.cos(t*2)))
+   const amplitude=finishers.some(a=>g.p.some(p=>p.a===a))?g.shake:Math.min(5,g.shake);
+   c.translate(Math.round(amplitude*Math.sin(t*3)),Math.round(amplitude*.45*Math.cos(t*2)))
  }
  if(lastScene!==g||lastTick>t){cameraX=0;lastScene=g}
  if(t!==lastTick)cameraX+=((320-(g.p[0].x+g.p[1].x)/2)*.1-cameraX)*.16;
@@ -1111,7 +1112,7 @@ function render(g,debug,shake){
      poly(j<p.meter?col:'#536170',X,y-4,X+5,y-9,X+10,y-4,X+5,y+1)
    }
    if(fire&&p.armor)glyph('护',x+47,y,'#ffdf98',9);
-   if(fire&&p.a==='palm'&&p.f===4){
+   if(fire&&p.a==='palm'&&!p.nine?.row&&p.f===4){
      rect(x-54,y+6,108,14,'#070f20ed');
      rect(x-52,y+8,104*p.charge/35,10,p.charge>=20?'#cf5121':'#8c3727');
      rect(x+7,y+7,2,12,'#fff2ac');glyph(p.charge>=20?'松手破防':'蓄力 '+p.charge,x-15,y+17,'#fff9bf',9)
@@ -1126,16 +1127,40 @@ function render(g,debug,shake){
  }
  for(const p of g.p)if(finishers.includes(p.a))skyBanner(p);
  for(const p of g.p)if(p.kind===5||crimsonNames[p.kind])roninPanel(p,t);
+ if(!g.mode&&!debug&&!g.rows)drawPracticeLink(g);
  if(debug&&!g.mode)drawFlowPanel(g);
  c.restore()
 }
 
 // Training overlay in screen space, after world camera restoration.
+function drawPracticeLink(g){
+ const [p,o]=g.p,step=p.phase3?2:p.phase2?1:0;
+ if(g.intro||g.end||g.finalCut||g.p.some(h=>finishers.includes(h.a))||(!step&&!p.a&&!p.show))return;
+ const flow=g.timeline(p),frozen=g.freeze||g.slow;
+ const title=p.a?activeMove(p)?.[6]||'':step?'可续'+(step===1?'二式':'三式'):'收势';
+ const link=g.canNineLink(p),ready=p.shotLink&&p.cancel;
+ const tint=frozen?'#ffc580':link||ready?'#88efd6':'#eee2bb';
+ const hint=frozen?'停帧 · 请稍候':link?'可接普攻'+(g.canDashLink(p)&&!p.dc&&p.qi>=20&&!p.states.root&&(p.ground||!p.airDash)?' / 冲刺':''):ready&&!p.cd?'远招命中 · 可接技能':p.a?flow.phase:'即时输入';
+ c.save();c.textAlign='center';c.textBaseline='middle';
+ rect(182,134,276,37,'#101e2ced');rect(182,134,3,37,tint);
+ c.font='bold 12px sans-serif';c.fillStyle='#fff4d4';c.fillText(title,235,146,92);
+ c.fillStyle=tint;c.fillText(hint,369,146,155);
+ c.font='10px sans-serif';c.fillStyle='#bdd1df';
+ c.fillText('连击  '+(p.show?p.combo:0)+'      伤害  '+(p.show?p.sum:0)+'      对手硬直  '+o.stun+' F',320,160,258);
+ if(flow.total){
+   const w=276/flow.total;
+   for(const [l,h,col] of [[0,flow.start,'#e8b65f'],[flow.start,flow.last,'#f6765e'],[flow.last,flow.total,'#5986a6']])rect(182+l*w,169,(h-l)*w,2,col);
+   rect(182+Math.min(p.f,flow.total)*w-1,167,2,5,'#ffffff')
+ }
+ c.restore()
+}
 function drawFlowPanel(g){
  c.save();c.textAlign='left';c.textBaseline='middle';
  const p=g.p[0],o=g.p[1],t=g.timeline(p);
  const ready=t.chase&&(!p.a||p.a==='dive')&&p.ground&&o.floorUsed&&o.stun&&!o.inv&&Math.abs(o.x-p.x)<128;
  const open=[];
+ if(g.canNineLink(p))open.push('普攻');
+ if(p.shotLink&&p.cancel&&!p.cd)open.push('技能');
  if(ready)open.push('普攻追挑');
  if(p.kind===5&&p.hit&&p.cancel&&p.ground&&p.meter&&p.qi>=20&&!p.dc&&o.stun&&Math.abs(p.x-o.x)<=134&&['j1','j2','j3','j4','art5','second'].includes(p.a))open.push('↑冲刺');
  if(g.canJumpLink(p))open.push('跳跃');
@@ -1950,7 +1975,7 @@ function skillMotion(p,m){
  const drive=cap((f+3)/4,0,1)*cap(1-Math.max(0,f-m[1])/Math.min(15,m[2]),0,1);
  const q=drive*(stage===3?.64:1),twist=cap(f/Math.max(1,m[1]),0,1);
  const [reach,drop,angle]=[[19,6,-.4],[9,-7,.5],[13,9,.9],[18,-9,-.6],[16,4,-.7],[23,8,-.25],[12,9,1.1],[5,-9,-.55],[18,6,-.3],[15,3,.22]][k];
- const high=a==='lift'||a==='up'+k||a==='rise'||a==='fan'||a==='steam'||a==='cloud';
+ const high=p.nine?.row===1||a==='lift'||a==='up'+k||a==='rise'||a==='fan'||a==='steam'||a==='cloud';
  const x=(stage===4?5:reach)*q-9*wind;
  const y=(high?-11:a==='low'?10:stage===1?-8:stage===4?-6:drop)*q+5*wind;
  const rot=high?-1.1:a==='low'?.51:stage===4?-.95:stage===3?0:k===5?[.04,-.22,.45][stage]:
@@ -1988,7 +2013,7 @@ function skillArt(p,m,b){
  const {f,stage,twist}=b,k=p.kind,col=scar[k];
  if(p.a==='low'||p.a==='lift'||stage>=3||f< -3||f>m[1]+9)return;
  const r=cap(m[5],55,166);
- c.save();c.translate(0,-31);c.globalAlpha*=cap(1-(f-m[1])/10,0,1)*cap((f+4)/5,0,1);
+ c.save();c.translate(0,-31);c.globalAlpha*=cap(1-(f-m[1])/7,0,1)*cap((f+4)/5,0,1)*(p.nine?.stage===2?.91:.78);
  if((k===2||k===3)&&p.nine?.a===p.a){
    const {row:r,stage:s,m:spec,aim}=p.nine,R=spec[5],u=cap((f+3)/(spec[1]+2),0,1);
    if(k===2){

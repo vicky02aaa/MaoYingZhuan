@@ -1,5 +1,5 @@
 'use strict';
-const BASE_HP=1500,ultimateRates={normal:.25,sky4:416/1500,sky5:444/1500,sky9:.30};
+const BASE_HP=1500,ultimateRates={normal:.25};
 const cap=(v,l,h)=>Math.max(l,Math.min(h,v)), names=['夜无痕','白藏锋'];
 // 前摇、有效、收招、伤害、受击硬直、距离、招式名。以 60 Hz 为准。
 const moves={
@@ -72,6 +72,11 @@ function applyState(p,id,time,dot=0,owner=null){
  const prev=p.states[id];
  p.states[id]={time,total:time,interval:prev?.interval||60,dot,empowered:!!owner?.awake,carry:0}
 }
+function bindRoot(o,frames){
+ const left=o.states.root?.time||0;
+ const duration=Math.round(frames*controlScale(o));
+ if(duration>left)applyState(o,'root',duration)
+}
 function controlScale(p){
  const scale=[1,.7,.45][p.controlDebt];
  p.controlDebt=Math.min(2,p.controlDebt+1);p.controlClock=240;
@@ -83,7 +88,7 @@ function paceDamage(g,n){return g.stage&&!g.trial&&n>0?Math.max(1,Math.round(n*p
 function tickStates(g,p){
  if(p.controlClock&&!--p.controlClock)p.controlDebt=0;
  for(const [id,v] of Object.entries(p.states)){
-   if(v.dot&&!--v.interval){
+   if(v.dot&&!v.sealedDose&&!--v.interval){
      v.interval=60;
      if(p.life&&!p.phaseTime&&!p.inv){
        let dot=paceDamage(g,v.dot);
@@ -232,6 +237,7 @@ function nineMotion(g,p,o,f){
  }else if(stage===1){
    left=clamp(from-sign*reach);p.x=clamp(from-sign*37);below=62;
  }else{
+   if(!o.ground&&o.stun&&o.y<p.y)rise=98;
    left=clamp(from-sign*reach*.38);below=p.ground?22:145;
    if(!p.ground)p.vy=13
  }
@@ -394,7 +400,7 @@ class Arena{
  return this.ai
  }
  start(p,a){
- p.nine=null;
+ p.nine=null;p.shotLink=0;
  const previous=p.lowBeat&&p.beatMove===p.a?p.lowBeat:/^j[1-4]$/.test(p.a)?Number(p.a[1]):0;
  const chasing=p.a==='low'&&p.lowLink&&(a==='lift'||a===lowArts[p.kind][2]);
  p.lowBeat=a==='low'||chasing?Math.min(5,previous+1):0;p.beatMove=p.lowBeat?a:'';
@@ -433,8 +439,12 @@ class Arena{
    return {start,last,chase,total:last+recovery,phase:p.f<=start?'前摇':p.f<=last?'生效':'后摇',window:p.cancel}
  }
  canJumpLink(p){return !!(p.cancel&&p.ground&&['j3','j4'].includes(p.a)&&!p.states.root)}
+ canNineLink(p){
+   const o=this.p[1-p.i];
+   return !!(p.nine&&p.a===p.nine.a&&p.nine.stage<2&&p.cancel&&p.hit&&(p.phase2||p.phase3)&&!p.stun&&o.stun&&!o.toss&&!o.inv&&!o.down)
+ }
  canDashLink(p){
-  return !!(p.cancel&&!p.evaded&&(links.includes(p.a)||p.a==='riposte'&&p.kind<2||['air','air2'].includes(p.a)))
+  return !!(p.cancel&&!p.evaded&&(this.canNineLink(p)||links.includes(p.a)||p.a==='riposte'&&p.kind<2||['air','air2'].includes(p.a)))
  }
  action(p,b){
  const k=b.key,a=p.a;
@@ -449,7 +459,8 @@ class Arena{
    Object.assign(p,{x,y:foe.y,d:Math.sign(foe.x-x),vx:0,vy:0,ground:foe.ground,jumps:foe.ground?0:1,
     a:'',ice:0,fall:false,stun:0,chain:0,lifts:0,damage:0,wasHit:0,flash:0,inv:16,escapeCD:900,beans:p.beans-1,
     buf:[],floorPending:false,floorUsed:false,floorChase:0,pin:0,toss:0,rebound:0,bounced:false,mark:0,hold:false,reply:0,airDash:false,skip:-1,trail:[]});
-   foe.pursue=0;foe.combo=foe.sum=foe.show=0;
+   delete p.states.root;p.controlDebt=p.controlClock=0;
+   foe.pursue=foe.floorChase=foe.cancel=0;foe.combo=foe.sum=foe.show=0;
    this.fx('notice',x,p.y-62,p.d,p.kind,'替身',26);this.shake=3;return true
  }
  if(p.block||p.stun||p.down)return false;
@@ -467,12 +478,14 @@ class Arena{
    }else this.start(p,p.kind===0?'rush':'j3');
    return true
  }
+ // A fresh press may resume a chain on a confirmed normal, projectile or dash.
+ const resumed=!!(p.cancel&&(links.includes(a)||airborne.includes(a)||a==='rush'||a==='shot'&&p.shotLink));
  if(k==='i'&&p.kind===9&&o.toss)return false;
- if(k==='i'&&p.phase3&&!inDash&&(!a||a==='second')&&!(p.kind===9&&a==='second'&&p.nine?.row===2&&!p.hit&&p.f<24)){
+ if(k==='i'&&p.phase3&&(!inDash||stride.length-p.dash>=3)&&(!a||a==='second'||resumed)&&!(p.kind===9&&a==='second'&&p.nine?.row===2&&!p.hit&&p.f<24)){
    if(nineBooks[p.kind])return nineStart(this,p,b,2);
    this.start(p,'extra');return true
  }
- if(k==='i'&&p.phase2&&!inDash&&(!a||a===openers[p.kind])){
+ if(k==='i'&&p.phase2&&(!inDash||stride.length-p.dash>=3)&&(!a||a===openers[p.kind]||resumed)){
    if(nineBooks[p.kind])return nineStart(this,p,b,1);
    this.start(p,'second');return true
  }
@@ -481,12 +494,14 @@ class Arena{
    p.d=Math.sign(dx)||p.d;
    this.start(p,b.u?'lift':lowArts[p.kind][2]);return true
  }
+ if(k==='i'&&(p.phase2||p.phase3||p.ninePending))return false;
  const basic=links.includes(a)||a==='riposte'&&p.kind<2;
  // 空挥仅开放普攻派生，不允许无代价冲刺取消。
  const whiff=links.includes(a)&&!p.hit&&p.f>this.timeline(p).last;
 
  if(a&&!((whiff||links.includes(a)&&p.hit)&&k==='j')&&!(p.cancel&&(
-    ((p.kind===9&&p.vault||p.elementStep)&&a==='rush'&&k==='i')||(basic&&['j','i','extra','uShot'].includes(k))||
+    (this.canNineLink(p)&&k==='j')||(p.shotLink&&a==='shot'&&k==='i')||
+    ((p.kind===9&&p.vault||p.elementStep||p.twinStep)&&a==='rush'&&k==='i')||(basic&&['j','i','extra','uShot'].includes(k))||
     (a==='breach'&&k==='j'&&p.f>=moves.breach[0]+5)||
     (['j','k'].includes(k)&&(a==='lift'||(p.kind===5&&p.windLink&&p.cancel)||(a==='riposte'||a==='second'||a==='grab'||a==='rush'&&p.elementStep)&&p.kind===3)&&o.stun&&!o.ground&&!o.toss)||
     (airborne.includes(a)&&['j','i'].includes(k))||
@@ -534,6 +549,7 @@ class Arena{
  this.fx('dash',p.x,p.y,p.dd,p.kind,'',13);return true
  }
  if(k==='j'){
+   if(this.canNineLink(p))p.d=Math.sign(dx)||p.d;
    let next;
    if(a==='lift'||(p.kind===5&&p.windLink&&p.cancel)||(a==='riposte'||a==='second'||a==='grab'||a==='rush'&&p.elementStep)&&p.kind===3){
      p.ground=false;p.jumps=1;p.vy=-9;p.vx=p.d*Math.max(0,dist-35)*.2;
@@ -608,11 +624,11 @@ class Arena{
  }
  if(!p.stun&&!p.down&&!p.a&&!p.dash&&!p.block&&!p.hold&&Math.abs(o.x-p.x)>1)p.d=Math.sign(o.x-p.x);
  if(!p.broken&&p.guard===0&&!p.block)p.guard=50;
- if(!p.stun&&!p.down){p.chain=p.damage=p.lifts=p.rebound=0;p.bounced=false;p.floorUsed=p.floorPending=false;o.floorChase=0;o.evaded=false}
+ if(!p.stun&&!p.down){p.grabbed=false;p.chain=p.damage=p.lifts=p.rebound=0;p.bounced=false;p.floorUsed=p.floorPending=false;o.floorChase=0;o.evaded=false}
  if(p.hold&&!k.s){p.lock=12;p.hold=false;p.parry=0}
  if(p.down&&p.down>=14&&p.buf.some(b=>b.key==='k')){
- p.down=0;p.stun=0;p.inv=18;p.buf=[];this.fx('notice',p.x,p.y-62,p.d,p.kind,'受身')
- }else if(p.down===1){p.inv=19}
+ p.down=0;p.stun=0;p.inv=Math.max(p.inv,18);p.buf=[];this.fx('notice',p.x,p.y-62,p.d,p.kind,'受身')
+ }else if(p.down===1){p.inv=Math.max(p.inv,19)}
  // 同帧先按普攻再按方向也识别，保留更早输入的方向快照。
  for(const cmd of p.buf)if(cmd.key==='j'&&cmd.frame===this.t-1&&!cmd.side&&(k.l||k.r)){
    cmd.side=true;cmd.x=x
@@ -685,13 +701,14 @@ class Arena{
  if(f===1){
  if(finishers.includes(a)){p.skyAt=this.t;p.skyBox=field(p,o);p.skyAim=cap(o.x,p.skyBox[0],p.skyBox[0]+p.skyBox[2])}
  if(a==='shot'){
+   p.shotId=(p.shotId||0)+1;
    // 出手时锁定直线，之后可跳开。投射物只在碰撞或飞出擂台时消失。
    const v=p.kind>=4?roster[p.kind].velocity:[12.8,8.9,9.1,10.2][p.kind],x0=p.x+20*p.d,y0=p.y-30;
    const vy=cap((o.y-p.y)*v/Math.max(40,Math.abs(o.x-x0)),-4.8,4.8);
    const duration=Math.max(4,Math.abs(o.x-x0)/v);
    const lane=p.lane||0,empowered=lane===1&&p.kind===5&&p.meter>0;
    if(empowered){p.meter--;this.fx('notice',p.x,p.y-72,p.d,5,'剑意 · 裂空',20)}
-   this.shots.push(forgeRange(this,p,o,{owner:p,source:p.kind,x:x0,y:lane<0?Math.min(298,p.y-10):y0,v:p.d*v,vy:lane<0?0:vy,age:0,duration,trail:[],lane,mudra:p.kind===9&&p.boost,empowered,blizzard:p.kind===7&&p.boost,blood:p.kind===4&&p.boost}))
+   this.shots.push(forgeRange(this,p,o,{owner:p,shotId:p.shotId,source:p.kind,x:x0,y:lane<0?Math.min(298,p.y-10):y0,v:p.d*v,vy:lane<0?0:vy,age:0,duration,trail:[],lane,mudra:p.kind===9&&p.boost,empowered,blizzard:p.kind===7&&p.boost,blood:p.kind===4&&p.boost}))
  }
  if(a==='rise'||a==='fan'){p.vy=-6;p.ground=false;p.jumps=1}
  if(this.sound)this.sound(({j1:'claw',j2:'turn',j3:'sweep',j4:'knee',j5:'finish',breach:'crush',wheel:'turn',heel:'finish',dive:'finish',rush:'finish',shot:'wave'})[a]||'swish')}
@@ -767,7 +784,7 @@ class Arena{
    p.floorPending=false;p.floorUsed=true;p.ground=false;p.fall=false;p.vy=-7;p.vx*=.3;p.stun=23;
    o.floorChase=18;this.fx('notice',p.x,p.y-52,p.d,p.kind,'弹地',16)
  }
- if(p.ground&&p.fall){p.fall=false;p.inv=0;p.down=18;p.stun=0;
+ if(p.ground&&p.fall){p.fall=false;p.down=18;p.stun=0;
  if(p.buf.some(b=>b.key==='k')){p.buf=[];p.down=0;p.inv=18;this.fx('notice',p.x,p.y-62,p.d,p.kind,'受身')}}
  }
  box(p){
@@ -827,7 +844,7 @@ class Arena{
  if((p.kind===2||p.kind===3)&&p.nine?.a===a){
    const {stage:s,row:r,aim}=p.nine,R=m[5],back=r===2&&s===2?R:14;
    if(p.kind===3&&r===1&&s===2)return [aim-R*.55,p.y-205,R*1.1,327];
-   const h=r===1?136:r===2&&s!==1?52:87;
+   const h=r===1?136:p.kind===2&&s===2&&this.p[1-p.i].stun?114:r===2&&s!==1?52:87;
    return [p.x-(p.d>0?back:R),p.y-h,R+back,h+(r===1?115:22)]
  }
  if(p.kind<2&&p.nine?.a===a){
@@ -910,20 +927,19 @@ class Arena{
  if(this.trial)dam=this.trial.damage(p,o,a,dam);
  if(fin<0)dam=awakenedDamage(p,punchDamage(a,skillDamage(a,dam,bolt)),a);
  if(fin>=0){
-   const special=p.boost&&ultimateRates[a];
-   const bonus=a==='sky9'?0:a==='sky4'?14*(o.states.bleeding?.petals||0):14*p.meter;
-   dam=special?Math.max(1,Math.round(o.maxHP*(special+bonus/BASE_HP))):Math.ceil(o.maxHP*ultimateRates.normal);
-   dam=awakenedDamage(p,dam,a);
+   dam=Math.ceil(o.maxHP*ultimateRates.normal);
    if(o.life>0&&o.life<=o.maxHP*ultimateRates.normal&&dam>=o.life)
      this.finalCut={frames:18,kind:p.kind,dir,side:p.i};
    if(this.trial&&p.i===0&&this.trial.has("finish"))p.qi=Math.min(100,p.qi+20);
    dam=Math.min(dam,o.life)
  }
+ if(a==='grab'||monkGrab(p,a))o.grabbed=true;
  o.recoilRank=0;o.chain++;o.damage+=dam;
  p.combo=o.chain;p.sum=o.damage;p.show=80;
  if(a!=='shot'&&p.a===a)p.cancel=10;
+ if(a==='shot'&&p.a==='shot'&&bolt?.shotId&&bolt.shotId===p.shotId&&source===p.kind){p.shotLink=1;p.cancel=8}
  // 两个技能独立记账。二段沿用门派技的标志，满豆命中也消耗本次回豆资格。
- if(isTechnique(a)||bolt?.storm){
+ if(isTechnique(a)||bolt?.fromSkill){
    const flag=a.startsWith('scroll')?'extraEarned':'earned';
    if(!p[flag]){p[flag]=true;p.beans=Math.min(4,p.beans+1)}
  }
@@ -1040,8 +1056,14 @@ class Arena{
  if(p.kind>=4&&source===p.kind)heroImpact(this,p,o,a,dir,bolt,shattered);
  if(a==='low')lowImpact(this,p,o,dir);
  if(a==='shot'&&bolt?.ox!=null)rangedImpact(this,p,o,bolt,dir);
- if(!(source===7&&a==="sky7")&&(o.lifts>=3||o.chain>=12)){o.ice=0;o.inv=60;o.vy=4;o.fall=true;o.stun=50}
- this.shake=Math.max(this.shake,fin>=0?8:heavy?4:1.6);fx();
+ if(fin<0&&o.lifts===2&&o.vy<0)o.vy=Math.max(-8,o.vy*.85);
+ if(fin<0&&(o.lifts>=3||o.chain>=12)){
+   o.ice=o.toss=0;o.inv=60;o.vy=4;o.fall=true;o.stun=50;
+   o.floorPending=false;o.rebound=0;delete o.states.root;
+   p.floorChase=p.pursue=p.cancel=0;this.fx('notice',o.x,o.y-65,o.d,o.kind,'脱离',18)
+ }
+ const impact=fin>=0?8:monkGrab(p,a)||a==='grab'?5:a==='extra'?4.5:heavy?3.4:1.1;
+ this.shake=Math.max(this.shake,impact);fx();
  if(fin>=0)this.freeze=Math.min(this.freeze,3);
  const element={scroll0:'wind',scroll2:'weak',scroll3:'shock',dashSeal:'shock',scroll4:'daze',scroll5:'burning',burn:'burning',scroll6:'cold',scroll7:'bleeding',mirrorHit:'ambush',drainPalm:'seal',vortexEnd:'pull'}[a];
  this.fx(heavy?'heavy':'hit',o.x-dir*8,o.y-31,dir,p.kind,'−'+dam,23);
@@ -1147,7 +1169,7 @@ class Arena{
  if(o.kind===5&&o.dash&&o.inv&&o.dodge&&!o.nearMiss&&a!=='grab'&&!finishers.includes(a)){
    o.nearMiss=true;o.meter=Math.min(3,o.meter+1);this.fx('notice',o.x,o.y-64,o.d,5,'擦身 · 剑意',23)
  }
- if(o.inv||o.down||o.veil)return false;
+ if(o.inv||o.down||o.veil||o.grabbed&&(a==='grab'||monkGrab(p,a)))return false;
  const pierce=monkGrab(p,a)||a==='grab'||finishers.includes(a);
  if(o.mirror&&!pierce){
    o.mirror=0;this.fx('parry',o.x,o.y-30,o.d,o.kind,'镜返');
@@ -1312,7 +1334,7 @@ class Arena{
      if(steel)dmg=Math.max(1,Math.round(dmg*.65));
      dmg=paceDamage(this,o.states.stone?Math.round(dmg*.8):dmg);if(this.trial)dmg=this.trial.damage(p,o,a,dmg);
      dmg=awakenedDamage(p,punchDamage(a,skillDamage(a,dmg,h[6])),a);o.life=Math.max(0,o.life-dmg);o.flash=3;
-     if(isTechnique(a)||h[6]?.storm){
+     if(isTechnique(a)||h[6]?.fromSkill){
        const flag=a.startsWith('scroll')?'extraEarned':'earned';
        if(!p[flag]){p[flag]=true;p.beans=Math.min(4,p.beans+1)}
      }
