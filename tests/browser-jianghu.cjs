@@ -32,7 +32,7 @@ async function run(){
  await js('Promise.all([pixelfxHitSpark,pixelAtlas,comboAtlas].map(i=>i.decode())).then(()=>{draw();settings(0)})');
  await js('exitSettings();actions.trial();draw();true');
  if(!modern){
- await snap('hub');await js('launchJ(newPath(0,1,0,20));for(let i=0;i<100;i++)updateGame();draw();true');await snap('battle');continue
+ await snap('hub');await js('launchJ(newPath(0,1,0,20));for(let i=0;i<100;i++)updateGame();draw();true');await snap('battle');await js('newGame(0);putJ(0,null);true');continue
  }
  const result=await js('('+exercise.toString()+')()');
  console.log('PASS',JSON.stringify(result));
@@ -51,7 +51,7 @@ run().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{chrome.kill()
 async function exercise(){
  const check=(v,msg)=>{if(!v)throw Error(msg)};
 
- newGame(0);settings(0);check(rules.time===90&&rules.hp1===rules.hp2,'rules');exitSettings();
+ newGame(0);for(let j=0;j<3;j++)putJ(j,null);settings(0);check(rules.time===90&&rules.hp1===rules.hp2,'rules');exitSettings();
  hubJ();handleJ('jhNew');check(panel==='jPick'&&G.run.opening&&jSlot===0,'opening');
  handleJ('jhPick0');check(G.run.w===1&&G.run.d===0&&G.p[0].life>=2200,'start');
  let runs=[],shots=[],seen=new Set();
@@ -70,7 +70,7 @@ async function exercise(){
  for(let z of g.targets())if(z.enemy)seen.add(z.job);
  const dx=o.x-p.x,keys={l:dx< -37,r:dx>37};
  held[0]=keys;
- if(frames%13===0)g.input(0,p.beans>=4&&Math.abs(dx)<120?'o':!p.cd&&Math.abs(dx)<122?'i':Math.abs(dx)>125?'uShot':'j',keys);
+ if(frames%17===0)g.input(0,p.beans>=4&&Math.abs(dx)<120?'o':!p.cd&&Math.abs(dx)<122?'i':Math.abs(dx)>125?'uShot':'j',keys);
  if(frames%65===0&&p.y>o.y+34)g.input(0,'k',keys);
  if(p.power>=100)g.input(0,'wake',keys);
  updateGame();clockJ(1000/60);frames++;maxCombo=Math.max(maxCombo,p.combo);
@@ -79,7 +79,7 @@ async function exercise(){
  }
  runs.push({m,first,eliteAt,frames,picks,maxCombo,blocks,attacks,revives:lives-r.revive,kills:r.kills,stage:r.w,time:timeJ(r),phase:r.phase,win:journal().won.includes(m)});
  console.log(JSON.stringify(runs.at(-1)));
- check(eliteAt>=43,'failed before elite '+JSON.stringify(runs.at(-1)))
+ check(runs.at(-1).win&&eliteAt>=43,'failed before elite '+JSON.stringify(runs.at(-1)))
  }
  jSlot=0;let r=newPath(1,0,4,20);gainJ(r,45);launchJ(r);
  window.take=[];

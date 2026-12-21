@@ -67,16 +67,16 @@ class Expedition extends Duel{
  const [p,b]=this.p;
  Object.assign(p,{maxHP:r.max,life:r.life,beans:r.beans,power:r.power});
 
- this.left=Infinity;this.intro=38;this.p[0].x=this.width/2-48;
+ this.left=Infinity;this.intro=60;this.p[0].x=this.width/2-48;
  this.boss=r.w>=7&&(r.m===2||r.w===roads[r.m][1]||r.w===10);
  this.elite=!this.boss&&[6,9,13].includes(r.w);
  this.command=this.boss||this.elite;
  this.title=this.boss?lords[i]:this.elite?'精英 · '+names[i]:'清剿小兵';
  this.lampX=this.width/2-160;
- this.total=this.command?(this.elite?3:1):[5,7,9,10,12,0,15,16,0,0,20,22,0,25,26][r.w-1]+[0,5,0,2,1][r.m];
- this.sent=0;this.defeated=0;this.turn=115;this.drops=[];this.chainJ=0;this.attempts=0;this.blocks=0;
+ this.total=this.command?(this.elite?3:1):[5,7,9,10,12,0,28,34,0,0,42,49,0,56,60][r.w-1]+[0,5,0,2,1][r.m];
+ this.sent=0;this.defeated=0;this.turn=88;this.drops=[];this.chainJ=0;this.attempts=0;this.blocks=0;
  if(this.command){
- b.maxHP=b.life=Math.round((this.elite?600:r.w===roads[r.m][1]?2330:1490)*[1,1.14,1.36,1.58][r.d]);
+ b.maxHP=b.life=Math.round((this.elite?720:r.w===roads[r.m][1]?2330:1490)*[1,1.14,1.36,1.58][r.d]);
  this.sent++;if(this.elite){this.spawn(1);this.spawn(2)}
  }else this.batch();
  if(r.snap&&r.phase==='fight')this.restoreJ(r.snap)
@@ -87,8 +87,8 @@ class Expedition extends Duel{
  let x=p.x+side*(106+(n*47)%161);
  if(x<28||x>this.width-28)x=p.x-side*(100+n%5*30);
  const u=Object.assign(actor(1,0,cap(x,20,this.width-20)),fighter(0));
- const hp=Math.round((k>=16?158:65+k%5*9)*(1+r.d*.17+r.w*.018));
- this.mobs.push(Object.assign(u,{enemy:true,job:k,life:hp,maxHP:hp,wait:100+n%6*19,arrive:22,bench:fighter(0),helper:-1,bond:'',mark:0}));
+ const hp=Math.round((k>=16?189:93+k%5*8)*(1+r.d*.17+r.w*.018));
+ this.mobs.push(Object.assign(u,{enemy:true,job:k,life:hp,maxHP:hp,wait:68+n%6*18,arrive:22,bench:fighter(0),helper:-1,bond:'',mark:0}));
  this.sent++
  }
  batch(){
@@ -128,7 +128,7 @@ class Expedition extends Duel{
  if(b.life>0||this.finalCut||!p.life)return;
  this.collect(b);if(!this.mobs.length)this.wasBoss=this.boss;this.boss=false;
  if(this.mobs.length)this.promote();
- else if(this.sent<this.total){this.batch();this.turn=this.age+115}
+ else if(this.sent<this.total){this.batch();this.turn=this.age+78}
  else this.cleared=true
  }
  troop(){
@@ -429,7 +429,7 @@ function validSnapJ(r){
  const s=r.snap,num=v=>Number.isFinite(v)&&v>=0&&v<1e10;
  if(r.saved!=null&&!Number.isFinite(r.saved)||r.checkpoint&&!['life','beans','power','lamp'].every(k=>num(r.checkpoint[k])))return false;
  if(!s)return true;
- return [s.age,s.sent,s.dead,s.phase,s.seed].every(num)&&Number.isInteger(s.sent)&&s.sent<=50&&s.dead>=0&&Array.isArray(s.units)&&s.units.length>0&&s.units.length<=12&&s.units.length+s.dead===s.sent&&s.units.every((u,i)=>Array.isArray(u)&&u.length===5&&Number.isInteger(u[0])&&u[0]>=(i?0:-1)&&u[0]<20&&u.slice(1).every(num)&&u[1]>0&&u[1]<=u[2])&&Array.isArray(s.hero)&&s.hero.length===8&&s.hero.every(num)&&s.hero[0]>0&&s.hero[0]<=r.max&&s.hero[3]<=6
+ return [s.age,s.sent,s.dead,s.phase,s.seed].every(num)&&Number.isInteger(s.sent)&&s.sent<=70&&s.dead>=0&&Array.isArray(s.units)&&s.units.length>0&&s.units.length<=12&&s.units.length+s.dead===s.sent&&s.units.every((u,i)=>Array.isArray(u)&&u.length===5&&Number.isInteger(u[0])&&u[0]>=(i?0:-1)&&u[0]<20&&u.slice(1).every(num)&&u[1]>0&&u[1]<=u[2])&&Array.isArray(s.hero)&&s.hero.length===8&&s.hero.every(num)&&s.hero[0]>0&&s.hero[0]<=r.max&&s.hero[3]<=6
 }
 function slotText(r){
  const hp=r.snap?.hero[0]??r.life;
