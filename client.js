@@ -64,8 +64,8 @@ function custom(){settings(0)}
 function viewSettings(){settings(1)}
 function bindings(message){settings(3,message)}
 function settings(tab=0,message=''){
- if(!draft&&paused&&!trial&&!['pause','train','step'].includes(panel))return;
- if(!draft)draft={r:{...rules},v:{...display,shake,enabled},b:bind.map(x=>x.slice()),side:0,origin:panel};
+ const back=paused&&!draft&&!['pause','train','step'].includes(panel)?Array.from($('card').childNodes):null;
+ if(!draft)draft={r:{...rules},v:{...display,shake,enabled},b:bind.map(x=>x.slice()),side:0,origin:panel,back};
  const d=draft,{r,v,b,side}=d;d.tab=tab;
  const titles=['对战规则','画面表现','声音设置','按键映射'];
  const fmt=(id,val)=>id==='time'?val?val+' 秒':'不限时':id==='tier'?temper[val]:id==='volume'?val+'%':val;
@@ -94,8 +94,9 @@ function settings(tab=0,message=''){
  sync();
 }
 function exitSettings(){
- const origin=draft?.origin;draft=null;
- if(origin==='train')training();else if(origin==='pause'||trial)pauseMenu();else actions.close()
+ const origin=draft?.origin,back=draft?.back;draft=null;waitKey=null;
+ if(back){panel=origin;$('card').replaceChildren(...back);return}
+ if(origin==='train')training();else if(origin==='pause'||origin==='step')pauseMenu();else actions.close()
 }
 async function configAction(key){
  if(!draft||draft.busy)return;
@@ -111,7 +112,7 @@ async function configAction(key){
    try{localStorage.setItem('maoBout7',JSON.stringify({...rules,clockSchema:2}))}catch{ok=false}
    const result=await Promise.all([keepView(),keyChange?save():true]);
    if(draft!==d)return;d.busy=false;
-   if(!ok||result.includes(false)){$('dirty').textContent='已应用，部分设置仅本次有效';return}
+   if(!ok||result.includes(false)){$('dirty').textContent='已应用，部分设置仅本次有效';$('card').querySelector('[data-action=cfg-exit]').textContent='返回';return}
    exitSettings();return
  }
  if(key==='test'){
@@ -754,7 +755,7 @@ function mouseInput(e){
   return
  }
  if(waitKey){
-  if(n===0&&ui&&!ui.closest('.binds'))return;
+  if(n===0&&ui)return;
   e.preventDefault();rebind(code);mouseHeld.set(n,[]);return
  }
  if(paused||ui||!$('stage').contains(e.target))return;

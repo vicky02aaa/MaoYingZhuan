@@ -53,6 +53,11 @@ const urlGame=url.pathToFileURL(path.resolve(process.argv[2])).href;
  await launch();await check("rules.time===90");
  await check("settings();configAction('time0');draft.r.time===0");
  await js("configAction('save')");await launch();await check("newGame(1);G.left===Infinity");
+ await js("select(1);settings();configAction('exit')");
+ await check("!!document.querySelector('[data-action=go]')&&!draft");
+ await js("closePanel();settings(2);configAction('enabled');configAction('save')");
+ await launch();await check("!enabled");
+ await check("settings(3);waitKey=[0,4];rebind(draft.b[1][4]);new Set(draft.b.flat()).size===32");
  assert(!errors.length);console.log('SETTINGS PASS');
  sock.close()
 }
