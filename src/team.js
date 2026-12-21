@@ -386,9 +386,66 @@ function heroStart(g,p,o,a){
  if(k===6&&!nineBooks[k]&&a==='extra'&&p.ground){p.vy=-4.4;p.ground=false}
  if(k===7&&p.aspect===2&&a==='extra'&&o.rime)g.note(p,'天镜 · 碎晶');
  if(k===7&&!nineBooks[k]&&a==='second'&&p.ground){p.vy=-4;p.ground=false}
- if(k===9&&a==='extra'){p.vy=-5;p.ground=false}
+ 
  if(a==='up'+k){p.vy=-7;p.ground=false;p.jumps=1}
  if(a===finishers[k])p.inv=9
+}
+function palmNineMotion(g,p,o,f){
+ const {row:r,stage:s,m,spend}=p.nine,d=p.d;
+ const gap=(o.x-p.x)*d,step=n=>d*cap(gap-34,0,n);
+ if(!s&&r===2&&f>=0)p.channel=0;
+ if(!r&&s===1&&(f===5||f===9)){p.hit=false;if(g.sound)g.sound('swish')}
+ if(f===1){
+   if(g.sound)g.sound('hero9');
+   if(r===1&&s===0){p.vy=-4;p.ground=false;p.jumps=1}
+   if(r===1&&s===1){p.ground=false;p.vy=-4;p.y=Math.max(62,p.y-cap(p.y-o.y,0,68))}
+   if(s===2&&r===2){
+     if(!p.ground)p.vy=14;
+     for(const side of [-1,1])for(let i=1;i<=2;i++){
+       const x=p.x+side*(m[5]+(i-1)*88);
+       if(x>10&&x<g.width-10)g.fields.push({heroField:'quakePalm',kind:9,p,x,y:p.y,r:51+spend*4,wait:i*7,life:i*7+5,age:0,d:side,fromSkill:true})
+     }
+   }
+ }
+ if(f>m[1])return 0;
+ if(!r&&!s){
+   if(f<=1)p.trail.push({x:p.x,y:p.y,t:7,d,a:p.a,f:p.f});
+   return step(f<=1?(p.aspect===1?31:26):12)
+ }
+ if(r===1)return step(s===1?16:9);
+ if(s===1)return step(r===2?5:9);
+ return r===0?step(7):0
+}
+function palmNineHit(g,p,o,d){
+ const {row:r,stage:s,spend:n}=p.nine;
+ const echo=(x,y,wait)=>g.fields.push({heroField:'echoPalm',kind:9,p,x:cap(x,14,g.width-14),y,r:46,wait,life:wait+4,age:0,d,fromSkill:true});
+ o.fall=false;
+ if(!s){
+   sealGain(g,p,1);
+   if(r===2){o.vx=cap((p.x+d*34-o.x)*.24,-54,54);o.vy=0;if(p.stance)p.guard=Math.min(100,p.guard+10)}
+   if(!r)o.vx=p.stance?-d:d*.4
+ }
+ if(r===1&&s<2){
+   o.ground=false;o.vy=s?-4:-9;o.vx=d*.5;
+   if(!s)o.lifts++;
+   else{p.vy=-3;o.toss=5;o.x=cap(p.x+d*35,14,g.width-14)}
+ }
+ if(s===1&&!r){o.vx=d*.25;o.vy=0;if(!p.nine.gained){sealGain(g,p,1);p.nine.gained=true}}
+ if(monkGrab(p,p.a)){
+   o.toss=r===1?6:9;o.ground=false;o.vx=o.vy=0;p.cancel=0;
+   if(s===1)sealGain(g,p,crimsonArt(g,p,'holdFast')?2:1)
+ }
+ if(s===2){
+   p.meter=Math.max(0,p.meter-n);
+   if(!r){o.vx=d*(15+n*2);o.vy=-4;o.ground=false;if(!o.bounced)o.rebound=2}
+   if(r===1)o.vy=0;
+   if(r===2){o.ground=false;o.vy=-7-n;o.vx=d*3;o.lifts++}
+   if(n===3&&crimsonArt(g,p,'bell'))sealGain(g,p,1);
+   g.freeze=Math.max(g.freeze,6);g.shake=6
+ }
+ if(p.aspect===2&&!p.nine.echo&&!(r===1&&s===1)&&!monkGrab(p,p.a)){
+   p.nine.echo=true;echo(o.x,o.y,12)
+ }
 }
 function mistMotion(g,p,o,f){
  const {row:r,stage:s,aim,m}=p.nine,k=p.kind,d=p.d,ice=k===7;
@@ -522,6 +579,7 @@ function heroMotion(g,p,o,speed){
  const k=p.kind,a=p.a;
  if(!a)return speed*roster[k].pace;
  const f=p.f-activeMove(p)[0];
+ if(p.nine&&k===9)return palmNineMotion(g,p,o,f);
  if(p.nine&&(k===7||k===8))return mistMotion(g,p,o,f);
  if(p.nine&&(k===4||k===6))return twinMotion(g,p,o,f);
  if(p.nine?.row)return nineMotion(g,p,o,f);
@@ -635,7 +693,8 @@ function heroDamage(p,o,a,dam){
  if(k===5&&a===openers[5])dam+=p.meter*5+(p.iai?19:0);
  if(k===5&&a==='down5'&&p.returnCut)dam+=16;
  if(k===5&&a==='sky5'&&p.boost)dam+=46+p.meter*14;
- if(k===9&&a==='extra')dam+=Math.min(p.meter,3)*14;
+ if(k===9&&a==='extra')dam+=(p.nine?.spend??Math.min(p.meter,3))*14;
+ if(k===9&&!p.stance&&p.nine?.a===a)dam+=4;
  if(k===8&&o.states.poison){
    const v=o.states.poison;
    if(a==='extra'&&!p.nine?.row)dam+=Math.ceil(v.dot*(v.time<v.interval?0:1+Math.floor((v.time-v.interval)/60))*.75);
@@ -713,7 +772,7 @@ registerHero({name:'无明斋',title:'纳刀浪客',resource:'剑意',tip:'九�
 registerHero({name:'鬼铠丸',title:'修罗鬼神',resource:'鬼气',tip:'地一切攻守，地二架甲，长按正一破防，正三撞墙',color:'#ff7246',hair:'#762a19',fur:'#77707a',cloth:'#842521',width:15,rest:-1.97,lean:7,tempo:.08,pace:.84,angles:[-.36,.58,-.85,.15,.77],book:11,pitch:105,velocity:9,wind:10,hold:true,step:[4,2,5,3,7],damage:[85,57,70],reach:[113,130,143],range:265,rear:220,ult:410,chain:'撞钟 腰断 逆鳞 横扫 崩山',combo:[[7,46,64],[13,46,67],[14,51,70],[12,49,75],[11,95,98]],moves:'踏狱冲阵 逆刃挑月 断狱崩山 破军升斩 铁阵 折甲投 裂轮 修罗断界'});
 registerHero({name:'雪见',title:'永夜雪姬',resource:'雪瓣',tip:'天一起柱，天二追霜，正三碎冰，地三持续叠霜',color:'#8aeaff',hair:'#e5fdff',fur:'#fff8fe',cloth:'#467cbe',width:11,rest:-1.45,lean:4,tempo:.115,pace:1.06,angles:[-.3,.11,-.6,.25,-.15],book:6,pitch:1120,velocity:11,wind:8,step:[5,3,6,2,7],damage:[52,48,61],reach:[152,100,156],range:268,rear:268,ult:365,chain:'探梅 回袖 踏雪 旋霜 碎月',combo:[[5,33,72],[11,36,80],[12,36,81],[12,41,86],[8,78,103]],moves:'穿雪流光 镜花冰屏 霜莲绽 天雪回旋 退月留霜 冰棺 飞雪扇 永夜雪葬'});
 registerHero({name:'夜叉绫',title:'毒镰伏击',resource:'毒印',tip:'地一留影，地二牵引，正三结毒，地三续毒',color:'#c387ff',hair:'#57307b',fur:'#43325b',cloth:'#402257',width:9,rest:.8,lean:10,tempo:.2,pace:1.09,angles:[.45,-.6,.37,-.29,-.4],book:10,pitch:510,velocity:12,wind:7,step:[3,3,4,5,3],damage:[48,48,68],reach:[122,154,110],range:291,rear:195,ult:359,chain:'毒牙 挂月 绞丝 影舞 收镰',combo:[[4,31,59],[10,34,64],[12,38,77],[11,40,73],[7,81,94]],moves:'烟瘴 索魂 蚀心 逆镰 蝉蜕 缠身 毒针 百鬼夜行'});
-registerHero({name:'玄藏',title:'伏魔行者',resource:'佛印',tip:'掌劲命中积印，↑冲刺缩地追击，↓技能换势防反，六印金身',color:'#ffcb61',hair:'#da7e3b',fur:'#ffb85b',cloth:'#bc5c1a',width:14,rest:0,lean:12,tempo:.12,pace:1.07,angles:[.06,-.43,-.73,.09,.34],book:8,pitch:167,velocity:10,wind:6,step:[5,5,6,5,6],damage:[81,77,96],reach:[118,126,161],range:221,rear:190,ult:405,chain:'探山拳 穿云掌 贴山肘 撞钟膝 伏魔腿',combo:[[4,38,45],[11,40,51],[13,45,54],[11,44,56],[8,87,70]],moves:'韦驮踏山 金刚锁喉 大地崩拳 佛光普照 不动如山 大摔碑 金刚掌劲 千手镇世'});
+registerHero({name:'玄藏',title:'伏魔行者',resource:'佛印',tip:'正一突进，天三空摔，地一换势防反，地二抓投，↑冲刺缩地',color:'#ffcb61',hair:'#da7e3b',fur:'#ffb85b',cloth:'#bc5c1a',width:14,rest:0,lean:12,tempo:.12,pace:1.07,angles:[.06,-.43,-.73,.09,.34],book:8,pitch:167,velocity:10,wind:6,step:[5,5,6,5,6],damage:[81,77,96],reach:[118,126,161],range:221,rear:190,ult:405,chain:'探山拳 穿云掌 贴山肘 撞钟膝 伏魔腿',combo:[[4,38,45],[11,40,51],[13,45,54],[11,44,56],[8,87,70]],moves:'韦驮踏山 金刚锁喉 大地崩拳 佛光普照 不动如山 大摔碑 金刚掌劲 千手镇世'});
 
 const frostFrames={hail:24,shot:30,art7:48,second:54,frostwall:42,extra:72,up7:42,down7:48,sky7:180};
 function snowMark(o,n){
@@ -857,6 +916,7 @@ function sealGain(g,p,n){
  if(before<6&&p.meter===6)g.note(p,'六印 · 金身')
 }
 function monkImpact(g,p,o,a,d,bolt){
+ if(p.nine?.a===a&&p.a===a&&!bolt)return palmNineHit(g,p,o,d);
  if(a==='shot'){
    if(!(bolt?.lane??p.lane))sealGain(g,p,1);
    if(p.stance)o.vx=-d*cap((Math.abs(o.x-p.x)-42)*.055,0,10);
