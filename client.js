@@ -318,6 +318,7 @@ function guide(){
  $('guide').innerHTML='<span>'+kb(0)+kb(1)+' 移动</span>'+[4,5,6,3,7,14,9].map(i=>'<span>'+kb(i)+' '+labels[i]+'</span>').join('');
  if(G.rows)$('guide').innerHTML=[4,5,6,10,11,12,13].map(i=>'<span>'+kb(i)+' '+labels[i]+'</span>').join('');
  $('options').innerHTML=trial?button('试炼详情','trial')+button('暂停','trialPause'):G.mode?button('选择角色','select')+button('重新对决','reset'):button('贴身','near')+button('破防练习','shield')+button('拉远','far')+button('复位 T','reset')+button('连招表','routes')+button('训练设置','training')
+ if(!trial)$('options').insertAdjacentHTML('afterbegin',button('武学图鉴','book'));
  if(!trial)$('options').insertAdjacentHTML('afterbegin',button('地图 · '+(G.stage?.name||(G.flat?'平地':'竹台')),'atlas'))
 }
 function clearReplay(){tape=[];record=loop=false;cursor=0;events=[]}
@@ -442,8 +443,84 @@ function routes(){
  dialog('routes','连招表','<div class="routes">'+list.map(([name,keys,note])=>'<b>'+name+'</b><span>'+keys+'</span><small>'+note+'</small>').join('')+'</div><p>'+chainText(G.p[0].kind)+'<br>受击按 '+key(15)+' 替身　·　按住下方向普通格挡，主动防反需装备镜返式。</p>'+
  row(button('远招谱','rangeGuide'),button('贴身练习','near'),button('破防练习','shield'),button('拉远练习','far'),button('继续训练','close','primary')))
 }
+// 十侠争锋 · 独立演武，不向当前对局注入指令
+let folio;
+const doctrine=[
+ ['突进穿身','升刃追空','换位收束'],['牵引贯穿','回旋追空','束缚封阵'],
+ ['积炉重炮','升拳追击','踏地喷发'],['穿身贯杀','追星落雷','雷网封路'],
+ ['双刀穿花','升舞下坠','潜袭绽放'],['拔刀穿身','踏空上斩','伏身回斩'],
+ ['冲撞破军','重挑劈落','震地镇压'],['冰棱破冰','霜柱追空','冰莲控场'],
+ ['穿身引毒','毒针追击','布毒设阵'],['踏步积印','浮空抓取','锁身摔投']
+];
+function scrollDemo(k,r,t){
+ const g=new Duel(0,[k,k===0?1:0],true);
+ g.p[0].x=272;g.p[1].x=332;
+ return {g,k,r,t,age:0}
+}
+function scrollFrame(d){
+ if(d.age>=106)Object.assign(d,scrollDemo(d.k,d.r,d.t));
+ if(d.age===8&&d.k===9&&d.r===1&&d.t===2)Object.assign(d.g.p[1],{ground:false,y:d.g.p[0].y-46,vy:-3});
+ if(d.age===8)nineStart(d.g,d.g.p[0],{u:d.r===1,s:d.r===2},d.t);
+ d.g.tick([{},{}]);d.age++;
+ render(d.g,false,false);
+}
+function book(k=G.p[0].kind,r=0,t=0){
+ const rows=nineBooks[k],m=rows[r][t],key=j=>keyName(bind[0][j]);
+ const keyFor=i=>(i?key(i===1?2:3)+' + ':'')+key(8);
+ folio=scrollDemo(k,r,t);
+ dialog('book','武学图鉴　·　'+names[k],
+ '<div id="folio">'+names.map((n,i)=>button(n,'hero'+i,i===k?'selected':'')).join('')+'</div>'+
+ '<div class="scrollGrid"><div><canvas id="sample" width="640" height="360"></canvas><p>单式演武 · '+m[6]+'　'+keyFor(r)+'　 第'+'一二三'[t]+'段</p></div><div>'+
+ rows.map((line,i)=>'<small>'+keyFor(i)+'　·　'+doctrine[k][i]+'</small>'+row(...line.map((v,j)=>button(v[6],'leaf'+i+j,i===r&&j===t?'selected':'')))).join('')+'</div></div>'+
+ '<p>基础单次伤害 '+m[3]+'　硬直 '+m[4]+'F　前摇 '+m[0]+'F　判定 '+m[1]+'F　后摇 '+m[2]+'F　基础范围 '+m[5]+'<br>'+
+ '推荐连段　'+[r,r,k===9&&r===2?0:r].map(keyFor).join(' → ')+'　·　'+(k===9?'天三抓空中目标，地二需自身落地，同一连段限抓一次':arts[k][4])+
+ '<br>每段可换方向，3 秒内再按。命中后可接 '+key(4)+' 普攻或 '+key(6)+' 冲刺。数值不含觉醒、衰减与追加效果。</p>'+
+ row(!G.mode&&!G.rows?button('换此侠练习','study','primary'):'',button('返回','close')));
+}
+function bookTick(){
+ const el=$('sample');if(panel!=='book'||!el)return;
+ scrollFrame(folio);el.getContext('2d').drawImage(canvas,0,0,640,360)
+}
+function labSetup(){
+ const fields=[['life','生命',1],['qi','气',0],['beans','豆',0],['cd','技能冷却 F',0],['escapeCD','替身冷却 F',0]];
+ dialog('lab','训练资源 · 即时调整',G.p.map((p,i)=>'<p>'+names[p.kind]+'</p><div class="meters">'+fields.map(([key,label,min],j)=>'<label>'+label+'<input type="number" data-side="'+i+'" data-meter="'+key+'" min="'+min+'" max="'+[p.maxHP,100,4,360,900][j]+'" value="'+Math.round(p[key]||0)+'"></label>').join('')+'</div>').join('')+row(button('返回','training'),button('应用并继续','applyLab','primary')))
+}
+function labTick(g){
+ if(g.mode||g.rows)return;
+ const [a,b]=g.p,q=g.lab??={best:0,msg:'等待起手',last:0,total:0,attempts:0,success:0};
+ if(b.chain){
+   q.best=Math.max(q.best,b.damage);q.last=b.chain;q.total=b.damage;
+   q.msg=b.ice?'冻结 · 可追击':b.toss?'抓取中':'命中 · 剩余硬直 '+b.stun+'F';
+ }else if(q.active){
+   q.msg=b.escapeCD>q.cd?'替身脱离':b.inv?'无敌保护':b.down?'倒地中断':'硬直结束 · 续招过晚'
+ }
+ if(b.block)q.msg='防住了 · 停手或破防';
+ if(a.stun)q.msg='受到反击';
+ if(g.dummy===5){
+   if(!q.wasJ&&a.a==='j1'){q.check=1;q.attempts++;q.msg='看清命中再追击'}
+   if(q.check===1&&b.block){q.check=2;q.wait=22}
+   if(q.check===1&&b.chain)q.check=3;
+   if(q.check===2&&--q.wait<=0){q.success++;q.check=0;q.msg='正确 · 格挡后停手'}
+   else if(q.check&&a.a&&a.a!=='j1'){
+     if(q.check===3&&b.stun){q.success++;q.msg='正确 · 命中追击'}else q.msg='未确认就追击';
+     q.check=0
+   }else if(q.check===3&&!b.stun){q.check=0;q.msg='错过追击窗口'}
+   q.wasJ=a.a==='j1'
+ }
+ q.active=!!b.chain;q.cd=b.escapeCD
+}
+function labPaint(g){
+ if(!g.lab||g.mode||g.rows||g.finalCut)return;
+ const q=g.lab;C.save();const z=canvas.width/640;C.setTransform(z,0,0,z,0,0);
+ C.fillStyle='#0b1c2eeb';C.fillRect(134,293,372,29);C.fillStyle='#e3b76d';C.fillRect(134,293,3,29);
+ C.font='bold 11px sans-serif';C.textAlign='center';C.fillStyle='#fce0a5';
+ C.fillText((g.dummy===5?'确认 '+q.success+'/'+q.attempts:'上次 / 当前 '+q.last+' 连　'+q.total+' 伤害　最高 '+q.best)+'　│　'+q.msg,320,312,358);C.restore()
+}
+
 function training(){
- dialog('train','训练设置','<p>陪练行为</p>'+row(...['木人 · 不防御','手动开启格挡','2P 接管'].map((s,i)=>button(s,'dummy'+i,G.dummy===i?'selected':'')))+
+ dialog('train','训练设置','<p>陪练行为</p>'+row(...['木人','自动格挡','2P 接管','随机格挡','两击替身','命中确认'].map((s,i)=>button(s,'dummy'+i,G.dummy===i?'selected':'')))+
+ row(button('武学图鉴','book'),button('调节资源','meters'))+
+ (G.dummy===5?'<p>按 '+keyName(bind[0][4])+' 起手，命中立即续招，遇防停手 22 帧。</p>':'')+
  row(button('墙边练习','corner'),button('替身与格挡练习','defend'),button(record?'结束录制':'录制 2P','record'),tape.length?button(loop?'停止回放':'循环回放','loop'):'')+
  row(button(flat?'地形 · 平地':'地形 · '+(G.stage?.name||'竹台'),'flat'),button('判定框与帧表 '+(debug?'开':'关'),'debug'),button('补满气血','fill'))+
  '<p>用 2P 键位录制，最多 8 秒，回放时由 1P 对练。<br>B 显示判定与帧数　·　F 补满气血　·　T 复位<br>暂停后按句号键逐帧前进，Esc 继续。</p>'+
@@ -507,6 +584,20 @@ document.addEventListener('click',e=>{
  let b=e.target.closest('button');if(!b)return;unlock();b.blur();
  if(b.dataset.mode!=null){let m=+b.dataset.mode;if(!m&&(G.mode||G.rows)){squads=null;newGame(0)}else select(m);return}
  let s=b.dataset.action;
+ if(s==='book')return book();
+ if(/^hero[0-9]$/.test(s))return book(+s[4]);
+ if(/^leaf[012][012]$/.test(s))return book(folio.k,+s[4],+s[5]);
+ if(s==='study'){kinds[0]=folio.k;return newGame(0)}
+ if(s==='meters')return labSetup();
+ if(s==='applyLab'){
+   for(const el of document.querySelectorAll('[data-meter]')){
+     const p=G.p[+el.dataset.side],key=el.dataset.meter;
+     const value=cap(Math.round(+el.value),+el.min,+el.max);
+     if(key==='cd'&&value!==p.cd){p.phase2=p.phase3=0;p.ninePending=false}
+     p[key]=value
+   }
+   return closePanel()
+ }
  if(s==='atlas')return atlas();
  if(s==='mapBack')return returnMap?returnMap():closePanel();
  if(s==='rule0'||s==='rule1'){return atlas(returnMap,s==='rule1')}
@@ -524,7 +615,7 @@ document.addEventListener('click',e=>{
  document.querySelectorAll('#mouseChoices button').forEach(el=>el.disabled=false);
  $('msg').textContent=(waitKey[0]+1)+'P '+labels[waitKey[1]]+'　·　请按新键或点选下方鼠标键，Esc 取消'}
  else if(s?.startsWith('mouse'))rebind('Mouse'+s[5]);
- else if(s?.startsWith('dummy')){record=loop=false;G.drill='';G.dummy=+s[5];if(!G.dummy)Object.assign(G.p[1],{hold:false,block:0,guardAge:0,parry:0,buf:[]});heads();training()}
+ else if(s?.startsWith('dummy')){record=loop=false;G.drill='';G.dummy=+s[5];G.lab=null;G.tryBlock=null;if(!G.dummy)Object.assign(G.p[1],{hold:false,block:0,guardAge:0,parry:0,buf:[]});heads();training()}
  else if(actions[s])actions[s]();
 });
 $('sound').onclick=()=>{enabled=!enabled;icon('sound',enabled?'sound':'mute');if(enabled){unlock();tone(690,550,.17,.08)}};
@@ -602,7 +693,7 @@ for(let b of $('touch').querySelectorAll('button')){
 }
 function write(id,s){if($(id).textContent!==s)$(id).textContent=s}
 function draw(){
- render(G,debug,shake);
+ render(G,debug,shake);labPaint(G);
  if(G.finalCut)execution(G);
  if(G.rows&&G.p.some((p,i)=>document.querySelectorAll('.identity')[i].textContent!==names[p.kind]))heads();
  showTeam();
@@ -613,7 +704,7 @@ function draw(){
  write('win'+i,G.mode&&!trial?'◆'.repeat(G.wins[i])+'◇'.repeat(2-G.wins[i]):'')
  }
  write('time',G.mode&&Number.isFinite(G.left)?String(Math.ceil(G.left/60)):'∞');write('round',trial?'试炼 '+(trial.depth+1)+' / '+trial.route.length:G.mode?'第 '+G.round+' 回合':'自由训练');
- let a=G.p[0],b=G.p[1],s=G.mode?(G.mode===1?'人机对决　·　三局两胜':'2P　'+bind[1].slice(0,4).map(keyName).join(' ')+'　'+bind[1].slice(4,10).map((c,i)=>keyName(c)+' '+labels[i+4]).join('　')):'陪练 · '+['站立','格挡','双人'][G.dummy]+'　│　'+(debug?[a,b].map(p=>label(p.i)+' '+(p.a?moveOf(p.kind,p.a)[6]+' '+p.f+'F':p.dash?'冲刺 '+(stride.length-p.dash)+'F':'硬直 '+p.stun+'F')+' 防 '+p.guard).join('　'):G.feed.length&&G.t-G.feed.at(-1).t<155?'输入　'+G.feed.map(k=>k.dir+keyName(bind[0][ids.indexOf(k.key)])).join('  '):G.drill==='shield'?'贴身按 '+keyName(bind[0][0])+' 或 '+keyName(bind[0][1])+' ＋ '+keyName(bind[0][4])+'　·　破防后松开方向，连按普攻追击':G.drill==='far'?'按 '+keyName(bind[0][7])+'　'+styles[a.kind].tip+'':'连按 '+keyName(bind[0][4])+' 五连　·　远招 15 气　·　冲刺 20 气　·　替身 1 豆　·　奥义 4 豆　·　贴墙再跳');
+ let a=G.p[0],b=G.p[1],s=G.mode?(G.mode===1?'人机对决　·　三局两胜':'2P　'+bind[1].slice(0,4).map(keyName).join(' ')+'　'+bind[1].slice(4,10).map((c,i)=>keyName(c)+' '+labels[i+4]).join('　')):'陪练 · '+['站立','格挡','双人','随机格挡','两击替身','命中确认'][G.dummy]+'　│　'+(debug?[a,b].map(p=>label(p.i)+' '+(p.a?moveOf(p.kind,p.a)[6]+' '+p.f+'F':p.dash?'冲刺 '+(stride.length-p.dash)+'F':'硬直 '+p.stun+'F')+' 防 '+p.guard).join('　'):G.feed.length&&G.t-G.feed.at(-1).t<155?'输入　'+G.feed.map(k=>k.dir+keyName(bind[0][ids.indexOf(k.key)])).join('  '):G.drill==='shield'?'贴身按 '+keyName(bind[0][0])+' 或 '+keyName(bind[0][1])+' ＋ '+keyName(bind[0][4])+'　·　破防后松开方向，连按普攻追击':G.drill==='far'?'按 '+keyName(bind[0][7])+'　'+styles[a.kind].tip+'':'连按 '+keyName(bind[0][4])+' 五连　·　远招 15 气　·　冲刺 20 气　·　替身 1 豆　·　奥义 4 豆　·　贴墙再跳');
  if(G.stage&&!trial&&!debug)s='非奥义 ×'+Math.round(paceRate(G)*100)+'% · '+s;if(trial)s=trialOverview();
  if(G.rows&&!debug)s=G.mode===2?'2P　'+teamKeys.map((_,i)=>keyName(bind[1][10+i])+' '+labels[10+i]).join('　'):bonds[a.bond][0]+' · '+bonds[a.bond][1]+(!G.mode?'　│　F 补满两人气血　·　点击头像调整阵容':'　│　三局两胜');
 
@@ -649,12 +740,12 @@ function updateGame(){
  let [keys,list]=tape[cursor++%tape.length];
  held[1]={...keys};for(let [k,h] of list)G.input(1,k,h)
  }
- G.tick(held);ComicFX.tick(G);InkFX.tick(G)
+ G.tick(held);labTick(G);ComicFX.tick(G);InkFX.tick(G)
 }
 function frame(now){
  acc+=Math.min(80,now-last);last=now;
  while(acc>=1000/60){if(!paused){updateGame();if(G.end)showEnd()}acc-=1000/60}
- draw();requestAnimationFrame(frame)
+ bookTick();draw();requestAnimationFrame(frame)
 }
 newGame(0);loadKeys();draw();
 window.__omGame={runSelfTests:()=>runChecks(),state:()=>({g:G,paused,held}),ready:true};

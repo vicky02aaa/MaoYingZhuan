@@ -333,7 +333,7 @@ class Arena{
  get wallRight(){return this.width-wallInset-12}
 
  constructor(mode=0,kinds=[0,1],flat=false){
- this.width=640;this.mode=mode;this.kinds=kinds;this.flat=flat;this.wins=[0,0];this.round=1;this.dummy=0;this.seed=19;this.reset();
+ this.width=640;this.mode=mode;this.kinds=kinds;this.flat=flat;this.wins=[0,0];this.round=1;this.dummy=0;this.lab=null;this.tryBlock=null;this.seed=19;this.reset();
  }
  reset(){
  this.p=this.kinds.map((k,i)=>actor(i,k,i?416:224));this.finalCut=null;this.t=0;this.left=5400;this.slow=0;this.slowOwner=null;this.reversal=null;this.freeze=0;this.seed=19;this.fields=[];this.shots=[];this.effects=[];this.shake=0;this.end=null;this.intro=this.mode?55:0;this.ai={};this.plan=0;this.feed=[];this.aiHold=0;if(this.stage)useStage(this,this.mapId,this.chaos);
@@ -366,34 +366,51 @@ class Arena{
    }
    return {j:n>=60&&n<138}
  }
- if(!this.mode)return {s:this.dummy===1};
+ if(!this.mode){
+   if(this.dummy===4&&b.stun&&b.chain>=2&&b.beans&&!b.escapeCD)this.input(1,'escape');
+   if(this.dummy===3||this.dummy===5){
+     if(this.tryBlock==null||a.a&&a.a!==this.readMove)this.tryBlock=this.rand()<.5;
+     this.readMove=a.a;
+     return {s:!!this.tryBlock&&!b.stun}
+   }
+   return {s:this.dummy===1}
+ }
  if(this.mode===2)return {};
  if(--this.plan<=0){
- const tier=this.tier??2;this.plan=[27,17,9,7,4][tier]+Math.floor(this.rand()*[17,12,9,8,4][tier]);this.ai={};let k=this.ai,r=this.rand();
+ const tier=this.tier??2;this.plan=[24,15,8,6,4][tier]+Math.floor(this.rand()*[17,12,9,8,4][tier]);this.ai={};let k=this.ai,r=this.rand();
  const press=key=>{
-   if(key==='i'&&nineBooks[b.kind]){k.u=!this.p[0].ground||r<.32;k.s=!k.u&&d<124&&r>.61}
+   if(key==='i'&&nineBooks[b.kind]){const stage=b.phase3?2:b.phase2?1:0;
+     const reach=nineBooks[b.kind].map(row=>row[stage][5]);
+     const edge=a.x<55||a.x>this.width-55;
+     k.u=dy< -22||(!a.ground&&dy<0)||(!edge&&r<.23&&d<reach[1]);
+     k.s=!k.u&&(a.hold||dy>23||d>reach[0]&&reach[2]>reach[0]||d<95&&r>(edge?.53:.73));
+     if(b.kind===9&&b.phase2&&(a.stun||!a.ground))k.s=false;
+     if(b.kind===9&&b.phase3&&a.ground)k.u=false}
    this.input(1,key,k)
  };
+ if(b.stun&&b.beans&&!b.escapeCD&&(b.chain>=3||b.life<b.maxHP*.2&&b.chain>=2)&&r<.62){press('escape');return k}
+ if(!b.stun&&!b.a&&!b.cd&&a.stun&&dy< -12&&dy> -95&&d<90){press('i');return k}
  if(this.stage&&navigate(this,b,a,k,press))return k;
- if(!b.stun&&!b.phase2&&!b.phase3&&r<[.72,.44,.15,.09,.045][tier]){if(d<110)k.s=true;return k}
+ if(!b.stun&&!b.phase2&&!b.phase3&&r<[.64,.37,.11,.065,.035][tier]){if(d<110)k.s=true;return k}
  if(tier<2&&!b.stun)r=this.rand();
  if(b.phase2||b.phase3)press('i');
  else if(a.hold&&d<42&&r>.64){k.s=true;press('uShot')}
- else if(b.stun&&b.chain>=3&&b.beans&&!b.escapeCD&&r<.58)press('escape')
+ else if(!b.stun&&!b.a&&b.beans===4&&d<88&&Math.abs(dy)<40&&!a.hold&&!a.inv&&(a.stun||a.life<=a.maxHP*.25))press('o')
  else if(a.hold&&b.ground&&!b.a&&d<breakRange&&r<.55){k[dx>0?'r':'l']=true;press('j')}
  else if(b.stun){if(r<.4)press('k')}
  else if(b.a&&b.hit&&b.cancel){if(b.a==='lift')press('k');else if(b.a==='air')press('i');else press('j')}
  else if(a.a&&d<80&&r<([.55,.5,.42,.32,.22][tier])){k.s=true}
  else if(tier>2&&!b.a&&d<=[0,0,0,140,195][tier]&&Math.abs(dy)<53&&r<(tier===4?.75:.49)){
-   if(b.beans===4)press('o');else if(tier===4&&d<=48&&r<.56)press('j');else if(!b.cd)press('i');else if(d<54)press('j');else if(!b.dc&&b.qi>=20){k[dx>0?'r':'l']=true;press('lDash')}else press('uShot')
+   if(b.beans===4&&!a.hold&&!a.inv&&d<=95)press('o');else if(tier===4&&d<=48&&r<.56)press('j');else if(!b.cd)press('i');else if(d<54)press('j');else if(!b.dc&&b.qi>=20){k[dx>0?'r':'l']=true;press('lDash')}else press('uShot')
  }
+ else if(!b.a&&!b.cd&&d>48&&d<Math.min(148,nineBooks[b.kind][0][0][5]+25)&&Math.abs(dy)<48&&r<.49)press('i')
  else if(d>48){
  k[dx>0?'r':'l']=true;
  if(dy < -40&&b.ground)press('k');
- else if(r<.26&&Math.abs(dy)<65)press('uShot');else if(r>.86&&d>95)press('lDash')
+ else if(r<.26&&Math.abs(dy)<65)press('uShot');else if(r>.78&&d>95&&b.qi>=35)press('lDash')
  }else if(dy>46&&b.ground&&b.y<310){k.s=true;press('k')}
- else if(b.beans===4)press('o');
- else if(r<.2){k.s=true}
+ else if(b.beans===4&&!a.hold&&!a.inv)press('o');
+ else if(a.a&&r<.15){k.s=true}
  else if(r<.22&&!b.extraCD)press('extra');else if(r<.43&&!b.cd)press('i')
  else {if(r>.78)k.u=true;press('j')}
  }

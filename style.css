@@ -219,3 +219,11 @@ body:not(.night) #stats{background:linear-gradient(90deg,#182826ea,#182826d9 70%
 .ruleTrack{display:flex;position:relative;align-items:center}
 .ruleTrack input{margin:0}
 .ruleTrack i{pointer-events:none;position:absolute;transform:translateX(-50%);width:3px;height:1.9cqw;min-height:18px;background:#9bfff1;box-shadow:0 0 0 1px #113b46,0 0 7px #44ffef;border-radius:2px}
+
+#card:has(#folio){width:81cqw;padding:1.3cqw 2cqw}
+#folio,.meters{display:flex;justify-content:center;gap:.4cqw}
+#folio button,.scrollGrid button{padding:.52cqw .78cqw;font-size:1.05cqw}
+.scrollGrid{display:grid;grid-template-columns:1fr 1.05fr;gap:1.5cqw;margin-top:1.1cqw;align-items:center}
+.scrollGrid small{color:#e3b76d;letter-spacing:.08em}
+#sample{width:100%;height:auto;border:1px solid #896940}
+.meters input{display:block;width:7cqw;color:#f6d495;background:#0b1c2e;border:1px solid #997948;padding:.4cqw;margin:.4cqw;font:inherit}
