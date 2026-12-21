@@ -98,6 +98,18 @@ async function exercise(){
  for(let j=0;j<95;j++){if(j===35)G.input(0,'i',{});updateGame();if(j%20===0)draw()}
  check(G.fused[h],'fusion')
  }
+
+ launchJ(newPath(1,1,3,12));G.intro=0;
+ const two=G.mobs.slice(0,2);
+ for(let o of two){o.x=G.p[0].x+24;o.wait=99}
+ G.input(0,'j',{});for(let i=0;i<20;i++)updateGame();
+ check(two.every(o=>o.life<o.maxHP),'area hit');
+ const oldTime=G.run.ms;pauseJ();clockJ(5000);check(G.run.ms===oldTime,'paused');
+ check(!verifyJ({version:812,slots:[null,null,{h:-1}],book:journal()}),'malformed save');
+ for(const key of Object.keys(mix)){
+ const g=new Expedition(newPath(1,1,0,12)),b=g.p[1];g.affinity=key.split('').map(Number);
+ g.proc(b,'j1',20);g.proc(b,'j1',20);check(b.jMarkUntil===0,'reaction '+key)
+ }
  let r=newPath(1,1,4,20);r.cards=[45,75,46,47,32];r.items=[3];launchJ(r);G.intro=0;
  window.take=[];
  for(let i=0;i<360;i++){

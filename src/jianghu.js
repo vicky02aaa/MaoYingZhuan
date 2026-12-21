@@ -123,7 +123,7 @@ class Expedition extends Duel{
  }
  sweep(){
  const p=this.p[0],box=this.box(p);
- if(!p.a&&!p.stun&&!p.dash&&!p.keys?.l&&!p.keys?.r){
+ if(!p.a&&!p.stun&&!p.dash&&!this.moving){
  const target=this.nearest(p.x);if(target&&Math.abs(target.x-p.x)<105)p.d=Math.sign(target.x-p.x)||p.d
  }
  for(const o of this.mobs)if(o.life){
@@ -208,7 +208,7 @@ class Expedition extends Duel{
  })
  }
  tick(keys){
- super.tick(keys);
+ this.moving=keys?.[0]?.l||keys?.[0]?.r;super.tick(keys);
  if(!this.end&&!this.freeze&&!this.drop&&!this.intro&&!this.finalCut)this.advance();
  }
  paintWorld(){
