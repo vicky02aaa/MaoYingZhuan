@@ -9,8 +9,9 @@ async function run(){
  const pages=await (await fetch('http://127.0.0.1:'+port+'/json/list')).json();
  const sock=new WebSocket(pages.find(p=>p.type==='page').webSocketDebuggerUrl);
  await new Promise(r=>sock.onopen=r);
+ sock.onclose=()=>{if(pending.size)throw Error('Chrome closed during capture')};
  let id=0,pending=new Map(),errors=[];
- sock.onmessage=({data})=>{let a=JSON.parse(data);if(a.id)pending.get(a.id)?.(a.result);if(a.method==='Runtime.exceptionThrown')errors.push(a.params.exceptionDetails.exception?.description)};
+ sock.onmessage=({data})=>{let a=JSON.parse(data);if(a.id)pending.get(a.id)?.(a.result);pending.delete(a.id);if(a.method==='Runtime.exceptionThrown')errors.push(a.params.exceptionDetails.exception?.description)};
  const send=(method,params={})=>new Promise(r=>{pending.set(++id,r);sock.send(JSON.stringify({method,params,id}))});
  const js=async expression=>{let a=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(a.exceptionDetails)throw Error(a.exceptionDetails.exception?.description);return a.result.value};
  await send('Runtime.enable');await send('Page.enable');
@@ -20,7 +21,9 @@ async function run(){
   await send('Page.navigate',{url:url.pathToFileURL(path.resolve(file)).href});
   for(let i=0;i<70&&!await js('!!window.__omGame');i++)await sleep(80);
   if(errors.length)throw Error(errors.join('\n'));
-  const result=await js('('+exercise.toString()+')()');
+  const result=await js('('+exercise.toString()+')().then(r=>{window.take=r.movie;delete r.movie;return {...r,count:take.length}})');
+  result.movie=[];
+  for(let i=0;i<result.count;i+=16)result.movie.push(...await js('take.slice('+i+','+(i+16)+')'));
   if(result.movie?.length){
    fs.mkdirSync('movie',{recursive:true});
    result.movie.forEach((v,i)=>fs.writeFileSync('movie/'+i+'.jpg',Buffer.from(v.split(',')[1],'base64')));
