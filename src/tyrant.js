@@ -286,7 +286,7 @@ function emperorTick(g){
  if(grab){
  if(h.safe||p.down)return;
  h.lock={tick:0,step:0,total:n,left:n,start:[0,(p.x-b.x)*d,310-p.y,0],bx:b.x,px:p.x,d,awake:!!p.awake};
- p.a=null;p.stun=5;p.inv=p.hold=p.parry=p.block=p.ice=0;
+ p.a='';p.stun=5;p.inv=p.hold=p.parry=p.block=p.ice=0;
  kFx(g,'hit-spark',p.x,p.y-30,1,d);fateGrapple(g);return
  }
  fateHurt(g,n);kFx(g,'crit-hit',p.x,p.y-27,1);g.freeze=4;
@@ -369,7 +369,7 @@ function fateGrapple(g){
  if(k===14)b.x=L.bx+((d>0?558:82)-L.bx)*Math.min(1,u/.68)**1.4;
  if(k===13)b.x=cap(L.bx+(L.px-L.bx-80*d)*cap((u-.61)/.16,0,1),64,576);
  p.x=cap(k===13&&u<.65?L.px:b.x+d*mix(1),22,618);p.y=310-mix(2);p.tilt912=d*mix(3);
- p.stun=5;p.a=null;p.hold=false;p.vx=p.vy=p.down=p.toss=p.dash=0;p.ground=false;
+ p.stun=5;p.a='';p.hold=false;p.vx=p.vy=p.down=p.toss=p.dash=0;p.ground=false;
  L.x=(p.x-b.x)*d;L.y=p.y-310;L.u=u;
  if(u>=marks[L.step]){
  const final=++L.step===marks.length,n=final?L.left:Math.floor(.24*L.total);

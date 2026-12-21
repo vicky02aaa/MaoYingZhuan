@@ -177,7 +177,7 @@ function enemyRoll90(g){
 function mark90(g,o){
  o.rank90=true;
  const r=g.run;
- o.maxHP=o.life=Math.round((600+r.w*21)*[1,.88,1.10,1.25][r.d]*g.rating*(g.affixes.includes(7)?1.15:1)/Math.sqrt(g.leaders));
+ o.maxHP=o.life=Math.round((535+r.w*15)*[1,.88,1.10,1.14][r.d]*g.rating*(g.affixes.includes(7)?1.15:1)/Math.sqrt(g.leaders));
  o.giant=g.affixes.includes(7)
 }
 function elite90(g){

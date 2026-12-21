@@ -71,15 +71,15 @@ class Expedition extends Duel{
  Object.defineProperty(p,'iron',{configurable:true,get:()=>0,set(){}});
  Object.assign(p,{maxHP:r.max,life:r.life,beans:r.beans,power:r.power});
 
- this.left=Infinity;this.intro=60;this.p[0].x=this.width/2-48;
+ this.left=Infinity;this.intro=this.run.w===1?60:26;this.p[0].x=this.width/2-48;
  this.boss=r.d?masters90[r.d].includes(r.w):r.w>=7&&(r.m===2||r.w===length90(r)||r.w===10);
  this.elite=!this.boss&&(r.d?enemies90[r.d]:[6,9,13]).includes(r.w);
  this.command=this.boss||this.elite;
  this.title=this.boss?lords[i]:this.elite?'精英 · '+names[i]:'清剿小兵';
  this.lampX=this.width/2-160;
  enemyRoll90(this);this.groups=0;
- this.batches=r.d?[0,2+r.w%3,3+r.w%3,4+r.w%3][r.d]:0;
- this.batchSize=r.d?[0,8,9,9][r.d]+(r.m===1?1:0):0;
+ this.batches=r.d?[0,2+r.w%3,3+r.w%3,3+r.w%3][r.d]:0;
+ this.batchSize=r.d?[0,8,9,8][r.d]+(r.m===1?1:0):0;
  this.total=this.command?(this.elite?2+(this.leaders||1):1):r.d?this.batches*this.batchSize:[5,7,9,10,12,0,28,34,0,0,42,49,0,56,60][r.w-1]+[0,5,0,2,1][r.m];
  this.sent=0;this.defeated=0;this.turn=88;this.drops=[];this.chainJ=r.streak||0;this.chainTime=210;this.attempts=0;this.blocks=0;
  if(this.command){
@@ -107,7 +107,7 @@ class Expedition extends Duel{
  else if(r.m===1&&r.w===1)x=p.x+(n%2?-1:1)*(104+Math.floor(n/2)*31);
  if(x<28||x>this.width-28)x=p.x-side*(100+n%5*30);
  const u=Object.assign(actor(1,0,cap(x,20,this.width-20)),fighter(0));
- const hp=Math.round((k>=16?189:93+k%5*8)*(1+r.d*.20+r.w*(.012+.002*r.d)));
+ const hp=Math.round((k>=16?189:93+k%5*8)*(1+r.d*.15+r.w*.009));
  this.mobs.push(Object.assign(u,{enemy:true,job:k,life:hp,maxHP:hp,wait:68+n%6*18-r.d*9,arrive:22,bench:fighter(0),helper:-1,bond:'',mark:0}));
  this.sent++
  }
@@ -223,7 +223,7 @@ class Expedition extends Duel{
  start(p,a){super.start(p,a);if(!p.i)this.swing=(this.swing||0)+1}
  damage(o,n){
  if(o.crown?.change||o.life<=0||o.inv||o.phaseTime||this.finalCut)return;
- if(this.run.d&&this.boons.length>8)n*=Math.max(.28,1/(1+(this.boons.length-8)*[0,.019,.033,.038][this.run.d]));
+ if(this.run.d===3&&!o.crown)n*=1.2;if(this.run.d&&this.boons.length>8)n*=Math.max(.28,1/(1+(this.boons.length-8)*[0,.019,.033,.038][this.run.d]));
  o.life=Math.max(0,o.life-Math.round(n*(o.crown?.broken?1+o.crown.expose:1)*(o.crown?[.60,.72,.96,1][this.run.d]:1)));o.flash=5;
 
  }

@@ -61,7 +61,7 @@ run().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{chrome.kill()
 function exercise(){
  newGame(0);for(let i=0;i<3;i++)putJ(i,null);
  const check=(v,m)=>{if(!v)throw Error(m)}; let runs=[],shots=[],seen=new Set();
- for(let m=0;m<4;m++){
+ for(let style=0;style<2;style++)for(let m=0;m<4;m++){let ticks=0;
  const r=newPath(m,m,0,20);gainJ(r,offerJ(r)[0]);launchJ(r);
  let frames=0,picks=1,maxCombo=0,blocks=0,attacks=0,eliteAt=-1,first=[],lives=r.revive;
  while(r.phase!=='over'&&frames<160000){
@@ -76,14 +76,19 @@ function exercise(){
  for(let z of g.targets())if(z.enemy)seen.add(z.job);
  const dx=o.x-p.x,keys={l:dx< -37,r:dx>37};
  held[0]=keys;
- if(frames%17===0)g.input(0,p.beans>=4&&Math.abs(dx)<120?'o':!p.cd&&Math.abs(dx)<122?'i':Math.abs(dx)>125?'uShot':'j',keys);
+ if(g.king)ticks++;
+ const h=g.king,threat=style&&(h&&h.k>=0&&!h.lock?h.zones.some(a=>a.at-h.frame>0&&a.at-h.frame<16&&Math.abs(p.x-a.x)<a.r+24):g.runes.some(a=>a.t<=14&&Math.abs(p.x-a.x)<a.r+18));
+ if(threat){
+ keys.l=dx<0;keys.r=!keys.l;
+ if(!h||h.zones.some(a=>a.at-h.frame<=5))g.input(0,'lDash',keys);
+ }else if(frames%(style?12:17)===0)g.input(0,p.beans>=4&&Math.abs(dx)<120?'o':!p.cd&&Math.abs(dx)<122?'i':Math.abs(dx)>125?'uShot':'j',keys);
  if(frames%65===0&&p.y>o.y+34)g.input(0,'k',keys);
- if(p.power>=100)g.input(0,'wake',keys);
+ if(style&&p.stun&&p.beans&&!p.escapeCD)g.input(0,'escape',keys);if(p.power>=100)g.input(0,'wake',keys);
  updateGame();clockJ(1000/60);frames++;maxCombo=Math.max(maxCombo,p.combo);
  if(r.phase!=='fight'){blocks+=g.blocks;attacks+=g.attempts}
  if(frames%2900===0)draw()
 }
-runs.push([m,r.w,r.phase,frames,r.life,r.max,r.kills,r.cards.length,timeJ(r),G.king?.phase,G.king?.dead,G.p[1].life,r.kills,!!journal().won.includes(m===0?0:m)]);}
+runs.push([m,r.w,r.phase,frames,r.life,r.max,r.kills,r.cards.length,timeJ(r),G.king?.phase,G.king?.dead,G.p[1].life,r.kills,style,ticks,G.p[0].life,!!G.cleared&&r.w===length90(r)]);}
  check(runs.every(x=>x[1]>=6&&x[2]==='over'||x[2]==='retry'),'runs '+JSON.stringify(runs));
  check(archive90.length===405,'pool');
  for(let id=150;id<555;id++){const r=newPath(0,1,1);r.choices=[id];gainJ(r,id);const z=new Expedition(r);z.proc(z.p[1],'j1',25);check(Number.isFinite(z.p[1].life),'card '+id)}
