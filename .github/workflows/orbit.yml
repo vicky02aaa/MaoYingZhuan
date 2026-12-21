@@ -1,0 +1,43 @@
+name: Oni orbit preview
+on:
+  push:
+    branches: [dev-v0610-orbit]
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check and compare
+        run: |
+          node --check src/cel.js
+          node tests/crimson69.cjs
+          mkdir baseline
+          git archive c2fde2a5383778368fb9f18cdc6fabcaecb6e0d3 src assets style.css index.html client.js build.py | tar -x -C baseline
+          (cd baseline && python3 build.py && mv *v0.6.9.html ../old.html)
+          python3 build.py
+          CHROMIUM=$(which google-chrome) node tests/browser-orbit.cjs old.html *v0.6.9.html
+          python3 -m pip install Pillow -q
+          mkdir evidence
+          python3 - <<'PY'
+          from PIL import Image
+          import glob
+          pic=Image.new('RGB',(888,976),'#142032')
+          for i in range(3):
+              for j,p in enumerate(['old.html',glob.glob('*v0.6.9.html')[0]]):
+                  pic.paste(Image.open(p+str(i)+'.png'),(448*j,328*i))
+          pic.save('evidence/orbit.jpg',quality=93)
+          PY
+          cp *v0.6.9.html evidence/preview.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f evidence
+          git commit -m "Compare torso anchors"
+          git push origin HEAD:refs/heads/evidence-orbit-$GITHUB_RUN_ID

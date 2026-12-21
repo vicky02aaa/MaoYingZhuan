@@ -159,10 +159,13 @@ function celActor(p,t,ghost,alt){
  if(display.effects&&a==='duo'&&m&&f>0&&f<=m[1]){
    const r=bonds[p.bond][3];skyRing(r*.45,-28,r*.55,28,trim,3)
  }
- if(p.awake&&display.effects){glow(0,-30,58,accent+'99');skySeal(0,-28,36,t*.048,accent,8)}
+ // Local torso centre, after the facing transform. Keep weapon and ground effects independent.
+ const chestX=k===6?hip+9*R[7]*Math.sin(lean*.024):0;
+ const chestY=k===6?y-9*R[7]*Math.cos(lean*.024):-31;
+ if(p.awake&&display.effects){glow(chestX,chestY,58,accent+'99');skySeal(chestX,k===6?chestY:-28,36,t*.048,accent,8)}
  const path69=crimsonNames[k]&&(a?p.aspect:p.awake&&p.school);
  if(path69&&!ghost&&display.effects){
-   c.save();c.translate(0,-31);
+   c.save();c.translate(chestX,chestY);
    if(k===4&&path69===2){
      for(let j=0;j<6;j++){
        c.save();c.rotate(j*rad/6+t*.041);c.translate(37+12*q,0);
@@ -186,7 +189,7 @@ function celActor(p,t,ghost,alt){
    }else skyRing(0,-6,44+q*8,35,'#ff3267',2);
    c.restore()
  }
- if(k===6&&!ghost)ironDance(p,t,m,f,q,oni);
+ if(k===6&&!ghost)ironDance(p,t,m,f,q,oni,chestX,chestY);
  if(k===7&&!ghost)winterDance(p,t,q,f,m,frost);
  if(k===9&&!ghost)kingAura(p,t,q,wind,f,m);
  if(!ghost&&m){
@@ -692,7 +695,7 @@ function oniMask(x,y,s,t,open){
  stroke60('#fff8cc',1,0,-34,0,-19);
  if(open)glow(0,16,12,'#ff511994');c.restore()
 }
-function ironDance(p,t,m,f,q,pose){
+function ironDance(p,t,m,f,q,pose,cx=0,cy=-33){
  const a=p.a,wake=p.awake||p.boost&&a,hot=a==='art6'&&p.charge>=25;
  if(p.fracture){
   const v=1-p.fracture/22;
@@ -704,7 +707,7 @@ function ironDance(p,t,m,f,q,pose){
  if(hot&&f<=0)skyRing(0,-1,40,7,'#ffbc52',2);
  if(!display.effects)return;
  if(wake&&p.school===2&&a!=='sky6'){
-   c.save();c.translate(-18,-47);
+   c.save();c.translate(cx,cy);
    for(let j=0;j<3;j++)skyRing(0,0,52+j*6,52+j*6,'#ffcf66',j===1?2:.6);
    for(let j=0;j<12;j++){
      c.rotate(rad/12);
@@ -719,9 +722,15 @@ function ironDance(p,t,m,f,q,pose){
    oniMask(-40+q*14,-89+Math.sin(t*.09)*3,1.05+.18*q,t,q);c.restore()
  }
  if(wake||hot||p.meter===3){
-  for(let i=0;i<21;i++){
-   const u=(t*2+i*37)%90,x=-32+Math.sin(i*5+u*.06)*36;
-   stroke60(i%3?'#ff682c':'#ffe296',1.3,x,-u,x+3,-u-3-i%7)
+  for(let i=0;i<10;i++){
+   const u=(t*1.45+i*17)%82,theta=u*.082+i*2.4;
+   const r=33+6*Math.sin(i*1.7),height=cy+41-u;
+   c.save();c.globalAlpha*=Math.min(1,u/9,(82-u)/9);
+   for(const side of [-1,1]){
+     const x=cx+side*r*Math.sin(theta),end=cx+side*r*Math.sin(theta+.16);
+     stroke60(i%3?'#ff682c':'#ffe296',1.3,x,height,end,height-3-i%5)
+   }
+   c.restore()
   }
  }
  if(p.clash){
