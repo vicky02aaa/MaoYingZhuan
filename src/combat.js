@@ -83,7 +83,7 @@ function controlScale(p){
  return scale
 }
 // 万境场延长交锋，保留原场地和试炼的伤害曲线。
-function paceRate(g){return !g.mode?.28:g.t<1800?.20:g.t<3300?.30:.52}
+function paceRate(g){if(g.run)return .49;return !g.mode?.28:g.t<1800?.20:g.t<3300?.30:.52}
 function paceDamage(g,n){return g.stage&&!g.trial&&n>0?Math.max(1,Math.round(n*paceRate(g))):n}
 function tickStates(g,p){
  if(p.controlClock&&!--p.controlClock)p.controlDebt=0;
@@ -1208,6 +1208,7 @@ class Arena{
  let front=o.d===-d,def=front&&o.a==='counter'&&o.f<=15?'counter':front&&(o.hold||o.block)?'guard':'';
  if(a==='grab'||monkGrab(p,a))def='';hits.push([p,o,a,d,def,source,bolt]);return true
  };
+ if(this.run)this.sweep();
  for(let p of this.p)if(!p.hit&&this.contact(other(p),this.box(p)))p.hit=add(p,p.a,p.a==='scroll7'&&p.f>26?-p.d:p.d);
  for(const o of this.p)if(o.ice){
    if(o.ice===1)meltSnow(o);

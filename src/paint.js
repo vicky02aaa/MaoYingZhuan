@@ -1103,6 +1103,7 @@ function render(g,debug,shake){
  }
  c.restore()
  }
+ if(g.run)g.paintWorld();
  if(g.stage){foreground(g);c.restore()}else {boundaryWalls(g);c.restore()}
  if(!g.p.some(h=>h.a==='thunder'||h.a==='blaze'))for(const p of g.p)if(p.kind>=4)legendGauge(p,g.rows);else if(p.kind===2||p.kind===3){
    const x=p.i?433:207,y=g.rows?122:108,fire=p.kind===2,col=fire?'#ff9960':'#98f4ff';

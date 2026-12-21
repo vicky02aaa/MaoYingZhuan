@@ -51,6 +51,7 @@ try{
  }
  if(saved?.time===60&&saved.clockSchema!==2)rules.time=90;
 }catch{}
+rules.hp2=rules.hp1;
 const timeText=()=>rules.time?rules.time+' 秒':'不限时';
 function setBout(next=false){
  if(!next||!G.boutRules)G.boutRules={...rules};
@@ -69,12 +70,15 @@ function settings(tab=0,message=''){
  const d=draft,{r,v,b,side}=d;d.tab=tab;
  const titles=['对战规则','画面表现','声音设置','按键映射'];
  const fmt=(id,val)=>id==='time'?val?val+' 秒':'不限时':id==='tier'?temper[val]:id==='volume'?val+'%':val;
- const slider=(id,label,lo,hi,step,val=r[id])=>'<label class="meter">'+label+'<input aria-label="'+label+'" id="opt_'+id+'" type="range" min="'+lo+'" max="'+hi+'" step="'+step+'" value="'+val+'"><output>'+fmt(id,val)+'</output></label>';
+ const slider=(id,label,lo,hi,step,val=r[id])=>{
+ const def=id==='volume'?75:baseRules[id],x=(def-lo)/(hi-lo);
+ return '<div class="meter">'+label+'<div class="jTrack"><input aria-label="'+label+'" id="opt_'+id+'" type="range" min="'+lo+'" max="'+hi+'" step="'+step+'" value="'+val+'"><button title="恢复默认 '+fmt(id,def)+'" style="left:calc('+100*x+'% + '+(8-16*x)+'px)" data-resetval="'+def+'"></button></div><output>'+fmt(id,val)+'</output></div>'
+ };
  const toggle=(id,label)=>'<button class="flag" data-action="cfg-'+id+'" aria-pressed="'+v[id]+'">'+label+'<i></i></button>';
  const choices=(arr,key,current)=>'<div class="segments">'+arr.map(([value,label])=>button(label,'cfg-'+key+value,current===value?'selected':'')).join('')+'</div>';
  let html='';
- if(tab===0)html=slider('time','回合时长',0,300,15)+choices([[60,'60 秒'],[90,'90 秒 · 默认'],[120,'120 秒'],[0,'不限时']],'time',r.time)+
- slider('hp1','一方气血',500,5000,100)+slider('hp2','二方气血',500,5000,100)+slider('tier','AI 进攻倾向',0,4,1)+
+ if(tab===0)html=slider('time','回合时长',0,300,15)+
+ slider('hp1','双方气血',500,5000,100)+slider('tier','AI 进攻倾向',0,4,1)+
  '<p id="detail"></p><small>训练场不限时。'+(trial?'本次试炼沿用开局规则。':'规则下场生效，保存不会清空当前比分。')+'</small>';
  if(tab===1)html='<small>渲染精度</small>'+choices([[1,'轻量 1×'],[2,'标准 2×'],[3,'高清 3×'],[4,'极致 4×']],'quality',v.quality)+
  '<div class="flags">'+[['wash','水墨背景'],['classic','经典造型'],['effects','招式特效'],['depth','背景景深'],['shake','镜头震动'],['flash','闪光与抽色'],['large','大字模式']].map(x=>toggle(...x)).join('')+button('低刺激预设','cfg-calm')+'</div><small>低刺激预设关闭景深、震动、特效与闪光，保留必要战斗提示。</small>';
@@ -86,11 +90,12 @@ function settings(tab=0,message=''){
    const diff=JSON.stringify(r)!==JSON.stringify(rules)||JSON.stringify(b)!==JSON.stringify(bind)||JSON.stringify(v)!==JSON.stringify({...display,shake,enabled});
    $('dirty').textContent=diff?'有未保存的更改':'与已保存设置一致';
    if(!tab){
-     $('detail').textContent='一方奥义斩杀线 '+r.hp1*.25+' / '+r.hp1*.30+'　·　二方 '+r.hp2*.25+' / '+r.hp2*.30+'（常态 / 觉醒）';
-     document.querySelectorAll('[data-action^="cfg-time"]').forEach(el=>el.classList.toggle('selected',+el.dataset.action.slice(8)===r.time))
+ $('detail').textContent='双方奥义斩杀线 '+r.hp1*.25+' / '+r.hp1*.30+'（常态 / 觉醒）　│　点击金线恢复默认';
+
    }
  }
- for(const el of $('prefs').querySelectorAll('input'))el.oninput=()=>{const id=el.id.slice(4);(id==='volume'?v:r)[id]=+el.value;el.nextElementSibling.value=fmt(id,+el.value);sync()};
+ for(const el of $('prefs').querySelectorAll('input'))el.oninput=()=>{const id=el.id.slice(4);(id==='volume'?v:r)[id]=+el.value;r.hp2=r.hp1;el.parentElement.nextElementSibling.value=fmt(id,+el.value);sync()};
+ for(const b of $('prefs').querySelectorAll('[data-resetval]'))b.onclick=()=>{let e=b.previousElementSibling;e.value=b.dataset.resetval;e.oninput()};
  sync();
 }
 function exitSettings(){
@@ -122,8 +127,8 @@ async function configAction(key){
    return
  }
  if(key.startsWith('tab'))return settings(+key.slice(3));
- if(key.startsWith('time'))r.time=+key.slice(4);
- else if(key.startsWith('quality'))v.quality=+key.slice(7);
+
+ if(key.startsWith('quality'))v.quality=+key.slice(7);
  else if(key.startsWith('side'))d.side=+key.slice(4);
  else if(key==='reset'){
    if(!tab)d.r={...baseRules};
@@ -390,13 +395,14 @@ function resources(p,i){
 }
 function heads(){
  $('hud').innerHTML=G.p.map((p,i)=>'<div class="bars '+(i?'right':'')+'" style="--accent:'+(i?'#60e9ee':'#ff8868')+'"><button class="face" title="选择角色" data-action="select"><img alt="'+names[p.kind]+'" src="'+avatars[i][p.kind]+'"></button><div class="details"><div class="info"><b>'+label(i)+'</b><span class="identity">'+names[p.kind]+'</span><b id="win'+i+'"></b><span class="hpval" id="val'+i+'"></span></div><div class="hp"><i id="life'+i+'"></i></div><div class="meters"><span id="awake'+i+'"></span><div class="mini power"><i id="power'+i+'"></i></div><div class="mini qi"><i id="qi'+i+'"></i></div><span id="mana'+i+'"></span></div></div>'+skillBar(p,i)+'</div>').join('');
- document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('on',i===(trial?4:G.rows?3:G.mode)));
+ document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('on',i===(trial||G.run?4:G.rows?3:G.mode)));
  guide()
 }
 function guide(){
  let b=bind[0],kb=i=>'<kbd>'+keyName(b[i])+'</kbd>';
  $('guide').innerHTML='<span>'+kb(0)+kb(1)+' 移动</span>'+[4,5,6,3,7,14,9].map(i=>'<span>'+kb(i)+' '+labels[i]+'</span>').join('');
  if(G.rows)$('guide').innerHTML=[4,5,6,10,11,12,13].map(i=>'<span>'+kb(i)+' '+labels[i]+'</span>').join('');
+ if(G.run){$('options').innerHTML=button('行囊 · 暂停','jhPause');return}
  $('options').innerHTML=trial?button('试炼详情','trial')+button('暂停','trialPause'):G.mode?button('选择角色','select')+button('重新对决','reset'):button('贴身','near')+button('破防练习','shield')+button('拉远','far')+button('复位 T','reset')+button('连招表','routes')+button('训练设置','training')
  if(!trial)$('options').insertAdjacentHTML('afterbegin',button('武学图鉴','book'));
  if(!trial)$('options').insertAdjacentHTML('afterbegin',button('地图 · '+(G.stage?.name||(G.flat?'平地':'竹台')),'atlas'))
@@ -608,6 +614,7 @@ function training(){
  row(button('更换角色','select'),button('招式与按键','bind'),button('继续训练','close','primary')))
 }
 function pauseMenu(){
+ if(G.run)return pauseJ();
  if(trial){showTrial();return}
  if(G.end)return showEnd();
  dialog('pause','已暂停','<p>'+modeNames[G.mode]+'　·　'+(G.stage?.name||(G.flat?'平地':'经典竹台'))+(!G.mode?'　·　按 . 逐帧检查':'')+'</p>'+
@@ -656,7 +663,7 @@ function drill(kind){
  heads()
 }
 const actions={
- trial:()=>trial?showTrial():chooseTrial(),
+ trial:()=>hubJ(),
  trialPause:pauseMenu,trialAgain:()=>chooseTrial(),
  trialLeave:()=>{squads=null;newGame(0)},
  party,custom,viewSettings,reset,training,routes,far:()=>drill('far'),defend:()=>drill('defend'),corner:()=>drill('corner'),near:()=>drill('near'),shield:()=>drill('shield'),
@@ -664,6 +671,9 @@ const actions={
  loop:()=>{reset();loop=!loop;G.dummy=loop?2:0;heads()},select:()=>trial?showTrial():G.rows?party():select(G.mode),close:()=>trial&&trial.phase!=='fight'?showTrial():G.end?showEnd():closePanel(),debug:()=>{debug=!debug;training()},flat:()=>{flat=!flat;locationId=flat?-1:-2;newGame(0);training()},fill:()=>{fill();closePanel()},bind:bindings,shake:()=>{shake=!shake;pauseMenu()},next:()=>{const fresh=G.end?.match;G.next();setBout(!fresh);closePanel()},home:()=>newGame(0)};
 document.addEventListener('click',e=>{
  let b=e.target.closest('button');if(!b)return;unlock();b.blur();if(draft&&!$('card').contains(b)&&!['pause','settings','keys','full','sound'].includes(b.id)){e.preventDefault();return}
+ const j=b.dataset.action;
+ if(j?.startsWith('jh')||j==='trial'||G.run&&j==='select')return handleJ(j);
+ if(G.run&&(b.dataset.mode!=null||j==='party')){saveJ();newGame(0)}
  if(b.dataset.mode!=null){let m=+b.dataset.mode;if(!m&&(G.mode||G.rows)){squads=null;newGame(0)}else select(m);return}
  let s=b.dataset.action;
  if(s?.startsWith('cfg-'))return configAction(s.slice(4));
@@ -705,7 +715,7 @@ document.addEventListener('click',e=>{
 $('sound').onclick=()=>{if(draft)return configAction('enabled');enabled=!enabled;keepView();icon('sound',enabled?'sound':'mute');if(enabled){unlock();tone(690,550,.17,.08)}};
 $('keys').onclick=()=>bindings();
 $('settings').onclick=()=>settings();
-$('pause').onclick=()=>panel==='settings'?exitSettings():paused?actions.close():pauseMenu();
+ $('pause').onclick=()=>panel==='settings'?exitSettings():panel==='jPause'?closePanel():panel==='jPick'?pickJ():panel==='jHub'?newGame(0):panel?.startsWith('j')?hubJ():paused?actions.close():pauseMenu();
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{dialog('full','全屏提示','<p>当前预览窗口限制全屏。请在独立浏览器窗口打开游戏。</p>'+row(button('返回游戏','close')))}};
 function input(i,j,down){
  const k=ids[j];if(!k)return;
@@ -715,6 +725,7 @@ function input(i,j,down){
 }
 function key(e){
  let code=e.code,on=e.type==='keydown';
+ if(on&&panel==='jPick'&&/^Digit[123]$/.test(code)){e.preventDefault();if(!e.repeat)handleJ('jhPick'+(Number(code.at(-1))-1));return}
  if(on&&(e.ctrlKey||e.altKey||e.metaKey))return;
  if(on)unlock();
  if(waitKey&&on){
@@ -810,16 +821,18 @@ function draw(){
    const step=a.phase3?2:a.phase2?1:0,left=a.phase3||a.phase2;
    if(left||!a.cd)s='九式 · '+'一二三'[step]+'　'+(left?(left/60).toFixed(1)+'s　':'')+nineBooks[a.kind].map((row,i)=>['','↑','↓'][i]+keyName(bind[0][8])+' '+row[step][6]).join('　')
  }
+ if(G.run){const r=G.run;s=jStatus(r)+'　'+G.stage.name+'　'+G.title+(G.boss?' · '+rites[G.zone]+' '+G.phase+'阶':'')+(r.m===3?'　灯 '+r.lamp:'')+(r.m===4?'　'+['雷雨','禁疗','疾行'][r.w%3]:'');write('time',timeJ(r));write('round','第 '+r.w+' 境');write('win0','');write('win1','')}
  write('stats',(record?'● 录制 '+(tape.length/60).toFixed(1)+'s　':loop?'循环回放　':'')+(panel==='step'?'逐帧　. 前进　Esc 继续　│　':'')+s);
  let p=a.show>=b.show?a:b;
  let html=p.show?'<span class="total">'+p.combo+'</span> 连击<br>'+p.sum+' 伤害':'';
  if(G.p.some(v=>finishers.includes(v.a)))html='';
  if($('chain').innerHTML!==html)$('chain').innerHTML=html;
  $('chain').style.left=p.i?'82cqw':'7cqw';
- write('intro',G.intro>18?(trial?trial.path.at(-1)?.name||'江湖试炼':'第 '+G.round+' 回合'):G.intro?'开战':'')
+ write('intro',G.intro>18?(G.run?G.title:trial?trial.path.at(-1)?.name||'江湖试炼':'第 '+G.round+' 回合'):G.intro?'开战':'')
 }
 let last=0,acc=0;
 function updateGame(){
+ if(G.run){G.tick(held);ComicFX.tick(G);InkFX.tick(G);checkJ();return}
  if(record){
  tape.push([{...held[1]},events]);events=[];
  if(tape.length>=480)record=false
@@ -831,6 +844,7 @@ function updateGame(){
  G.tick(held);labTick(G);ComicFX.tick(G);InkFX.tick(G)
 }
 function frame(now){
+ if(G.run&&last)clockJ(now-last);
  acc+=Math.min(80,now-last);last=now;
  while(acc>=1000/60){if(!paused){updateGame();if(G.end)showEnd()}acc-=1000/60}
  bookTick();draw();requestAnimationFrame(frame)
