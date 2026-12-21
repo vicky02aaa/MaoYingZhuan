@@ -5,10 +5,11 @@ def tile(files,w,cols):
  for i,f in enumerate(files):
   with Image.open(f+'.jpg') as p:out.paste(p.resize((w,h),Image.Resampling.LANCZOS),(i%cols*w,i//cols*h))
  return out
-files=['oldhub','newhub','oldbattle','newbattle','newpause','newelite']
+files=['oldpick','newpick','oldbattle','newbattle','newking','newfinal']
 tile(files,960,2).save('comparison.jpg',quality=94)
 tile(files,640,2).save('preview.jpg',quality=87)
 tile(files,300,2).save('mini.jpg',quality=78)
 import glob
 n=len(glob.glob('movie/*.jpg'))
 tile(['movie/'+str(i*n//30) for i in range(30)],384,5).save('motion.jpg',quality=84)
+tile(['movie/'+str(i*n//12) for i in range(12)],320,3).save('frames.jpg',quality=86)

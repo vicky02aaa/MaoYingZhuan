@@ -824,8 +824,8 @@ function draw(){
  const crowd=G.run&&b.enemy;
  $('troops').hidden=!crowd;document.querySelector('#hud .right').style.visibility=crowd?'hidden':'';
  $('quickSave').hidden=!(G.run&&performance.now()-G.savedAt<1350&&jDisk);
- if(G.run){const r=G.run;s=jStatus(r)+'　'+G.stage.name+'　'+G.title+'　击败 '+(r.kills+G.defeated)+'　复活 '+r.revive+(r.m===3?'　灯 '+r.lamp:'')+(r.m===4?'　'+['雷雨','减疗','疾行'][r.w%3]:'');write('time',timeJ(r));write('round','第 '+r.w+' 关');write('win0','');write('win1','');
- if(!crowd)document.querySelector('#hud .right .identity').textContent=G.title;
+ if(G.run){const r=G.run;s=jStatus(r)+'　'+(G.king?'万骨帝阙':G.stage.name)+'　'+G.title+'　击败 '+(r.kills+G.defeated)+'　复活 '+r.revive+(r.m===3?'　灯 '+r.lamp:'')+(r.m===4?'　'+['雷雨','减疗','疾行'][r.w%3]:'');write('time',timeJ(r));write('round','第 '+r.w+' 关');write('win0','');write('win1','');
+ if(!crowd)document.querySelector('#hud .right .identity').textContent=G.king?'玄狱霸皇 · 阎罗天':G.elite?'精英 · '+names[b.kind]:G.title;document.querySelector('#hud .right').classList.toggle('throne',!!G.king);
  if(crowd)$('troops').innerHTML='本波击败　'+G.defeated+' / '+G.total+'<small>'+guards[b.job]+'　'+b.life+' / '+b.maxHP+'</small>'
  }
  write('stats',(record?'● 录制 '+(tape.length/60).toFixed(1)+'s　':loop?'循环回放　':'')+(panel==='step'?'逐帧　. 前进　Esc 继续　│　':'')+s);

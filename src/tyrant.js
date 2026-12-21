@@ -74,7 +74,7 @@ function tigerBody(o,t){
  c.fillStyle='#090713aa';c.beginPath();c.ellipse(0,0,65,7,0,0,7);c.fill();
  if(phase===3){c.save();c.globalAlpha=.45;for(let j=0;j<18;j++){let x=-73+8*j;shape('#ff3c20',x,-34,x+f*9,-105-(t*1.4+j*27)%94,x+18,-42)}c.restore()}
  if(phase===3){
- c.save();c.translate(-24,-133+f*4);c.globalAlpha=.66; c.scale(1.05,.9);
+ c.save();c.translate(-47,-130+f*4);c.globalAlpha=.66; c.scale(1.05,.9);
  for(let side of [-1,1]){
  c.save();c.scale(side,1);
  shape('#421426',0,-55,45,-41,76,-67,67,-20,90,1,67,0,83,30,45,25,31,61,0,29);
@@ -120,7 +120,7 @@ function tigerBody(o,t){
  for(let j=0;j<3;j++){let a=j/4;stroke(gold,2,ex+(hx-ex)*a-2,ey+(hy-ey)*a-7,ex+(hx-ex)*a+3,ey+(hy-ey)*a+7)}
  orb(hx,hy,10,ink);orb(hx,hy,7,'#775041')
  }
- arm(29,-40,40,-23,x,y);
+ arm(29,-40,44,-23-prep*34,x,y);
  c.save();c.translate(x,y);c.rotate(theta);
  stroke(ink,8,-35,0,19,0);stroke(gold,4,-35,0,19,0);
  for(let i=-30;i<6;i+=6)stroke('#7d1b23',3,i,-2,i+3,2);
@@ -132,7 +132,7 @@ function tigerBody(o,t){
  for(let i=0;i<4;i++)stroke(gold,1.5,26+i*10,-8,31+i*10,1);
  if(prep>.4||phase===3){c.shadowColor='#ff4214';c.shadowBlur=14;stroke('#ffb755',3,21,9,83,7,106,0,118,-19);c.shadowBlur=0}
  c.restore();
- const grab=k===3?hit*76:0;
+ const grab=k===3?hit*101:0;
  if(!overhead||prep<.3)arm(-25,-45,-43,-11,-24+grab,2-21*hit);
  for(let j=0;j<3;j++)stroke(lit,2,-32+grab+j*6,6-21*hit,-28+grab+j*6,13-21*hit);
  for(let side of [-1,1]){
@@ -205,11 +205,11 @@ function emperorTick(g){
  if(!b.life){h.dead++;h.k=-1;h.stride=false;if(h.dead===1){kFx(g,'dark-explosion',b.x,308,1.15);g.shake=8}return}
  const frac=b.life/b.maxHP;
  if(!h.change&&h.phase<3&&frac<=(h.phase===1?.65:.30)){
- g.phase=++h.phase;h.change=63;h.k=-1;h.broken=0;h.guard=h.breakMax;h.stride=false;
+ g.phase=++h.phase;h.serial=0;h.change=63;h.k=-1;h.broken=0;h.guard=h.breakMax;h.stride=false;
  g.shake=8;kFx(g,'dark-explosion',b.x,310,1.16);
  g.fx('notice',b.x,130,1,2,h.phase===2?'镇狱魔君':'万妖之皇',58)
  }
- if(h.change){h.change--;h.wait=12;return}
+ if(h.change){h.change--;h.wait=12;if(!h.change&&h.phase===3)royalCast(g,9);return}
  if(h.broken){if(!--h.broken){h.guard=h.breakMax;h.wait=35}return}
  if(h.k<0){
  const dx=p.x-b.x;b.d=Math.sign(dx)||b.d;

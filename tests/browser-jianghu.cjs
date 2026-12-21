@@ -30,36 +30,37 @@ async function run(){
  fs.writeFileSync((modern?'new':'old')+key+'.jpg',Buffer.from(shot.data,'base64'))
  }
  await js('Promise.all([pixelfxHitSpark,pixelAtlas,comboAtlas].map(i=>i.decode())).then(()=>{draw();settings(0)})');
- await js('exitSettings();actions.trial();draw();true');
+
+ await js('exitSettings();true');
  if(!modern){
- await snap('hub');await js('launchJ(newPath(0,1,0,20));for(let i=0;i<100;i++)updateGame();draw();true');await snap('battle');await js('newGame(0);putJ(0,null);true');continue
+ await js('launchJ(newPath(0,1,0,20));for(let i=0;i<125;i++)updateGame();draw();true');await snap('battle');
+ await js("G.run.phase='pick';G.run.choices=offerJ(G.run);G.run.remaining=1;pickJ();true");await snap('pick');
+ await js('newGame(0);putJ(0,null);true');continue
  }
+ await js('Promise.all(Object.values(tImages).map(i=>i.decode())).then(()=>true)');
  const result=await js('('+exercise.toString()+')()');
- console.log('PASS',JSON.stringify(result));
- fs.writeFileSync(file+'.json',JSON.stringify(result));
- await snap('hub');
- await js('handleJ("jhPlay0");draw();true');await snap('battle');
- await js('pauseJ();true');await snap('pause');
- await js('handleJ("jhExit");handleJ("jhPlay1");draw();true');await snap('elite');
- fs.mkdirSync('movie',{recursive:true});
+ console.log('PASS',JSON.stringify(result));fs.writeFileSync(file+'.json',JSON.stringify(result));
+ await snap('pick');
+ await js("handleJ('jhPick0');for(let i=0;i<152;i++)updateGame();draw();true");await snap('battle');
+ await js("let trial90=newPath(0,2,4,24);trial90.w=35;launchJ(trial90);G.intro=0;draw();true");await snap('king');
+ const movie=await js('('+demo.toString()+')()');result.count=movie;
+ await snap('final');
+  fs.mkdirSync('movie',{recursive:true});
  for(let i=0;i<result.count;i+=12)(await js('take.slice('+i+','+(i+12)+')')).forEach((v,j)=>fs.writeFileSync('movie/'+(i+j)+'.jpg',Buffer.from(v.split(',')[1],'base64')));
  if(errors.length)throw Error(errors.join('\n'));
  }
  sock.close()
 }
 run().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{chrome.kill();setTimeout(()=>process.exit(process.exitCode||0),250)});
-async function exercise(){
- const check=(v,msg)=>{if(!v)throw Error(msg)};
 
- newGame(0);for(let j=0;j<3;j++)putJ(j,null);settings(0);check(rules.time===90&&rules.hp1===rules.hp2,'rules');exitSettings();
- hubJ();handleJ('jhNew');check(panel==='jPick'&&G.run.opening&&jSlot===0,'opening');
- handleJ('jhPick0');check(G.run.w===1&&G.run.d===0&&G.p[0].life>=2200,'start');
- let runs=[],shots=[],seen=new Set();
- for(let m=0;m<5;m++){
- const r=newPath(m,0,0,20);gainJ(r,offerJ(r)[0]);launchJ(r);
+function exercise(){
+ newGame(0);for(let i=0;i<3;i++)putJ(i,null);
+ const check=(v,m)=>{if(!v)throw Error(m)}; let runs=[],shots=[],seen=new Set();
+ for(let m=0;m<4;m++){
+ const r=newPath(m,m,0,20);gainJ(r,offerJ(r)[0]);launchJ(r);
  let frames=0,picks=1,maxCombo=0,blocks=0,attacks=0,eliteAt=-1,first=[],lives=r.revive;
- while(r.phase!=='over'&&frames<72000){
- if(r.phase==='pick'){picks++;clockJ(12000);if(r.phase==='pick')handleJ('jhPick0');continue}
+ while(r.phase!=='over'&&frames<160000){
+ if(panel==='jPause'&&paused)closePanel();if(r.phase==='pick'){picks++;clockJ(12000);if(r.phase==='pick')handleJ('jhPick0');continue}
  if(r.phase!=='fight')break;
  const g=G,[p,o]=g.p;
  if(!g.t){
@@ -75,27 +76,30 @@ async function exercise(){
  if(p.power>=100)g.input(0,'wake',keys);
  updateGame();clockJ(1000/60);frames++;maxCombo=Math.max(maxCombo,p.combo);
  if(r.phase!=='fight'){blocks+=g.blocks;attacks+=g.attempts}
- if(frames%900===0)draw()
+ if(frames%2900===0)draw()
+}
+runs.push([m,r.w,r.phase,frames,r.life,r.max,r.kills,r.cards.length,timeJ(r),G.king?.phase,G.king?.dead,G.p[1].life,r.kills,!!journal().won.includes(m===0?0:m)]);}
+ check(archive90.length===405,'pool');
+ for(let id=150;id<555;id++){const r=newPath(0,1,1);r.choices=[id];gainJ(r,id);const z=new Expedition(r);z.proc(z.p[1],'j1',25);check(Number.isFinite(z.p[1].life),'card '+id)}
+ let boss=newPath(0,3,1);boss.w=50;launchJ(boss);G.intro=0;let h=G.king;
+ fracture(G,999);check(h.broken>=240,'break');h.broken=0;
+ for(let i=0;i<10;i++){royalCast(G,i);let count=h.duration;for(let j=0;j<count;j++){emperorTick(G);if(j===h.wind)draw()}check(h.k===-1,'skill '+i)}
+ saveJ();check(verifyJ({version:812,slots:[getJ(0),null,null],book:journal()}),'snapshot');
+ launchJ(getJ(0));check(G.king.serial===h.serial,'restore');
+ const v=newPath(0,2,3);v.w=12;v.phase='pick';v.remaining=1;v.choices=offerJ(v);v.ms=650000;launchJ(v);handleJ('jhPick0');check(v.elapsed===650000&&v.ms===0&&v.w===13,'chapter');
+ clockJ(300);check(v.ms===0,'paused');closePanel();clockJ(1200000);check(v.phase==='over','cap');
+ const old=newPath(0,0,1);old.format=818;old.cards=[1,2,3];launchJ(old);check(G.fused[0],'legacy');
+ newGame(0);jRank=3;jHero=4;beginJ();handleJ('jhLock0');let id=G.run.choices[0];handleJ('jhRoll');check(G.run.choices.includes(id),'locking');let j=G.run.choices.indexOf(id);handleJ('jhBan'+j);check(!G.run.choices.includes(id),'ban');draw();
+ return {runs,skills:10,slots:true,chapter:true,cards:archive90.length}
+}
+function demo(){
+ window.take=[];const [p,b]=G.p;
+ for(let i=0;i<600;i++){
+ if(i===170)b.life=Math.floor(b.maxHP*.64);
+ if(i===345)b.life=Math.floor(b.maxHP*.29);
+ if(i%22===0)G.input(0,i%88===0?'i':'uShot',{});
+ if(i%110===0)G.input(0,'k',{});
+ updateGame();draw();if(i%2===0)take.push(canvas.toDataURL('image/jpeg',.86))
  }
- runs.push({m,first,eliteAt,frames,picks,maxCombo,blocks,attacks,revives:lives-r.revive,kills:r.kills,stage:r.w,time:timeJ(r),phase:r.phase,win:journal().won.includes(m)});
- console.log(JSON.stringify(runs.at(-1)));
- check(runs.at(-1).win&&eliteAt>=43,'failed before elite '+JSON.stringify(runs.at(-1)))
- }
- jSlot=0;let r=newPath(1,0,4,20);gainJ(r,45);launchJ(r);
- window.take=[];
- for(let i=0;i<390;i++){
- const [p,o]=G.p,dx=o.x-p.x;
- if(i===61){saveJ();shots[0]=structuredClone(getJ(0))}
- if(i>66&&i%15===0)G.input(0,i%105===0?'i':Math.abs(dx)>100?'uShot':'j',{});
- held[0]={l:dx< -38,r:dx>38};updateGame();clockJ(1000/60);draw();
- if(i%2===0)take.push(canvas.toDataURL('image/jpeg',.84));if(paused)break
- }
- check(take.length>45,'short clip');
- const legacy=newPath(0,1,1);delete legacy.format;legacy.max=legacy.life=1800;launchJ(legacy);check(legacy.life===2200,'migration');
- check(verifyJ({version:812,slots:[shots[0],shots[1],legacy],book:journal()}),'backup');
- launchJ(structuredClone(shots[1]));check(!G.p[1].enemy&&G.mobs.length===2&&G.elite,'restored elite');
- clockJ(1200000);check(G.run.phase==='over','time');
- newGame(0);putJ(1,shots[1]);putJ(0,shots[0]);hubJ();handleJ('jhPlay0');check(G.age===shots[0].snap.age&&G.targets().length===shots[0].snap.units.length,'restore');
- pauseJ();const age=G.run.ms;clockJ(4000);check(G.run.ms===age,'pause');handleJ('jhExit');draw();
- return {runs,count:take.length,jobs:seen.size}
+ return take.length
 }

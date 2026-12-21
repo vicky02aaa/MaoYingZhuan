@@ -299,3 +299,13 @@ body:not(.night) #stats{background:linear-gradient(90deg,#182826ea,#182826d9 70%
 #troops{position:absolute;right:2cqw;top:1.2cqw;background:#102630ed;color:#ffdeab;text-align:right;border-right:3px solid #d0a363;pointer-events:none;font-size:1.38cqw;padding:.6cqw 1cqw}
 #troops small{display:block;color:#9fd7ce;margin-top:.24cqw}
 #quickSave{position:absolute;right:1.8cqw;bottom:3.4cqw;color:#fff0bd;background:#102630de;border-radius:.4cqw;font-size:1.1cqw;padding:.4cqw .75cqw;pointer-events:none}
+
+#card .jCards article{background:linear-gradient(145deg,#172a33,#111820);border:1px solid var(--rare);border-radius:.56cqw;padding:.46cqw;box-shadow:inset 0 .26cqw var(--rare);min-width:0}
+#card .jCards article>button{width:100%;min-height:17cqw;gap:1cqw;background:transparent;border-color:transparent;padding:1.1cqw}
+#card .jCards article strong,#card .jCards article small:first-child{color:var(--rare)}
+#card .jCards article>div{display:flex;gap:.42cqw}
+#card .jCards article>div button{flex:1;display:block;padding:.34cqw;text-align:center;font-size:1.05cqw}
+#card .jCards article>button:hover{background:#fff1}
+#hud .throne .face,#hud .throne .meters,#hud .throne .skills{visibility:hidden}
+#hud .throne .hp i{background:linear-gradient(90deg,#ca2321,#ffbd53)}
+#hud .throne .identity{color:#ffd274}

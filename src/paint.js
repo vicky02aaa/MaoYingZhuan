@@ -384,7 +384,7 @@ function motionPose(p,t){
  if(p.dash&&p.dd!==p.d)x=-x;
  return [x,y,b,by,f,fy,f*.66+7,Math.min(-10+y*.4,fy-5),a,ay,u,uy,tilt]
 }
-function cat(p,t,ghost=false,alt=false){if(p.enemy){if(!ghost)littleCat(p,t);return}if(display.classic){classicActor(p,t,ghost,alt);if(!ghost&&strikeSlot[p.a]!=null){c.save();c.translate(p.x,p.y);c.scale(p.d,1);comboStroke(p,activeMove(p),strikeSlot[p.a]);c.restore()}}else celActor(p,t,ghost,alt)}
+function cat(p,t,ghost=false,alt=false){if(p.crown){if(!ghost)tigerBody(p,t);return}if(p.enemy){if(!ghost)littleCat(p,t);return}if(display.classic){classicActor(p,t,ghost,alt);if(!ghost&&strikeSlot[p.a]!=null){c.save();c.translate(p.x,p.y);c.scale(p.d,1);comboStroke(p,activeMove(p),strikeSlot[p.a]);c.restore()}}else celActor(p,t,ghost,alt)}
 function classicActor(p,t,ghost=false,alt=false){
  if(p.kind>=4)return legendBody(p,t,ghost,alt);
  if(p.a==='riposte'){
@@ -843,7 +843,7 @@ function render(g,debug,shake){
  const ultimate=display.effects&&display.flash&&g.effects.some(e=>e.type==='ultimate'&&e.n>10);
  const dim=()=>{if(ultimate)rect(-30,-20,710,410,'#07132072')};
  if(!g.stage){c.save();c.translate(18,0);c.scale(604/640,1)}
- if(g.stage){backdrop(g);dim();c.save();c.translate(320,220);c.scale(g.cam.z,g.cam.z);c.translate(-g.cam.x,-g.cam.y);platforms(g)}else if(display.wash){inkStage(g,t,pan);dim()}else{
+ if(g.stage){backdrop(g);dim();c.save();c.translate(320,220);c.scale(g.cam.z,g.cam.z);c.translate(-g.cam.x,-g.cam.y);platforms(g)}else if(g.king){imperialHall(t,g.king.phase);dim()}else if(display.wash){inkStage(g,t,pan);dim()}else{
  c.drawImage(scene,-6+Math.round(pan*.18),0,652,360);
  c.drawImage(forest,-15+Math.round(pan*.45),0,670,360);
  c.drawImage(bridge,0,0);
@@ -1104,7 +1104,7 @@ function render(g,debug,shake){
  c.restore()
  }
  if(g.run)g.paintWorld();
- if(g.stage){foreground(g);c.restore()}else {boundaryWalls(g);c.restore()}
+ if(g.stage){foreground(g);c.restore()}else {if(!g.king)boundaryWalls(g);c.restore()}
  if(!g.p.some(h=>h.a==='thunder'||h.a==='blaze'))for(const p of g.p)if(p.kind>=4)legendGauge(p,g.rows);else if(p.kind===2||p.kind===3){
    const x=p.i?433:207,y=g.rows?122:108,fire=p.kind===2,col=fire?'#ff9960':'#98f4ff';
    rect(x-54,y-12,108,16,'#070f20ed');glyph(fire?'炉心':'雷印',x-30,y,col,10);
