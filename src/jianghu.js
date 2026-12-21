@@ -74,7 +74,7 @@ class Expedition extends Duel{
  this.title=this.boss?lords[i]:this.elite?'精英 · '+names[i]:'清剿小兵';
  this.lampX=this.width/2-160;
  this.total=this.command?(this.elite?3:1):[5,7,9,10,12,0,28,34,0,0,42,49,0,56,60][r.w-1]+[0,5,0,2,1][r.m];
- this.sent=0;this.defeated=0;this.turn=88;this.drops=[];this.chainJ=0;this.attempts=0;this.blocks=0;
+ this.sent=0;this.defeated=0;this.turn=88;this.drops=[];this.chainJ=r.streak||0;this.chainTime=210;this.attempts=0;this.blocks=0;
  if(this.command){
  b.maxHP=b.life=Math.round((this.elite?720:r.w===roads[r.m][1]?2330:1490)*[1,1.14,1.36,1.58][r.d]);
  this.sent++;if(this.elite){this.spawn(1);this.spawn(2)}
@@ -116,7 +116,7 @@ class Expedition extends Duel{
  collect(o){
  if(o.paid)return;
  o.paid=true;this.defeated++;
- const p=this.p[0];this.chainJ=this.age<(this.chainTime||0)?this.chainJ+1:1;this.chainTime=this.age+260;
+ const p=this.p[0];this.chainJ=this.age<(this.chainTime||0)?this.chainJ+1:1;this.chainTime=this.age+320;
  this.drops.push({x:o.x,y:o.y-27,t:24});
  p.qi=Math.min(100,p.qi+2);if(this.defeated%3===0)this.heal(20);
  if(o.job===15){this.heal(65);chargeSoul(p,10)}
@@ -169,7 +169,7 @@ class Expedition extends Duel{
  }
  }
  snapJ(){
- const p=this.p[0],units=this.targets().map(o=>[o.job??-1,o.life,o.maxHP,o.x,o.wait||0]);
+ const p=this.p[0],units=[this.p[1],...this.mobs].filter(o=>o.life>0).map(o=>[o.job??-1,o.life,o.maxHP,o.x,Math.max(0,o.wait||0)]);
  return {age:this.age,sent:this.sent,dead:this.defeated,phase:this.phase,units,hero:[p.life,p.x,p.qi,p.beans,p.power,p.cd,p.escapeCD,p.extraCD],seed:this.seed}
  }
  restoreJ(s){
@@ -381,7 +381,7 @@ function saveJ(){
  r.saved=Date.now();putJ(jSlot,r);G.savedAt=performance.now()
 }
 function launchJ(r){
- if(!r.format){r.format=818;r.max+=400;r.life=Math.min(r.max,r.life+400);if(!r.d)r.revive=2}
+ if(!r.format){r.format=818;r.max=Math.min(4400,r.max+400);r.life=Math.min(r.max,r.life+400);if(!r.d)r.revive=2}
  if(!r.checkpoint)r.checkpoint={life:r.life,beans:r.beans,power:r.power,lamp:r.lamp};
   squads=null;trial=null;debug=false;clearReplay();G=new Expedition(r);G.sound=sound;heads();closePanel();saveJ();
  if(r.phase==='retry')return retryJ();
@@ -404,7 +404,7 @@ function checkJ(){
  if(!G.cleared||G.finalCut)return;G.boss=!!G.wasBoss;delete r.snap;delete r.checkpoint;
  enterJ('stars',0);
  if(G.boss){enterJ('boss',G.zone);enterJ('stars',1);if(journal().boss.length===10)enterJ('stars',4)}
- r.kills+=G.defeated;r.xp+=Math.min(55,G.defeated*3)+(G.boss?120:G.elite?88:42);
+ r.streak=G.chainJ;r.kills+=G.defeated;r.xp+=Math.min(55,G.defeated*3)+(G.boss?120:G.elite?88:42);
  if(r.w===roads[r.m][1])return finishJ(true,'通关 · '+roads[r.m][0]);
  const pool=treasure.map((_,i)=>i).filter(i=>!r.items.includes(i));
  r.found=-1;if(pool.length&&(G.boss||G.elite||G.rand()<.28)){r.found=pool[Math.floor(G.rand()*pool.length)];r.items.push(r.found);enterJ('loot',r.found)}
@@ -427,7 +427,7 @@ function retryJ(){
 }
 function validSnapJ(r){
  const s=r.snap,num=v=>Number.isFinite(v)&&v>=0&&v<1e10;
- if(r.saved!=null&&!Number.isFinite(r.saved)||r.checkpoint&&!['life','beans','power','lamp'].every(k=>num(r.checkpoint[k])))return false;
+ if(r.streak!=null&&!num(r.streak)||r.saved!=null&&!Number.isFinite(r.saved)||r.checkpoint&&!['life','beans','power','lamp'].every(k=>num(r.checkpoint[k])))return false;
  if(!s)return true;
  return [s.age,s.sent,s.dead,s.phase,s.seed].every(num)&&Number.isInteger(s.sent)&&s.sent<=70&&s.dead>=0&&Array.isArray(s.units)&&s.units.length>0&&s.units.length<=12&&s.units.length+s.dead===s.sent&&s.units.every((u,i)=>Array.isArray(u)&&u.length===5&&Number.isInteger(u[0])&&u[0]>=(i?0:-1)&&u[0]<20&&u.slice(1).every(num)&&u[1]>0&&u[1]<=u[2])&&Array.isArray(s.hero)&&s.hero.length===8&&s.hero.every(num)&&s.hero[0]>0&&s.hero[0]<=r.max&&s.hero[3]<=6
 }

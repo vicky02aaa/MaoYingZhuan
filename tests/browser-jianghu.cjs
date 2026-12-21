@@ -85,14 +85,15 @@ async function exercise(){
  window.take=[];
  for(let i=0;i<390;i++){
  const [p,o]=G.p,dx=o.x-p.x;
- if(i===53){saveJ();shots[0]=structuredClone(getJ(0))}
- if(i>60&&i%15===0)G.input(0,i%105===0?'i':Math.abs(dx)>100?'uShot':'j',{});
+ if(i===61){saveJ();shots[0]=structuredClone(getJ(0))}
+ if(i>66&&i%15===0)G.input(0,i%105===0?'i':Math.abs(dx)>100?'uShot':'j',{});
  held[0]={l:dx< -38,r:dx>38};updateGame();clockJ(1000/60);draw();
  if(i%2===0)take.push(canvas.toDataURL('image/jpeg',.84));if(paused)break
  }
  check(take.length>45,'short clip');
  const legacy=newPath(0,1,1);delete legacy.format;legacy.max=legacy.life=1800;launchJ(legacy);check(legacy.life===2200,'migration');
  check(verifyJ({version:812,slots:[shots[0],shots[1],legacy],book:journal()}),'backup');
+ launchJ(structuredClone(shots[1]));check(!G.p[1].enemy&&G.mobs.length===2&&G.elite,'restored elite');
  clockJ(1200000);check(G.run.phase==='over','time');
  newGame(0);putJ(1,shots[1]);putJ(0,shots[0]);hubJ();handleJ('jhPlay0');check(G.age===shots[0].snap.age&&G.targets().length===shots[0].snap.units.length,'restore');
  pauseJ();const age=G.run.ms;clockJ(4000);check(G.run.ms===age,'pause');handleJ('jhExit');draw();
