@@ -108,10 +108,10 @@
 
 遇到异常时，请在 [Issues](https://github.com/vicky02aaa/MaoYingZhuan/issues) 中附上游戏版本、浏览器、模式与难度、使用角色和复现步骤。截图或短视频有助于定位问题。
 
-[正式版单文件](dist/MaoYingZhuan-v0.10.1.html) · [历史发行版](https://github.com/vicky02aaa/MaoYingZhuan/releases) · [早期开发记录与构建说明](https://github.com/vicky02aaa/MaoYingZhuan/blob/6d97622f45642358ddebd69adde0c60704bf2909/README.md)
+[正式版单文件](dist/MaoYingZhuan-v0.10.1.html) · [历史发行版](https://github.com/vicky02aaa/MaoYingZhuan/releases)
 
 ### 从源码构建
 
-在仓库根目录执行 `python3 build.py` 生成离线 HTML。使用 Node.js 22 执行 `node tests/soul.cjs` 检查核心战斗逻辑。浏览器测试方法与覆盖范围见[验收报告](QA-v0.10.1.md)。
+在仓库根目录执行 `python3 build.py` 生成离线 HTML。使用 Node.js 22 执行 `node tests/soul.cjs` 检查核心战斗逻辑。
 
-[更新日志](CHANGELOG-v0.10.1.md) · [PixelFX 许可与署名](assets/PixelFX-LICENSE.txt) · [发行附件及校验值](https://github.com/vicky02aaa/MaoYingZhuan/releases/tag/v0.10.1)
+[PixelFX 许可与署名](assets/PixelFX-LICENSE.txt) · [发行附件及校验值](https://github.com/vicky02aaa/MaoYingZhuan/releases/tag/v0.10.1)
