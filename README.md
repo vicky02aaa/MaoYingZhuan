@@ -6,13 +6,32 @@
 
 东方武侠横版格斗游戏 · 单人闯关 · 本地双人对战 · 离线游玩
 
-[**下载 v0.10.1 正式版 · 凝神追影**](https://github.com/vicky02aaa/MaoYingZhuan/raw/refs/heads/main/dist/MaoYingZhuan-v0.10.1.html)　｜　[高清实机演示](https://github.com/vicky02aaa/MaoYingZhuan/releases/download/v0.10.0/highlights.mp4)　｜　[反馈问题](https://github.com/vicky02aaa/MaoYingZhuan/issues/new)
+[**下载 v0.10.1 正式版 · 凝神追影**](https://github.com/vicky02aaa/MaoYingZhuan/releases/download/v0.10.1/MaoYingZhuan-v0.10.1.html)　｜　[高清实机演示](https://github.com/vicky02aaa/MaoYingZhuan/releases/download/v0.10.1/showcase.mp4)　｜　[反馈问题](https://github.com/vicky02aaa/MaoYingZhuan/issues/new)
 
-<img src="docs/preview/duel.gif" width="528" alt="江湖冒险实机动图，绯月姬在敌群中连续出招">
+<img src="docs/preview/crowd.gif" width="576" alt="江湖冒险实机动图，绯月姬在敌群中连续出招">
 
 </div>
 
 下载单个 HTML 文件，用桌面版 Chrome 或 Edge 打开即可游玩，无需安装。若浏览器直接显示代码，请右键点击下载链接，选择「链接另存为」，保留 `.html` 后缀。
+
+## 十侠演武
+
+每位猫侠都有自己的五段普攻和远招。看清对手的落点，再决定是贴身追击，还是用一记远招封住去路。
+
+| 夜无痕 · 五段普攻 | 赤九 · 火焰远招 |
+| :---: | :---: |
+| ![夜无痕连续五次挥击，命中火花随刀锋迸开](docs/preview/basic.gif) | ![赤九平射火弹，再从上方落下火焰](docs/preview/range.gif) |
+| 连按 <kbd>J</kbd>，观察每一击的刀光和最后一击的击退。 | 先按 <kbd>U</kbd> 平射，再用 <kbd>W</kbd> + <kbd>U</kbd> 改变弹道。 |
+| **雪见 · 冰系派生** | **绯月姬 · 三段技** |
+| ![雪见在对手脚下凝出冰晶，向上炸开](docs/preview/branch.gif) | ![绯月姬近身穿刺、回身追击，绯色刀痕交叠](docs/preview/skill.gif) |
+| 用 <kbd>W</kbd> 或 <kbd>S</kbd> 搭配远招。近身时，下方向加远招会优先抓取。 | 连接三次 <kbd>I</kbd>，每段都可选上、中、下三路。试着在第二段改按 <kbd>W</kbd> + <kbd>I</kbd>。 |
+| **雷千绝 · 觉醒** | **无明斋 · 奥义** |
+| ![雷千绝觉醒，蓝紫电光环身，接突进追击](docs/preview/awake.gif) | ![无明斋在月下拔刀，剑光从命中点向四周裂开](docs/preview/ult.gif) |
+| 觉醒蓄满后按 <kbd>H</kbd>，震开身边的敌人。受击或被抓时也能发动。 | 攒够 4 豆后按 <kbd>O</kbd>。对手可以用虚化避开这一击。 |
+
+> 画面含快速闪光。实机以 v0.10.1 高画质录制，使用脚本设置站位、资源与出招时机。刀光、冰晶、雷电和命中火花均由游戏实时绘制。点击动图可单独观看。
+
+如果画面卡顿，打开「游戏设置 → 画面表现」，先试试「轻量 1×」。
 
 ## 初入江湖
 
@@ -43,13 +62,19 @@
 - **孤城夜守**　拦截破阵者，守住灯台。
 - **无常幻境**　在减疗、疾行与雷雨等变化中调整打法。
 
+### 终关 · 霸皇擒杀
+
+![霸皇在赤月下抓住玄藏并摔击，血条随攻击扣减](docs/preview/boss.gif)
+
+先看脚下的预警，再决定冲刺还是虚化。被抓住会进入连续受击演出，留着觉醒可以争取一次脱身机会。首领有多层气血，**进入首领战后无法回血**。
+
 ## v0.10.1 · 凝神追影
 
 **远招会在出手瞬间瞄准前方 220 个游戏单位内最近的敌人。** 即使背后有更近的敌人，也不会因为这次辅助瞄准而回头。直线弹道出手后不再跟踪，对手仍能跳开。
 
 ![远距瞄准动态示意，背后近敌不参与选敌，前方敌人跳起避开弹道](docs/preview/aim.svg)
 
-> 上图为 v0.10.1 机制示意。页面中的实机动图、视频及界面截图录自 v0.10.0。新版同时修正了部分远招在蓄力期间提前命中杂兵的问题。
+> 上图为 v0.10.1 机制示意。新版同时修正了部分远招在蓄力期间提前命中杂兵的问题。
 
 ## 默认键位
 
@@ -73,7 +98,7 @@
 
 ## 存档与更新
 
-在「江湖冒险」中选择「继续上次冒险」恢复进度。存档保存在本地，更换浏览器、移动游戏文件或清除浏览数据前，请先备份。
+在「江湖冒险」中选择「继续上次冒险」恢复进度。本地保存时会尝试保留上一份可读进度。备份与存档共用浏览器存储，更换浏览器、移动游戏文件或清除浏览数据前，请先备份。
 
 1. 在旧版「江湖冒险」中选择「导出存档」并保留备份。
 2. 打开新版 HTML，在「江湖冒险」中选择「导入存档」。
@@ -85,4 +110,8 @@
 
 [正式版单文件](dist/MaoYingZhuan-v0.10.1.html) · [历史发行版](https://github.com/vicky02aaa/MaoYingZhuan/releases) · [早期开发记录与构建说明](https://github.com/vicky02aaa/MaoYingZhuan/blob/6d97622f45642358ddebd69adde0c60704bf2909/README.md)
 
-部分命中特效使用 PixelFX 图集。早期构建说明对应当时的工程版本，游玩 v0.10.1 请使用本页顶部的正式版文件。
+### 从源码构建
+
+在仓库根目录执行 `python3 build.py` 生成离线 HTML。使用 Node.js 22 执行 `node tests/soul.cjs` 检查核心战斗逻辑。浏览器测试方法与覆盖范围见[验收报告](QA-v0.10.1.md)。
+
+[更新日志](CHANGELOG-v0.10.1.md) · [PixelFX 许可与署名](assets/PixelFX-LICENSE.txt) · [发行附件及校验值](https://github.com/vicky02aaa/MaoYingZhuan/releases/tag/v0.10.1)
