@@ -1,0 +1,63 @@
+name: Online gameplay check
+on:
+  push:
+    branches: [verify-pages-0101]
+permissions:
+  contents: read
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Confirm published game and test keyboard controls
+        run: |
+          npm install --no-save playwright-core
+          node <<'JS'
+          const {chromium}=require('playwright-core'), assert=require('node:assert/strict'),fs=require('node:fs');
+          (async()=>{
+            const browser=await chromium.launch({channel:'chrome',headless:true});
+            try{
+              const page=await browser.newPage({viewport:{width:1366,height:768}});
+              const errors=[];page.on('pageerror',e=>errors.push(e.message));
+              const url='https://vicky02aaa.github.io/MaoYingZhuan/';
+              let res;
+              for(let i=0;i<12;i++){
+                res=await page.goto(url);console.log('HTTP',res.status(),res.url());
+                if(res.ok())break;
+                await page.waitForTimeout(5000);
+              }
+              assert.equal(res.status(),200);
+              assert((await res.body()).equals(fs.readFileSync('dist/MaoYingZhuan-v0.10.1.html')));
+              await page.waitForFunction(()=>window.__omGame?.ready);
+              console.log('TITLE',await page.title());
+              await page.waitForFunction(()=>!__omGame.state().g.intro&&!__omGame.state().paused);
+              let x=await page.evaluate(()=>__omGame.state().g.p[0].x);
+              await page.keyboard.down('d');
+              await page.waitForFunction(x=>__omGame.state().g.p[0].x>x+3,x);
+              await page.keyboard.up('d');
+              for(const [key,action] of [['j','j1'],['u','shot']]){
+                await page.waitForFunction(()=>!__omGame.state().g.p[0].a);
+                await page.keyboard.press(key);
+                await page.waitForFunction(a=>__omGame.state().g.p[0].a===a,action);
+                console.log('KEY',key,action);
+              }
+              await page.keyboard.press('Escape');await page.waitForFunction(()=>__omGame.state().paused);
+              await page.keyboard.press('Escape');await page.waitForFunction(()=>!__omGame.state().paused);
+              await page.click('button[data-action="trial"]');
+              await page.getByText('新的冒险',{exact:true}).click();
+              await page.waitForFunction(()=>__omGame.state().g.run?.phase==='pick');
+              await page.keyboard.press('1');
+              await page.waitForFunction(()=>__omGame.state().g.run?.phase==='fight');
+              await page.reload();
+              await page.click('button[data-action="trial"]');
+              await page.getByText('继续上次冒险',{exact:true}).click();
+              await page.waitForFunction(()=>__omGame.state().g.run?.phase==='fight');
+              assert.deepEqual(errors,[]);
+              console.log('PASS online, binary parity, movement, attack, projectile, pause, resume, adventure, reward, reload, saved game');
+            }finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1})
+          JS
