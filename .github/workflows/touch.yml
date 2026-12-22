@@ -1,0 +1,39 @@
+name: Touch acceptance
+on:
+  push:
+    branches: [touch-v0110]
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Build
+        run: |
+          node --check src/mobile.js
+          node tests/soul.cjs
+          python3 build.py
+          cp *v0.11.0.html dist/MaoYingZhuan-v0.11.0.html
+          mkdir -p pics
+          npm install --no-save playwright
+          npx playwright install chromium webkit
+          mkdir -p ~/.local/share/fonts
+          curl -fsSL --retry 2 --max-time 45 https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf -o ~/.local/share/fonts/NotoSansSC-Regular.otf
+          fc-cache -f ~/.local/share/fonts
+      - name: Touch and keyboard
+        run: |
+          python3 -m http.server 8754 --bind 127.0.0.1 -d dist >/tmp/web.log 2>&1 &
+          node tests/mobile.cjs http://127.0.0.1:8754/MaoYingZhuan-v0.11.0.html
+      - name: Review
+        if: always()
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f pics dist/MaoYingZhuan-v0.11.0.html
+          git commit -m 'Record device screenshots and offline candidate'
+          git push origin HEAD:refs/heads/capture-$GITHUB_RUN_ID
