@@ -98,7 +98,7 @@ function update(){
   if(lit!==b.lit){b.lit=lit;b.classList.toggle('lit',!!lit)}
  }
  const [p,o]=G.p,a=p.show>=o.show?p:o,t=G.p[1-a.i];
- const info=editing?'拖动按键 · 点选调大小':G.intro?'':a.show?((G.mode===2?(a.i+1)+'P　':'')+a.combo+' 连击　'+a.sum+' 伤害'+(t.stun?'　硬直 '+t.stun+'F':'')):!G.mode&&p.a?G.timeline(p).phase:'';
+ const info=editing?'拖动按键 · 点选调大小':G.intro?'':a.show?((G.mode===2?(a.i+1)+'P　':'')+a.combo+' 连击　'+a.sum+' 伤害'+(t.stun?'　硬直 '+t.stun+'F':'')):!G.mode&&p.a?G.timeline(p).phase+(G.lab?.best?'　最高 '+G.lab.best:''):'';
  write('readout',info);
 }
 window.paintPad=update;
@@ -134,7 +134,7 @@ function closeEditor(save){
 }
 menu.onpointerdown=menu.onclick=e=>{
  e.stopPropagation();e.preventDefault();if(editing||paused||G.end)return;wasPaused=paused;clearInput();paused=editing=true;
- document.body.classList.add('arranging');editor.hidden=false;byId('alpha').value=config.alpha;selectButton(nodes[4]);update()
+ editor.classList.add('bottom');document.body.classList.add('arranging');editor.hidden=false;byId('alpha').value=config.alpha;selectButton(nodes[4]);update()
 };
 byId('alpha').oninput=e=>{config.alpha=+e.target.value;layout()};
 byId('diam').oninput=e=>move(selection,parseFloat(selection.style.left),parseFloat(selection.style.top),+e.target.value);
@@ -143,7 +143,7 @@ byId('defaultPad').onclick=()=>{config=reset();byId('alpha').value=config.alpha;
 byId('cancelPad').onclick=()=>closeEditor(false);byId('keepPad').onclick=()=>closeEditor(true);
 addEventListener('keydown',e=>{if(editing){e.stopImmediatePropagation();if(e.code==='Escape')closeEditor(false)}},true);
 function resize(){
- clearInput();drag=null;if(editing)closeEditor(false);
+ clearInput();drag=null;if(editing&&(innerHeight>innerWidth||(Math.min(innerWidth,innerHeight)>=580)!==side.includes('tablet')))closeEditor(false);
  if(innerHeight>innerWidth){
   if(!paused&&!G.end){portrait=true;paused=true}
  }else if(portrait){portrait=false;if($('veil').hidden)paused=false}

@@ -37,12 +37,12 @@ async function test(engine,full){
  const prev=await point(4);
  await page.mouse.move(prev.x,prev.y);await page.mouse.down();await page.mouse.move(width*.61,height*.64,{steps:5});await page.mouse.up();
  await page.locator('#alpha').evaluate(b=>{b.value=22;b.dispatchEvent(new Event('input'))});
- await page.tap('#keepPad');await page.reload();await key(4).waitFor();
+ await page.tap('#keepPad');await page.waitForSelector('#tune',{state:'hidden'});await page.reload();await key(4).waitFor();
  assert(Math.abs((await point(4)).x-width*.61)<3,'drag persistence');
  assert.equal(await page.evaluate(()=>document.getElementById('touch').style.getPropertyValue('--tone')),'0.22');
  await page.setViewportSize({width:height,height:width});await page.waitForSelector('#rotateHelp');
  await page.setViewportSize({width,height});await page.waitForTimeout(250);await key(4).waitFor();
- await page.tap('#arrange');await page.tap('#defaultPad');await page.tap('#keepPad');
+ await page.waitForFunction(()=>!paused);await page.waitForTimeout(350);await page.tap('#arrange');console.log('RESET',mode,await page.evaluate(()=>[paused,panel,document.getElementById('tune').hidden]));await page.tap('#defaultPad');await page.tap('#keepPad');
  assert(Math.abs((await point(4)).x-prev.x)<3,'reset');
  if(mode==='phone'){
  await page.setViewportSize({width:1024,height:768});await page.waitForTimeout(200);assert((await point(4)).x>840);
