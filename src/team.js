@@ -17,7 +17,7 @@ Object.assign(moves,{
  spark:[0,1,0,16,5,0,'落雷'],aidHit:[0,1,0,46,18,50,'援'],echo:[0,1,0,28,14,48,'影击'],duo:[11,6,30,260,36,120,'合击']
 });
 specials.push('palm','steam','quake','zip','cloud','bolt');
-const fields=['school','plates','forge','maxHP','fury','furyUsed','meter','stance','kind','power','life','guard','extraCD','cd','awake','snow','armor','count','snowCD','bonus'];
+const fields=['aspect','bladeForm','rime','shards','school','plates','forge','maxHP','fury','furyUsed','meter','stance','kind','power','life','guard','extraCD','cd','awake','snow','armor','count','snowCD','bonus'];
 function fighter(kind){return {school:0,plates:3,forge:0,fury:0,furyUsed:false,meter:0,stance:false,kind,power:0,life:BASE_HP,maxHP:BASE_HP,guard:100,extraCD:0,cd:0,awake:0,snow:0,armor:0,count:0,snowCD:0,bonus:0}}
 class Squad extends Arena{
  constructor(mode,rows,flat){
@@ -44,8 +44,8 @@ class Squad extends Arena{
   if(p.ninePending){p.cd=skillCooldown;p.ninePending=false}p.nine=null;
   let old=Object.fromEntries(fields.map(k=>[k,p[k]])),next=p.bench;
   const saved={beans:p.beans,qi:p.qi,empty:p.empty,gasTick:p.gasTick,duoCD:p.duoCD,escapeCD:p.escapeCD,x:p.x,y:p.y,d:p.d,ground:p.ground,jumps:p.jumps,airDash:p.airDash,combo:p.combo,sum:p.sum,show:p.show,buf:dead?[]:p.buf};
-  Object.assign(p,actor(p.i,next.kind,p.x),saved,next,{aspect:0,bladeForm:0,drawAt:null,windLink:false,iaiFollow:false,cut:null,bench:old,swap:360,tagging:0,usedQ:true,inv:dead?24:0,mark:0,extra:false,turned:false});
-  p.scroll=equipped[p.i][p.kind];
+  Object.assign(p,actor(p.i,next.kind,p.x),saved,next,{aspect:next.aspect||0,bladeForm:next.bladeForm||0,drawAt:null,windLink:false,iaiFollow:false,cut:null,bench:old,swap:360,tagging:0,usedQ:true,inv:dead?24:0,mark:0,extra:false,turned:false});
+  p.scroll=equipped[p.i][p.kind];if(p.awake){p.aspect=p.school||1;p.drawAt=this.t}
   if(p.bond==='02'&&p.crossed&&p.kind===2)p.bonus=1;
   p.crossed=false;
   if(!dead&&p.bond==='01')this.schedule(p,old.kind,p.x,p.y,9,67,p.d,true);
@@ -261,9 +261,9 @@ class Squad extends Arena{
  partyTick(){
   for(let p of this.p){
    for(let k of ['fury','swap','assist','wallTime','mark','snowCD'])if(p[k])p[k]--;
-   for(let k of ['fury','awake','snowCD'])if(p.bench[k])p.bench[k]--;
+   for(let k of ['fury','snowCD'])if(p.bench[k])p.bench[k]--;
    if(!this.p[1-p.i].stun&&!p.tagging&&!this.events.some(e=>e.p===p)){p.usedQ=p.usedE=false}
-   if(p.i&&this.mode===1&&p.power===100&&!p.awake&&(p.chain>=2||!p.a)&&this.t%9===0)this.input(1,'wake',{u:this.rand()<.5});
+   if(p.i&&this.mode===1&&(!this.run||!p.enemy&&!p.crown&&this.run.d>=2)&&p.power===100&&!p.awake&&(p.chain>=2||!p.a)&&this.t%9===0)this.input(1,'wake',{u:this.rand()<.5});
    if(this.rows&&p.i&&this.mode===1&&this.t%[170,100,53,41,30][this.tier??2]===0&&!p.a&&!p.stun){
     if(p.bench.life&&!p.duoCD)this.input(1,'duo');
     else if(p.bench.life&&!p.swap&&p.life<p.bench.life-160)this.input(1,'tag');

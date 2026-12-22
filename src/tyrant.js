@@ -232,7 +232,7 @@ function royalCast(g,k){
  if(k===4)add(b.x+40*d,r,0,6*d,92);
  if(k===5)add(p.x,50);
  if([10,11,14,15,20].includes(k))add(b.x+d*r*.64,r*.72);
- if([12,13].includes(k))add(p.x,r);
+ if([12,13].includes(k))add(p.x+(k===13&&g.habit?.lDash>1.5?48*g.habit.side||0:0),r);
  if(k===16){add(b.x+d*69,r);add(b.x-d*57,r,22)}
  if(k===17)for(let i=0;i<3;i++)add(b.x,r+55*i,i*25);
  if(k===18)for(let s of [-1,1])for(let i=0;i<3;i++)add(b.x+s*(165+i*100),r,i*15);
@@ -349,7 +349,16 @@ function fatePick(g,dx){
  let candidates=pool.filter(k=>throws912[k]&&(dist<110||[5,12,13,14,15].includes(k)));
  if(!candidates.length||g.rand()>[.21,.29,.36,.42][d])candidates=pool.filter(k=>!throws912[k]);
  if(!candidates.length)candidates=[4];
- const k=candidates[Math.floor(g.rand()*candidates.length)];
+ let k=candidates[Math.floor(g.rand()*candidates.length)];
+ const i=g.intent,v=g.habit||{};
+ if(d>=2&&i&&g.age>=i.at){
+ g.intent=null;
+ const options=({air:[12,20,6],catch:[3,10,11],evade:[13,8,4],rush:[5,14,4],turn:[16,6],close:[2,3,6]})[i.type];
+ if(g.age-i.at<48)k=options.find(n=>pool.includes(n))??k
+ }else if(d>=2&&g.rand()<.45){
+ const options=v.k>1.4?[12,20]:v.uShot>1.6?[5,14]:v.j>2?[3,10,2]:v.lDash>1.5?[13,8]:[];
+ k=options.find(n=>pool.includes(n))??k
+ }
  h.serial++;h.previous=k;return k
 }
 function fateHurt(g,n){
@@ -385,7 +394,33 @@ function fateGrapple(g){
 function mobFlash(g,o,x){
  const n=['sword-slash','double-slash','thrust','blunt-hit','dagger-flurry','spear-sweep','arrow','blunt-hit','burning','whip-crack','zap-hit','burning','ground-slam','hit-spark','blunt-hit','hit-spark','heavy-cleave','thrust','uppercut','dagger-flurry'][o.job]||'hit-spark';
  if(g.sparks.length>=10)g.sparks.shift();
- g.sparks.push({n,x:[6,7,8,9,10,11,12].includes(o.job)?x:o.x,y:309,t:0,z:o.rank90?.83:.56,d:o.d})
+ const k=o.job,ranged=[6,7,8,9,10,12].includes(k),d=o.d;
+ g.sparks.push({n:k===6?'hit-spark':n,x:ranged?x:o.x+9*d,y:o.y-(k===6?10:0),t:0,z:o.rank90?1.12:[.88,1,.87,.94,.86,1,.85,.9,.95,.85,.87,.92,1,.9,1,.93,1.1,1.05,.92,.9][k],d,job:k})
+}
+function legionFx(g){
+ for(const a of g.runes){
+ const o=a.src;if(!o||![6,7,8,9,10].includes(o.job))continue;
+ const k=o.job,u=cap(1-a.t/(a.max*.67),0,1);if(!u)continue;
+ const x=o.x+o.d*14,X=x+(a.x-x)*u,Y=o.y-19-([7,8].includes(k)?Math.sin(u*Math.PI)*47:0);
+ if(k===6)tSheet('arrow',X,Y,g.age,o.d,.87);
+ else{
+ c.save();c.translate(X,Y);c.rotate(u*15);c.fillStyle=['#827669','#fb571d','#c7a0ff','#ffdd88'][k-7];
+ if(k===9)for(let j=0;j<4;j++){c.rotate(Math.PI/2);c.fillRect(-1,-8,3,8)}
+ else{c.fillRect(-4,-5,8,10);c.fillStyle='#ffedb9';c.fillRect(-2,-4,3,2)}
+ c.restore()
+ }
+ }
+ for(const e of g.sparks){
+ const u=e.t/42;
+ if(e.ink||e.job===13||e.job===14||e.job===15){
+ c.save();c.globalAlpha=1-u;c.fillStyle=e.ink?'#1d1a2b':e.job===13?'#8affbc':'#ffc052';
+ for(let j=0;j<10;j++){const a=j*2.399,X=e.x+Math.cos(a)*u*44,Y=e.y-22+Math.sin(a)*u*26-u*14;c.fillRect(X,Y,3+j%4,3);if(e.job===13)c.fillRect(X+1,Y-2,2,7)}
+ if(e.job===14){c.strokeStyle='#ffe595';c.beginPath();c.ellipse(e.x,e.y-17,70*u,24*u,0,0,7);c.stroke()}
+ c.restore()
+ }
+ if(e.job===17)tSheet('burning',e.x+26*e.d,e.y-5,e.t,e.d,.85);
+ tSheet(e.n,e.x,e.y,e.t,e.d,e.z)
+ }
 }
 
 function fateOverlay(g){

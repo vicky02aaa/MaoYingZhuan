@@ -66,9 +66,9 @@ function viewSettings(){settings(1)}
 function bindings(message){settings(3,message)}
 function settings(tab=0,message=''){
  const back=paused&&!draft&&!['pause','train','step'].includes(panel)?Array.from($('card').childNodes):null;
- if(!draft)draft={r:{...rules},v:{...display,shake,enabled},b:bind.map(x=>x.slice()),side:0,origin:panel,back};
+ if(!draft)draft={face:structuredClone(faceConfig),group:faceGroup(G),r:{...rules},v:{...display,shake,enabled},b:bind.map(x=>x.slice()),side:0,origin:panel,back};
  const d=draft,{r,v,b,side}=d;d.tab=tab;
- const titles=['对战规则','画面表现','声音设置','按键映射'];
+ const titles=['对战规则','画面表现','声音设置','按键映射','战斗操控'];
  const fmt=(id,val)=>id==='time'?val?val+' 秒':'不限时':id==='tier'?temper[val]:id==='volume'?val+'%':val;
  const slider=(id,label,lo,hi,step,val=r[id])=>{
  const def=id==='volume'?75:baseRules[id],x=(def-lo)/(hi-lo);
@@ -84,10 +84,16 @@ function settings(tab=0,message=''){
  '<div class="flags">'+[['wash','水墨背景'],['classic','经典造型'],['effects','招式特效'],['depth','背景景深'],['shake','镜头震动'],['flash','闪光与抽色'],['large','大字模式']].map(x=>toggle(...x)).join('')+button('低刺激预设','cfg-calm')+'</div><small>低刺激预设关闭景深、震动、特效与闪光，保留必要战斗提示。</small>';
  if(tab===2)html='<div class="flags">'+toggle('enabled','游戏声音')+button('试听音效','cfg-test')+'</div>'+slider('volume','主音量',0,100,1,v.volume)+'<p>关闭声音会保留音量。试听使用当前草稿的音量。</p>';
  if(tab===3)html=choices([[0,'1P · 一方'],[1,'2P · 二方']],'side',side)+'<div class="binds">'+b[side].map((key,j)=>button(labels[j]+' <strong>'+keyName(key)+'</strong>','key'+side+j)).join('')+'</div><p id="msg" role="status">'+(message||'选择动作后按新键。重复键位自动交换，Esc 取消录入。')+'</p><div id="mouseChoices">'+[0,2,1,3,4].map(n=>'<button disabled data-action="mouse'+n+'">'+mouseNames[n]+'</button>').join('')+'</div>';
+ if(tab===4){
+ const f=d.face[d.group][side];
+ html=choices(['训练','人机','双人','队伍','江湖'].map((x,i)=>[i,x]),'group',d.group)+
+ choices([[0,'1P'],[1,'2P']],'side',side)+choices([[0,'经典自动'],[1,'同向辅助'],[2,'完全自由']],'face',f.mode)+
+ '<div class="flags">'+[['basic','普攻逐段转向'],['skill','技能逐段转向'],['air','空中转向'],['turn','冲刺结束回头']].map(([k,n])=>'<button class="flag" data-action="cfg-ff'+k+'" aria-pressed="'+f[k]+'">'+n+'<i></i></button>').join('')+'</div><small>辅助只在前方选敌。自由模式沿朝向出招，允许空挥。转向选项用于辅助和自由模式。2P 仅双人操控生效。</small>'
+ }
  dialog('settings','游戏设置','<section id="prefs"><aside><b>八 门</b>'+titles.map((name,i)=>button('<em>0'+(i+1)+'</em>'+name,'cfg-tab'+i,tab===i?'selected':'')).join('')+'</aside><article><h3>'+titles[tab]+'</h3>'+html+'</article></section>'+
  '<div class="prefFoot">'+button('重置本页','cfg-reset')+'<small id="dirty" role="status"></small>'+button('取消','cfg-exit')+button('保存设置','cfg-save','primary')+'</div>');
  function sync(){
-   const diff=JSON.stringify(r)!==JSON.stringify(rules)||JSON.stringify(b)!==JSON.stringify(bind)||JSON.stringify(v)!==JSON.stringify({...display,shake,enabled});
+   const diff=JSON.stringify(d.face)!==JSON.stringify(faceConfig)||JSON.stringify(r)!==JSON.stringify(rules)||JSON.stringify(b)!==JSON.stringify(bind)||JSON.stringify(v)!==JSON.stringify({...display,shake,enabled});
    $('dirty').textContent=diff?'有未保存的更改':'与已保存设置一致';
    if(!tab){
  $('detail').textContent='双方奥义斩杀线 '+r.hp1*.25+' / '+r.hp1*.30+'（常态 / 觉醒）　│　点击金线恢复默认';
@@ -114,7 +120,8 @@ async function configAction(key){
    rules={...r};Object.assign(display,nextView);shake=nextShake;enabled=soundOn;icon('sound',enabled?'sound':'mute');
    bind=b.map(a=>a.slice());guide();
    let ok=true;
-   try{localStorage.setItem('maoBout7',JSON.stringify({...rules,clockSchema:2}))}catch{ok=false}
+   faceConfig=d.face;
+   try{localStorage.setItem('maoFacing10',JSON.stringify(faceConfig));localStorage.setItem('maoBout7',JSON.stringify({...rules,clockSchema:2}))}catch{ok=false}
    const result=await Promise.all([keepView(),keyChange?save():true]);
    if(draft!==d)return;d.busy=false;
    if(!ok||result.includes(false)){$('dirty').textContent='已应用，部分设置仅本次有效';$('card').querySelector('[data-action=cfg-exit]').textContent='返回';return}
@@ -128,12 +135,16 @@ async function configAction(key){
  }
  if(key.startsWith('tab'))return settings(+key.slice(3));
 
- if(key.startsWith('quality'))v.quality=+key.slice(7);
+ if(key.startsWith('face'))d.face[d.group][d.side].mode=+key.slice(4);
+ else if(key.startsWith('group'))d.group=+key.slice(5);
+ else if(key.startsWith('ff')){const f=d.face[d.group][d.side],id=key.slice(2);f[id]=!f[id]}
+ else if(key.startsWith('quality'))v.quality=+key.slice(7);
  else if(key.startsWith('side'))d.side=+key.slice(4);
  else if(key==='reset'){
    if(!tab)d.r={...baseRules};
    if(tab===1)for(const k of Object.keys(v))if(!['volume','enabled'].includes(k))v[k]=defaultView[k];
    if(tab===2){v.volume=75;v.enabled=true}
+   if(tab===4)d.face[d.group][d.side]=faceDefault()[d.group][d.side];
    if(tab===3)d.b=def.map(a=>a.slice())
  }else if(key==='calm')v.depth=v.shake=v.effects=v.flash=false;
  else if(typeof v[key]==='boolean')v[key]=!v[key];

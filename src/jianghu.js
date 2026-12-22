@@ -56,7 +56,7 @@ class Expedition extends Duel{
  constructor(r){
  const i=r.m===2?(r.w+3)%10:(r.seed%10+r.w-1)%10;
  super(1,[r.h,i],false);
- this.run=r;this.seed=(r.seed+r.w*831)>>>0;this.zone=i;this.tier=Math.min(4,r.d+1+(r.w>=7?1:0));
+ this.run=r;this.seed=(r.seed+r.w*831)>>>0;this.zone=i;this.tier=r.d+1;
 
 
  this.left=Infinity;this.intro=42;this.age=0;this.phase=1;this.mobs=[];this.runes=[];this.lines=[];this.count=0;this.nextCast=155;
@@ -71,19 +71,20 @@ class Expedition extends Duel{
  Object.defineProperty(p,'iron',{configurable:true,get:()=>0,set(){}});
  Object.assign(p,{maxHP:r.max,life:r.life,beans:r.beans,power:r.power});
 
- this.left=Infinity;this.intro=this.run.w===1?60:26;this.p[0].x=this.width/2-48;
+ soulLoad(p,r.soul);this.woke=!!p.awake;
+ this.left=Infinity;this.intro=this.run.w===1?60:18;this.p[0].x=this.width/2-48;
  this.boss=r.d?masters90[r.d].includes(r.w):r.w>=7&&(r.m===2||r.w===length90(r)||r.w===10);
  this.elite=!this.boss&&(r.d?enemies90[r.d]:[6,9,13]).includes(r.w);
  this.command=this.boss||this.elite;
  this.title=this.boss?lords[i]:this.elite?'精英 · '+names[i]:'清剿小兵';
  this.lampX=this.width/2-160;
  enemyRoll90(this);this.groups=0;
- this.batches=r.d?[0,2+r.w%3,3+r.w%3,3+r.w%3][r.d]:0;
+ this.batches=r.d?[0,2+r.w%3,3+r.w%3,3+r.w%2][r.d]:0;
  this.batchSize=r.d?[0,8,9,8][r.d]+(r.m===1?1:0):0;
  this.total=this.command?(this.elite?2+(this.leaders||1):1):r.d?this.batches*this.batchSize:[5,7,9,10,12,0,28,34,0,0,42,49,0,56,60][r.w-1]+[0,5,0,2,1][r.m];
  this.sent=0;this.defeated=0;this.turn=88;this.drops=[];this.chainJ=r.streak||0;this.chainTime=210;this.attempts=0;this.blocks=0;
  if(this.command){
- b.maxHP=b.life=Math.round((this.elite?720:r.w===roads[r.m][1]?2330:1490)*[1,1.14,1.36,1.58][r.d]);
+ b.maxHP=b.life=Math.round((this.elite?756:r.w===roads[r.m][1]?2330:1490)*[1,1.14,1.36,1.58][r.d]);
  this.sent++;if(this.elite){
  this.spawn(1);this.spawn(2);
  if(this.leaders){
@@ -107,7 +108,7 @@ class Expedition extends Duel{
  else if(r.m===1&&r.w===1)x=p.x+(n%2?-1:1)*(104+Math.floor(n/2)*31);
  if(x<28||x>this.width-28)x=p.x-side*(100+n%5*30);
  const u=Object.assign(actor(1,0,cap(x,20,this.width-20)),fighter(0));
- const hp=Math.round((k>=16?189:93+k%5*8)*(1+r.d*.15+r.w*.009));
+ const hp=Math.round((k>=16?189:93+k%5*8)*(1+r.d*.15+r.w*.009)*[1.03,1.08,1.12,1.15][r.d]);
  this.mobs.push(Object.assign(u,{enemy:true,job:k,life:hp,maxHP:hp,wait:68+n%6*18-r.d*9,arrive:22,bench:fighter(0),helper:-1,bond:'',mark:0}));
  this.sent++
  }
@@ -123,19 +124,53 @@ class Expedition extends Duel{
  this.wins=[0,0];this.end=null;this.ai={};this.plan=0
  }
  hurt(p){return p.crown?[p.x-42,p.y-(p.crown.broken?113:161),84,p.crown.broken?113:161]:super.hurt(p)}
- input(i,key,held={}){if(!i&&this.king?.lock&&key!=='wake')return;super.input(i,key,held)}
+ forwardTarget(p,d){
+ const soft=faceRule(this,p).mode===1;
+ const score=o=>Math.abs(o.x-p.x)+Math.abs(o.y-p.y)*.7-(soft?((o===this.focus&&o.stun?65:0)+(o.wind?38:0)+(o.rank90?55:0)):0);
+ return this.targets().filter(o=>(o.x-p.x)*d>=0).sort((a,b)=>score(a)-score(b))[0]
+ }
+ input(i,key,held={}){
+ if(!i&&this.king?.lock&&key!=='wake')return;
+ const [p,b]=this.p;
+ if(!i&&this.run.d>=2&&!this.intro&&!this.end&&['k','uShot','o','j','lDash','i','escape'].includes(key))this.observe(key,held);
+ if(i||!manual(this,p)||this.freeze||this.slow||this.intro||p.stun||p.down||p.ice||p.toss||this.end||!b.enemy||!['uShot','o','i','j','extra'].includes(key))return super.input(i,key,held);
+ const dir=(+!!held.r- +!!held.l)||p.facing||p.d,z=this.forwardTarget(p,dir),old=this.swing;
+ const idx=this.mobs.indexOf(z);
+ if(idx>=0){this.mobs[idx]=b;this.p[1]=z}
+ super.input(i,key,held);
+ if(idx>=0&&old===this.swing){this.p[1]=b;this.mobs[idx]=z}
+ else if(z&&old!==this.swing)this.focus=z
+ }
  step(p,o,k){if(!p.crown)return super.step(p,o,k);p.a='';p.stun=p.toss=p.down=p.ice=p.inv=p.vx=p.vy=0;p.y=310;p.ground=true}
+ observe(key,held){
+ const d=this.run.d,b=this.p[1];if(!this.command||b.enemy||d<2)return;
+ const habit=this.habit??={};
+ for(const k of Object.keys(habit))habit[k]*=.86;
+ habit[key]=(habit[key]||0)+1;
+ if(held.l||held.r)habit.side=held.l?-1:1;
+ if(this.readAt>this.age||this.rand()>((this.boss?[.4,.7]:[.30,.55])[d-2]))return;
+ // 只记录敌人形成的应对意图，不暂存玩家指令。
+ this.intent={type:({k:'air',j:'close',i:'evade',o:'evade',escape:'turn',lDash:'catch',uShot:'rush'})[key],at:this.age+(d===3?6:11)};
+ this.readAt=this.age+(this.boss?[120,60]:[150,90])[d-2]
+ }
  think(){
- if(this.king)return {};
  const [p,o]=this.p,r=this.run;
- if(o.enemy||o.stun||o.a||o.ice||this.age<70)return {};
- const dx=p.x-o.x,d=Math.abs(dx),go={[dx>0?'r':'l']:true};
- if(d>70&&this.age%80<56)return go;
- if(this.age<this.turn||p.stun||p.down||p.show&&p.combo>=2&&this.age<(this.relax||0))return {};
- this.turn=this.age+[156,110,72,54][r.d]+Math.floor(this.rand()*45);
- if(d>90)return go;
- if(this.rand()<[.025,.055,.09,.13][r.d]){this.blocks++;return {s:true}}
- this.attempts++;this.input(1,this.boss&&this.rand()<.36?'i':'j',{});return {}
+ if(this.king||o.enemy||this.age<58)return {};
+ const i=this.intent,dx=p.x-o.x,dist=Math.abs(dx);
+ if(i&&this.age>=i.at&&!o.stun&&!o.down&&!o.a){
+ this.intent=null;
+ if(this.age-i.at<32){
+ const keys={[dx>0?'r':'l']:true};
+ if(i.type==='evade'&&!o.dc&&o.qi>=12)this.input(1,'lDash',keys);
+ else if(i.type==='rush'&&dist>90)this.input(1,o.dc?'uShot':'lDash',keys);
+ else if(dist<105)this.input(1,i.type==='catch'?'uShot':!o.cd?'i':'j',{...keys,u:i.type==='air',s:i.type==='catch'});
+ this.plan=4;return this.ai=keys
+ }}
+ if(o.show&&o.combo>=4&&!o.a&&!o.stun)return {};if(this.age<(this.restUntil||0)&&!o.stun&&!o.a)return {};
+ if(!o.a&&!o.stun&&this.plan<=1&&this.rand()>[.35,.60,.85,.98][r.d]){
+ this.restUntil=this.age+[36,22,12,6][r.d];return {}
+ }
+ return super.think()
  }
  collect(o){
  if(o.paid)return;
@@ -143,6 +178,7 @@ class Expedition extends Duel{
  const p=this.p[0];this.chainJ=this.age<(this.chainTime||0)?this.chainJ+1:1;this.chainTime=this.age+320;
  this.drops.push({x:o.x,y:o.y-27,t:24});
  p.qi=Math.min(100,p.qi+2);if(this.defeated%3===0)this.heal(20);
+ if(o.enemy){if(this.sparks.length>=16)this.sparks.shift();this.sparks.push({n:'blunt-hit',x:o.x,y:o.y,t:0,z:.84,d:o.d,ink:true})}
  if(o.job===15){mobFlash(this,o,o.x);this.heal(65);chargeSoul(p,10)}
  this.fx('hit',o.x,o.y-24,1,2,'',10)
  }
@@ -163,7 +199,7 @@ class Expedition extends Duel{
  let active=this.runes.filter(a=>a.src).length;
  for(const o of all){
  if(!o.enemy)continue;
- if(o.arrive>0){o.arrive--;continue}
+ if(o.followThrough)o.followThrough--;if(o.arrive>0){o.arrive--;continue}
  if(o!==this.p[1]){
  if(o.flash)o.flash--;if(o.ice){o.ice--;continue}
  if(o.stun)o.stun--;
@@ -176,6 +212,11 @@ class Expedition extends Duel{
  o.d=Math.sign(x-o.x)||o.d;o.walk+=.13;if(o.wind)o.wind--;
  if(!o.wind){
  let dir=dist>reach-5?o.d:dist<19?-o.d:0;
+ if(r.d&&reach<100&&!raid&&all.length>2&&o!==this.p[1]&&k%3===1){
+ const flank=cap(x+(this.p[1].x>x?-1:1)*(reach-9),22,this.width-22);
+ dir=Math.abs(flank-o.x)>7?Math.sign(flank-o.x):0
+ }
+ if(reach>100&&dist<65&&r.d>=2)dir=-o.d;
  if(k===15&&dist<90)dir=-o.d;
  if(k===4||k===19)dir=dist<78&&t%180<48?-o.d:dir;
  if(reach>100&&o.wait>60&&dist>70)dir=o.d;
@@ -185,9 +226,9 @@ class Expedition extends Duel{
  }
  if(--o.wait>0||t<this.turn||active>=limit||dist>reach||p.stun||p.down||p.life<r.max*.25&&t%160<90||k===15)continue;
  o.wait=[222,182,152,119][r.d]+Math.floor(this.rand()*85);
- this.turn=t+[72,55,38,25][r.d];this.attempts++;
+ this.turn=t+[70,51,36,23][r.d];this.attempts++;
  if(k===13||k===14){mobFlash(this,o,o.x);for(const z of all)if(z.enemy){if(k===13)z.life=Math.min(z.maxHP,z.life+16);else z.wait=Math.max(30,z.wait-25)}this.fx('notice',o.x,o.y-40,1,2,k===13?'回春':'鼓舞');continue}
- o.wind=k===12?90:reach>100?48:k===5?60:30;
+ o.wind=o.drawTime=k===12?90:reach>100?48:k===5?60:30;
  const target=reach>100||raid?x:o.x+o.d*reach*.58;
  this.danger(target,k===12?58:reach>100?26:reach*.78,o.rank90?65:k>=16?18:8+k%5,-1,o.wind);
  Object.assign(this.runes.at(-1),{src:o,raid});active++
@@ -195,7 +236,7 @@ class Expedition extends Duel{
  }
  snapJ(){
  const p=this.p[0],units=[this.p[1],...this.mobs].filter(o=>o.life>0).map(o=>[o.job??-1,o.life,o.maxHP,o.x,Math.max(0,o.wait||0),o.rank90?1:0,o.lastStand?1:0]);
- return {royal:this.king?[this.king.phase,this.king.guard,this.king.broken,this.king.serial]:null,groups:this.groups,affixes:this.affixes||[],age:this.age,sent:this.sent,dead:this.defeated,phase:this.phase,units,hero:[p.life,p.x,p.qi,p.beans,p.power,p.cd,p.escapeCD,p.extraCD],seed:this.seed}
+ return {soul:soulCopy(p),face:p.facing||p.d,royal:this.king?[this.king.phase,this.king.guard,this.king.broken,this.king.serial]:null,groups:this.groups,affixes:this.affixes||[],age:this.age,sent:this.sent,dead:this.defeated,phase:this.phase,units,hero:[p.life,p.x,p.qi,p.beans,p.power,p.cd,p.escapeCD,p.extraCD],seed:this.seed}
  }
  restoreJ(s){
  const [p,b]=this.p;
@@ -203,6 +244,7 @@ class Expedition extends Duel{
  this.groups=s.groups||1;if(s.affixes?.length)this.affixes=s.affixes.slice();
  this.turn=this.age+100;this.nextCast=this.age+155;
  [p.life,p.x,p.qi,p.beans,p.power,p.cd,p.escapeCD,p.extraCD]=s.hero;
+ soulLoad(p,s.soul);this.woke=!!p.awake;if(Math.abs(s.face)===1)p.d=p.facing=s.face;
  this.mobs=[];
  for(let [job,life,maxHP,x,wait,rank90,lastStand] of s.units){
  let o=job<0?b:Object.assign(actor(1,0,x),fighter(0),{enemy:true,job,bench:fighter(0),helper:-1,bond:'',mark:0});
@@ -289,7 +331,7 @@ class Expedition extends Duel{
  o.inv=o.toss=o.stun=0
  }
  if(p.i&&hp>o.life){
- const rate=(1-this.armor)*(this.affixes?.includes(0)&&p.life<p.maxHP*.4?1.4:1);
+ const rate=(o.chain>=3?.32:o.chain>=2?.58:1)*[1.05,1.10,1.15,1.20][this.run.d]*(1-this.armor)*(this.affixes?.includes(0)&&p.life<p.maxHP*.4?1.4:1);
  o.life=Math.max(0,hp-Math.ceil((hp-o.life)*rate));
  if(this.affixes?.includes(2))p.life=Math.min(p.maxHP,p.life+Math.round((hp-o.life)*.14))
  }
@@ -300,11 +342,11 @@ class Expedition extends Duel{
  }
  sweep(){
  const p=this.p[0],box=this.box(p);
- if(!p.a&&!p.stun&&!p.dash&&!this.moving){
+ if(!manual(this,p)&&!p.a&&!p.stun&&!p.dash&&!this.moving){
  const target=this.nearest(p.x);if(target&&Math.abs(target.x-p.x)<105)p.d=Math.sign(target.x-p.x)||p.d
  }
  for(const o of this.mobs)if(o.life){
- const cut=box&&(this.contact(o,box)||finishers.includes(p.a)||p.a==='slam'&&Math.abs(o.x-p.x)<112)&&o.lastSwing!==this.swing;
+ const cut=box&&(!manual(this,p)||(o.x-p.x)*p.d>=0||/^(slam|spin|wheel|scroll)/.test(p.a))&&(this.contact(o,box)||finishers.includes(p.a)||p.a==='slam'&&Math.abs(o.x-p.x)<112)&&o.lastSwing!==this.swing;
  if(cut){
  o.lastSwing=this.swing;const n=finishers.includes(p.a)?o.maxHP:Math.round(activeMove(p)[3]*.85)||30;
  this.damage(o,n);this.proc(o,p.a,n);o.stun=24;o.vx=p.d*2;o.vy=p.keys?.u||this.upJ||tierOf(p.a)===1?-4:0;
@@ -375,12 +417,12 @@ class Expedition extends Duel{
  this.runes=this.runes.filter(a=>{
  if(a.src&&(!a.src.life||a.src.stun||a.src.ice))return false;
  if(--a.t>0)return true;
- if(a.src)mobFlash(this,a.src,a.x);if(a.raid){r.lamp=Math.max(0,r.lamp-2);return false}
+ if(a.src){a.src.followThrough=15;mobFlash(this,a.src,a.x)}if(a.raid){r.lamp=Math.max(0,r.lamp-2);return false}
  if(a.src?.job===12)this.damage(a.src,999);
  const {x,k,atk}=a;this.fx('hit',x,282,1,b.kind,'',18);
  if(Math.abs(x-p.x)>a.r+9||p.inv||p.phaseTime||p.dodge||p.y<(k===6?0:243)||guardTier(this,p)>=4)return false;
  if(p.parry){p.beans=Math.min(6,p.beans+1);p.parry=0;return false}
- const n=Math.round(atk*(1-this.armor)*[1,1.24,1.8,2.25][r.d]*[.6,.86,1,1.24][r.d]*(p.hold?.18:1));
+ const n=Math.round(atk*(a.src?[1.03,1.08,1.12,1.16][r.d]:1)*(1-this.armor)*[1,1.24,1.8,2.25][r.d]*[.6,.86,1,1.24][r.d]*(p.hold?.18:1));
  p.life=Math.max(0,p.life-n);p.flash=4;chargeSoul(p,n*.02);
  if(!p.hold&&!p.iron&&!guardTier(this,p)&&!a.src){
  p.stun=Math.max(p.stun,7);if(k===4)p.ice=40;if(k===3)p.vy=-6;
@@ -422,8 +464,8 @@ class Expedition extends Duel{
  }
  for(const o of this.targets())if(o.enemy){
  if(o!==b)littleCat(o,this.t);
- c.fillStyle='#302432';c.fillRect(o.x-14,o.y-47,28,3);c.fillStyle=o.job>=16?'#ff8c60':'#ffce82';c.fillRect(o.x-14,o.y-47,28*o.life/o.maxHP,2)
- if(o.rank90)sign(o.x,o.y-59,'精英 · '+(this.affixes?.length?affix90[this.affixes[0]]:'护卫'),'#ffbc50');
+ c.fillStyle='#302432';c.fillRect(o.x-14,o.y-(o.giant?79:59),28,3);c.fillStyle=o.job>=16?'#ff8c60':'#ffce82';c.fillRect(o.x-14,o.y-(o.giant?79:59),28*o.life/o.maxHP,2)
+ if(o.rank90)sign(o.x,o.y-89,'精英 · '+(this.affixes?.length?affix90[this.affixes[0]]:'护卫'),'#ffbc50');
  }
  for(const d of this.drops){c.fillStyle='#ffe47b';c.beginPath();c.arc(d.x,d.y,3,0,7);c.fill()}
  if(this.chainJ>=5&&this.age<this.chainTime){c.save();c.font='bold 14px serif';c.fillStyle='#15262e';c.fillRect(p.x-50,p.y-103,100,22);c.fillStyle='#ffcf76';c.fillText(this.chainJ+'  '+(this.chainJ>=100?'天下无双':this.chainJ>=50?'一骑当千':this.chainJ>=30?'横扫千军':this.chainJ>=20?'所向披靡':this.chainJ>=10?'势如破竹':'连斩'),p.x,p.y-87);c.restore()}
@@ -441,7 +483,7 @@ class Expedition extends Duel{
  for(const l of this.lines){c.strokeStyle=l.color;c.lineWidth=2;c.beginPath();c.moveTo(l.x,l.y);c.lineTo(l.u,l.v);c.stroke()}
  pets90(this,p);
  for(const e of this.echoes){c.save();c.globalAlpha=.47;cat({...p,x:e.x,y:e.y,d:e.d,a:'j3',f:6},this.t,true);c.restore()}
- if(display.effects)for(const e of this.sparks)tSheet(e.n,e.x,e.y,e.t,e.d,e.z);
+ if(display.effects)legionFx(this);
  if(this.king)imperialEffects(this);
  c.restore()
  }
@@ -454,6 +496,7 @@ function saveJ(){
  r.saved=Date.now();putJ(jSlot,r);G.savedAt=performance.now()
 }
 function launchJ(r){
+ if(r.phase==='pick')r.remaining=1;
  if(!r.format){r.format=818;r.max=Math.min(4400,r.max+400);r.life=Math.min(r.max,r.life+400);if(!r.d)r.revive=2}
  if(r.format!==900){r.format=900;r.bans=[];r.noHP=r.rolls=r.elapsed=0;if(r.d)delete r.snap}
  if(!r.fate){r.fate=1;if((r.elapsed||0)+r.ms>=1200000)r.legacyClock=true;if(r.snap?.royal){const u=r.snap.units[0],total=fateTotal(r);u[1]=Math.max(1,Math.ceil(total*u[1]/u[2]));u[2]=total;r.prepared=true}}
@@ -485,8 +528,8 @@ function checkJ(){
  if(r.w===length90(r))return finishJ(true,'通关 · '+roads[r.m][0]);
  const pool=treasure.map((_,i)=>i).filter(i=>!r.items.includes(i));
  r.found=-1;if(pool.length&&(G.boss||G.elite||G.rand()<.28)){r.found=pool[Math.floor(G.rand()*pool.length)];r.items.push(r.found);enterJ('loot',r.found)}
- r.life=Math.min(r.max,p.life+Math.ceil(r.max*[.30,.15,.08,.05][r.d])+15*Math.min(1,G.mods[6]));r.power=p.power;r.beans=p.beans;
- r.remaining=1+Math.floor(r.xp/100);r.lv+=r.remaining-1;r.xp%=100;r.phase='pick';r.choices=offerJ(r);saveJ();pickJ()
+ r.life=Math.min(r.max,p.life+Math.ceil(r.max*[.30,.15,.08,.05][r.d])+15*Math.min(1,G.mods[6]));r.power=p.power;r.soul=soulCopy(p);r.beans=p.beans;
+ r.remaining=1;r.lv+=Math.floor(r.xp/100);r.xp%=100;r.phase='pick';r.choices=offerJ(r);saveJ();pickJ()
 }
 function pickJ(){
  const r=G.run;
@@ -496,7 +539,7 @@ function pickJ(){
  return '<article style="--rare:'+color+'">'+button('<small>0'+(i+1)+'　'+ranks90[a?.rank||0]+' · '+(a?groups90[a.group]:'旧传')+'</small><strong>'+cardJ(id)+'</strong><span>'+(a?.info||bonus[id%15])+preview+'</span><small>'+schools[k]+'　'+Math.min(n+1,5)+'/5　'+finalArts[k]+'<br>'+artsDesc[k]+'</small>','jhPick'+i,n===4?'evolve':'')+
  '<div>'+button(r.locked===id?'解锁':'锁定','jhLock'+i)+(r.bans.length<25?button('禁用','jhBan'+i):'')+'</div></article>'
  }).join('');
- dialog('jPick',r.opening?'开局赠礼 · 免费选一式':r.prize===2?'境主遗珍':r.prize?'精英秘藏':'参悟武学','<section class="jh"><p>'+jStatus(r)+'　气血 '+r.life+' / '+r.max+(r.found>=0?'　获得 '+treasure[r.found]:'')+'</p><div class="jCards">'+cards+'</div><p>按 1 / 2 / 3 选择　·　同脉五式融合，最多 '+[5,4,3,3][r.d]+' 脉　·　剩余 '+r.remaining+' 次　·　禁用仅本局有效</p></section>'+row(r.reroll?button('重抽 × '+r.reroll,'jhRoll'):'',button('保存并退出','jhExit')))
+ dialog('jPick',r.opening?'开局赠礼 · 免费选一式':r.prize===2?'境主遗珍':r.prize?'精英秘藏':'参悟武学','<section class="jh"><p>'+jStatus(r)+'　气血 '+r.life+' / '+r.max+(r.found>=0?'　获得 '+treasure[r.found]:'')+'</p><div class="jCards">'+cards+'</div><p>按 1 / 2 / 3 选择　·　同脉五式融合，最多 '+[5,4,3,3][r.d]+' 脉　·　本关仅选一次　·　禁用仅本局有效</p></section>'+row(r.reroll?button('重抽 × '+r.reroll,'jhRoll'):'',button('保存并退出','jhExit')))
 
 
 
@@ -511,6 +554,7 @@ function retryJ(){
 function validSnapJ(r){
  const s=r.snap,num=v=>Number.isFinite(v)&&v>=0&&v<1e10;
  if(r.streak!=null&&!num(r.streak)||r.saved!=null&&!Number.isFinite(r.saved)||r.checkpoint&&!['life','beans','power','lamp'].every(k=>num(r.checkpoint[k])))return false;
+ for(const v of [s?.soul,r.soul])if(v&&(!num(v.power)||v.power>100||!Number.isInteger(v.awake)||v.awake<0||v.awake>900))return false;
  if(!s)return true;
  return (!s.royal||Array.isArray(s.royal)&&s.royal.length===4&&s.royal.every(num)&&[1,2,3,4,5].includes(s.royal[0]))&&(!s.affixes||Array.isArray(s.affixes)&&s.affixes.every(i=>num(i)&&i<12))&&[s.age,s.sent,s.dead,s.phase,s.seed].every(num)&&Number.isInteger(s.sent)&&s.sent<=130&&s.dead>=0&&Array.isArray(s.units)&&s.units.length>0&&s.units.length<=15&&s.units.length+s.dead===s.sent&&s.units.every((u,i)=>Array.isArray(u)&&[5,7].includes(u.length)&&Number.isInteger(u[0])&&u[0]>=(i?0:-1)&&u[0]<20&&u.slice(1).every(num)&&u[1]>0&&u[1]<=u[2])&&Array.isArray(s.hero)&&s.hero.length===8&&s.hero.every(num)&&s.hero[0]>0&&s.hero[0]<=r.max&&s.hero[3]<=6
 }
@@ -576,7 +620,7 @@ function handleJ(s){
  if(s==='jhRoll'&&r.phase==='pick'&&r.reroll>0){r.reroll--;r.rolls++;r.choices=offerJ(r);saveJ();return pickJ()}
  if(s.startsWith('jhPick')&&r.phase==='pick'){
  gainJ(r,r.choices[id]);
- if(--r.remaining){r.choices=offerJ(r);saveJ();return pickJ()}
+ r.remaining=0;
  if(r.opening)delete r.opening;else{
  if(r.d>=2&&chapters90[r.d].includes(r.w)){r.elapsed=(r.elapsed||0)+r.ms;r.ms=0;r.lamp=100;r.reroll+=2;r.break90=true}
  r.w++
@@ -629,7 +673,10 @@ function readJ(){
 
 // 小兵按职业独立绘制，脚底为世界坐标锚点。
 function littleCat(o,t){
- const k=o.job,d=o.d||1,s=Math.sin(o.walk||0),a=o.wind?Math.min(1,o.wind/12):0;
+ const k=o.job,d=o.d||1,s=Math.sin(o.walk||0),wind=o.wind?1-o.wind/(o.drawTime||48):0,
+ strike=(o.followThrough||0)/15,a=o.wind?Math.min(1,wind*2):0,
+ heavy=[5,12,16,17].includes(k),sneak=[4,9,19].includes(k),rush=Math.sin(strike*Math.PI*.68),
+ breath=Math.sin(t*.074+k*2),gold='#ffc267',light='#fff3c6';
  const ink='#262231',paper='#fff1cd',fur=['#df995a','#e6c8a0','#707b85','#efe5d8','#665769'][k%5],
  robe=['#688576','#b84e32','#317e7c','#906638','#47516b','#96503c','#507842','#bd832c','#b14732','#613d74','#5b85a4','#72c2ba','#e34c38','#728742','#be8b30','#ecb437','#435769','#bf3d32','#735142','#45436e'][k];
  c.save();c.translate(o.x,o.y-(k===11?6+Math.sin(t/14)*3:0));c.scale(d,1);
@@ -637,30 +684,58 @@ function littleCat(o,t){
  function poly(col,...v){c.beginPath();c.moveTo(v[0],v[1]);for(let j=2;j<v.length;j+=2)c.lineTo(v[j],v[j+1]);c.closePath();c.fillStyle=col;c.fill();c.stroke()}
  function dot(x,y,r,col){c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=col;c.fill();c.stroke()}
  function line(col,w,...v){c.beginPath();c.moveTo(v[0],v[1]);for(let i=2;i<v.length;i+=2)c.lineTo(v[i],v[i+1]);c.strokeStyle=col;c.lineWidth=w;c.stroke();c.lineWidth=1.35;c.strokeStyle=ink}
+ c.scale([1,.99,.94,1.07,.9,1.24,.94,.8,1.12,.89,.95,.95,.9,1.07,1.04,.83,1.26,1.12,1,.96][k],k===7||k===15?.86:heavy?1.13:1.04);
  if(o.giant)c.scale(1.25,1.25); if(o.arrive){c.globalAlpha=1-o.arrive/30;c.translate(0,-o.arrive*.6)}
- if(o.stun)c.rotate(-.27);
+ if(o.stun)c.rotate(o.y<305?-.8:-.31);
+ else c.rotate((sneak?.17:0)-a*(heavy?.28:.12)+rush*(k===2||k===17?.34:.23)+(k===3?.14*breath:0));
+ if(o.rank90){for(let j=0;j<6;j++){const u=(t+j*10)%60;c.fillStyle=j%2?'#fe673c':'#ffcb50';c.fillRect(Math.sin(j*2.6+u/28)*20,-u*.89,2,4)}}
+ if(k===11){c.globalAlpha*=.87;for(let i=0;i<3;i++)dot(-15-i*4,-18-6*i+breath*2,2,'#7afaf1')}
+ if(k===19||k===1||k===17||k===4)for(let j=0;j<2;j++)poly(k===19?'#914fd0':k===4?'#56587a':'#da4528',-4,-22,-17,-24+j*3,-34+6*j,-31+8*j+breath*4,-20,-19+j*4,-6,-17);
+ if(k===6){line(ink,7,-14,-12,-8,-28);for(let i=0;i<3;i++){line(gold,1,-12,-18,-9+4*i,-39);line(light,2,-9+4*i,-39,-11+4*i,-36)}}
+ if(k===13){poly('#906139',-22,-24,-7,-24,-9,-6,-20,-6);for(let i=0;i<4;i++){line(gold,1,-21,-22+i*4,-9,-22+i*4);poly('#69a254',-15,-23,-24+5*i,-35-i%2*4,-12,-26)}}
+ if(k===8||k===12){line('#6c3c22',2,-14,-19,-17,-33,-21,-35);dot(-21,-35,3+breath,'#ff7927');dot(-21,-35,1,light)}
+ if(k===15){dot(-12,-16,11,'#d99731');line(gold,3,-16,-25,-8,-25);dot(-14,-13,4,light)}
+ 
  line(ink,5,-6,-10,-14,-8,-19,-12+s*2,-19,-16+s*2);line(fur,2.8,-6,-10,-14,-8,-19,-12+s*2,-19,-16+s*2);
- for(let side of [-1,1])line(ink,4,side*4,-8,side*(6+s*3),-2);
- c.translate(0,o.stun?2:Math.abs(s)*1.5);
- if([3,8,13,15].includes(k)){dot(-10,-15,k===15?10:7,k===8?'#d44e2e':'#cb944f');line(paper,2,-15,-18,-6,-18)}
+ for(let side of [-1,1]){
+ const x=side*6+s*4+side*rush*4,y=-2-Math.max(0,side*s*3);
+ line(ink,5,side*4,-10,x,y,x+3,y);line(robe,2,side*4,-9,x,y-2)
+ }
+ c.translate(0,o.stun?2:Math.abs(s)*1.5+breath*.55+2*a);
+ if([3,8].includes(k)){dot(-10,-15,k===15?10:7,k===8?'#d44e2e':'#cb944f');line(paper,2,-15,-18,-6,-18)}
  if(k===12)for(let j=0;j<3;j++)poly('#e75532',-16+j*4,-12,-17+j*4,-27,-13+j*4,-27,-12+j*4,-12);
  poly(robe,-6,-23,6,-23,11,-5,-10,-5);line('#ffdd92',1.7,-5,-22,4,-12,7,-20);line(ink,3,-8,-10,8,-10);
  if(k===16||k===17)for(let j=0;j<3;j++)line('#d7a96a',1,-7,-17+j*4,7,-17+j*4);
+ if(heavy||k===18)for(let side of [-1,1]){poly('#423b45',side*4,-24,side*12,-24,side*16,-16,side*5,-18);line(gold,1.5,side*6,-20,side*15,-18)}
+ if(k===10||k===11)poly(robe,-8,-19,-16,-3,-4,-6,1,-3,7,-7,13,-4,7,-19);
  poly(o.flash?'white':fur,-10,-30,-11,-40,-4,-35,4,-35,11,-40,10,-28,8,-22,0,-20,-9,-23);
  poly(paper,-5,-26,2,-25,9,-27,7,-23,1,-22);
  line(ink,1.9,-4,-30,-1,-29,0,-28);line(ink,1.9,6,-29,9,-30);
- if([0,6,10,13].includes(k))poly(k===10?'#304b67':'#dcae5b',-16,-32,-1,-43,16,-32);
- else if(k>=16)poly(robe,-13,-29,-9,-39,0,-43,10,-38,13,-29,1,-33);
- else line(robe,3,-18,-29-s*3,-8,-33,9,-33);
+ if(k===0||k===13){poly('#d5a357',-20,-30,-2,-45,19,-31,3,-29);for(let j=-2;j<3;j++)line('#805035',1,-2,-43,j*8,-31);line(light,1,-17,-31,15,-31)}
+ else if(k===10){poly('#303b55',-12,-32,-8,-41,-10,-46,8,-46,7,-38,13,-33);line(gold,2,-7,-39,7,-39);poly(gold,-2,-38,5,-38,4,-26,-1,-26);line('#c83421',1,0,-34,3,-33,1,-30)}
+ else if(k===16||k===17){poly('#252636',-14,-24,-10,-38,0,-43,11,-39,15,-25,8,-30,-9,-30);line(gold,2,-12,-31,12,-31);poly(k===17?'#ff562e':gold,-2,-32,-14,-46,-3,-40,1,-34,13,-47,10,-38,3,-32)}
+ else if(k===6){line('#883723',2,-10,-32,11,-33);poly('#f3eee0',-7,-31,-18,-47,-10,-44,-5,-36)}
+ else if(k===18){for(let i=0;i<3;i++)line(light,2,-10,-35+i*3,9,-31+i*3)}
+ else if(k===3){line(ink,2,-15,-29,-7,-32,4,-31,12,-29);line('#ac3720',2,-7,-26,0,-25)}
+ else if(k===11){poly('#73ece0',-14,-30,-6,-41,1,-47,6,-39,13,-31);line(light,1,-11,-30,11,-30)}
+ else if(k===5||k===14){poly('#62514b',-13,-30,-12,-36,0,-41,12,-36,13,-30);line(gold,2,-12,-31,11,-31);dot(0,-35,2,gold)}
+ else line(robe,4,-15,-31-s*2,-8,-33,9,-33);
+ dot(8,-29,1,sneak?'#ff4f46':light);
  if([4,9,19].includes(k))poly(robe,-10,-27,10,-27,5,-20,-5,-20);
- c.save();c.translate(9,-15);c.rotate(a?-.68:Math.sin(t*.09+k)*.07);
+ if(k===4||k===19)poly('#bfa5e8',-7,-15,-24,-23,-20,-17,-8,-12);
+ if(k===3){dot(-9,-15,4,'#ae4321');dot(-10,-20,3,'#ea7626')}
+ c.save();c.translate(9-a*4+rush*([2,17,3].includes(k)?12:5),-15-3*a);
+ c.rotate(Math.sin(t*.09+k)*.075-a*([2,17].includes(k)?.16:k===6?.02:heavy?1.26:.84)+rush*(k===6?.06:k===2||k===17?.32:.89));
  if([0,1,4,16,18,19].includes(k)){
- const len=[18,23,0,0,12][k]||21;poly(k===0?'#d79b51':'#e0edef',1,-1,len,-14,len-4,-5,2,2);line('#e3b45a',2,1,-5,5,3);
- }else if([2,5,17].includes(k)){line('#663927',3,-10,6,24,-9);if(k!==5)poly('#d3e9e9',20,-11,32,-13,23,-6);if(k===17)line('#ff422a',3,18,-6,8,-12)}
- else if(k===6||k===7){line('#b88a4b',2,2,-13,10,-2,2,10);line(paper,1,2,-13,2,10)}
+ const len=[23,25,0,0,14][k]||(k===16?32:k===18?13:21);line(ink,4,-3,3,4,-3);line(gold,2,-1,-7,6,3);poly(k===0?'#d79b51':'#e0edef',1,-1,len,-14,len-4,k===1||k===16?1:-5,2,2);line('#e3b45a',2,1,-5,5,3);
+ }else if([2,5,17].includes(k)){line('#663927',3,-10,6,24,-9);if(k===5){line(ink,6,14,-5,28,-11);line(gold,2,21,-6,19,-11)}if(k!==5)poly('#d3e9e9',20,-11,32,-13,23,-6);if(k===17)line('#ff422a',3,18,-6,8,-12)}
+ else if(k===7){line(paper,1,0,0,12*Math.cos(t*.2),-12*Math.sin(t*.2));dot(12*Math.cos(t*.2),-12*Math.sin(t*.2),3,"#929493")}
+ else if(k===6){line(gold,1,-6*a,-2,18,-2);line('#b88a4b',2,2,-13,10,-2,2,10);line(paper,1,2,-13,2,10)}
  else if(k===9)poly('#b39ff9',0,-1,6,-9,7,-3,13,1,6,2,2,8);
+ else if(k===13){line('#754637',2,1,10,6,-19);dot(6,-19,4,'#a8ffab')}
+ else if(k===11){line(ink,2,0,4,4,-16,12,-19);line(gold,1,12,-19,12,-12);dot(12,-6,7,'#75fffa');line('#327a78',2,7,-11,17,-11);line(gold,2,12,0,12,6)}
+ else if(k===14){dot(6,-4,11,'#ce9137');dot(6,-4,8,gold);dot(6,-4,4,'#7e3721');line('#ead4b0',2,-4,4,14,-10)}
  else if(k===10)poly('#ffdb79',2,-9,9,-7,6,4,0,3);
- else if(k===11||k===14){dot(6,-3,7,k===11?'#b4ffde':'#f2c359');dot(6,-3,3,'#b07638');if(k===11)line('#e95229',2,6,4,6,10)}
  else dot(5,-2,4,k===3?'#992d20':robe);
  dot(1,0,3,fur);c.restore();
  if(o.wind){line('#ffca45',3,0,-53,0,-49);dot(0,-45,1.3,'#ffca45')}

@@ -5,7 +5,7 @@ const groups90='根骨 普攻 远招 九式 奥义 觉醒 身法 元素 召唤 �
 const trigger90=['破甲','回春','聚气','追刃','御身','牵引','霜封','雷弧','燃印','追魂','凝神','乱舞','血刃','飞星','震退','归元','共鸣','固守'];
 const effect90=['削防并增伤','治疗','恢复气','追斩近敌','恢复格挡','吸附群敌','冻结','弹射雷击','点燃','斩杀残血小兵','积攒觉醒','残影齐攻','吸血斩','飞剑贯穿','震飞周围小兵','缩短技能冷却','额外元素附印','恢复格挡值'];
 const bases90=['强身散','固元丹','洗髓丹','龙血丹','金刚不坏','九转还魂丹','天命之躯','玉髓丹'];
-const hp90=[50,70,100,150,220,300,0,120];
+const hp90=[50,70,100,150,220,250,0,120];
 const styles90=['斩','破','流','疾','极'];
 const archive90=[];
 for(let [group,n] of [8,7,7,9,5,5,4,8,5,7,10,6].entries()){
@@ -20,7 +20,7 @@ for(let [group,n] of [8,7,7,9,5,5,4,8,5,7,10,6].entries()){
  let info=when+'每 '+gap+' 次 · '+effect90[fx];
  if(group===0){
  rank=i===0?Math.min(j,6):rank;title=i===0?bases90[j]:['','锋芒','磐石','会心','吐纳'][i]+' · '+bases90[j];
- info=i===0?'最大气血 '+(j===6?'+12%':'+'+hp90[j]+(j===4?' · 减伤 3%':'')):['','增伤 '+(4+j)+'%','减伤 '+(2+j*.5)+'%','暴击率 +'+(4+j)+'%','每秒回气 '+(2+j)][i]
+ info=i===0?'最大气血 '+(j===6?'+10%':'+'+hp90[j]+(j===4?' · 减伤 3%':'')):['','增伤 '+(4+j)+'%','减伤 '+(2+j*.5)+'%','暴击率 +'+(4+j)+'%','每秒回气 '+(2+j)][i]
  }
  if(group===7){title=elements[j]+'印 · '+trigger90[fx];info=elements[j]+'印 · '+info}
  if(group===8)title=['玄狐','白虎','朱雀','苍鹰','雪狼'][j]+' · '+trigger90[fx];
@@ -43,7 +43,7 @@ function reward90(r){
  function take(fn,min=0){
  let options=pool.filter(a=>fn(a)&&!res.includes(a.id)&&a.rank>=min);
  if(!options.length)options=pool.filter(a=>!res.includes(a.id));
- let weights=options.map(a=>[42,27,16,9,4,1.5,.5][a.rank]*Math.pow(1+r.w*.006+r.d*.07+(r.prize||0)*.18,a.rank)*(a.kind===r.h?1.4:1));
+ let weights=options.map(a=>[42,27,16,9,4,1.5,.5][a.rank]*Math.pow(1+r.w*.006+Math.min(.16,(r.lv-1)*.018)+r.d*.07+(r.prize||0)*.18,a.rank)*(a.kind===r.h?1.4:1));
  let roll=random()*weights.reduce((u,v)=>u+v,0);
  res.push(options[weights.findIndex(x=>(roll-=x)<=0)]?.id??options[0].id)
  }
@@ -54,7 +54,7 @@ function reward90(r){
  if(r.locked!=null&&!res.includes(r.locked))res[2]=r.locked;
  return res
 }
-function fateHP(r,a){return Math.max(r.max,Math.min([2400,2200,2500,2800][r.d],r.max+(a.j===6?Math.floor(r.max*.12):hp90[a.j])))}
+function fateHP(r,a){return Math.max(r.max,Math.min([2400,2200,2500,2800][r.d],r.max+(a.j===6?Math.floor(r.max*.10):hp90[a.j])))}
 function learn90(r,id){
  const a=relic90(id);r.noHP=r.choices.some(hpCard)?0:(r.noHP||0)+1;delete r.locked;
  if(hpCard(id)){
@@ -74,7 +74,7 @@ function equip90(g){
  }
  if(a.group===11&&!a.i)g.rules90.push(a.j)
  }
- g.armor=Math.min([.35,.30,.25,.20][g.run.d],g.armor+(g.run.items.includes(1)?.12:0));g.strength=Math.min(.6,g.strength);g.crit=Math.min(.4,g.crit);g.icd={};
+ g.armor=Math.min([.30,.25,.20,.15][g.run.d],g.armor+(g.run.items.includes(1)?.12:0));g.strength=Math.min(.5,g.strength);g.crit=Math.min(.35,g.crit);g.icd={};
  g.counts=Array(12).fill(0);g.echoes=[];g.blades=[]
 }
 function activate90(g,a,o){
@@ -101,7 +101,7 @@ function activate90(g,a,o){
  case 0:o.guard=Math.max(0,o.guard-v);g.damage(o,v);break;
  case 1:g.heal(v);break;
  case 2:p.qi=Math.min(100,p.qi+Math.ceil(v/3));break;
- case 3:g.ray(p.x,p.y-30,g.nearest(p.x),v*2);break;
+ case 3:g.ray(p.x,p.y-30,g.nearest(p.x),Math.round(v*1.76));break;
  case 4:p.guard=Math.min(100,p.guard+v);break;
  case 5:for(const z of h)if(!z.crown&&!z.rank90)z.x+=Math.sign(p.x-z.x)*Math.min(v*2,Math.abs(z.x-p.x));break;
  case 6:if(!o.crown&&!o.rank90)o.ice=Math.max(o.ice,v);else fracture(g,9);break;
@@ -123,7 +123,7 @@ function echo90(g,o,n){
 }
 function onStrike90(g,o,action,n){
  const p=g.p[0],skill=tierOf(action)===1;
- const bonus=Math.min(.6,g.strength+(g.rules90.includes(3)?.5*(1-p.life/p.maxHP):0))+(g.rand()<g.crit?.4:0);
+ const bonus=Math.min(.5,g.strength+(g.rules90.includes(3)?.5*(1-p.life/p.maxHP):0))+(g.rand()<g.crit?.35:0);
  if(bonus)g.damage(o,n*bonus);
  const events=[melee(action)?1:action==='shot'?2:skill?3:finishers.includes(action)?4:11,11];
  if(p.awake)events.push(5);if(skill)events.push(10);if(g.affinity.length)events.push(7);
@@ -151,7 +151,7 @@ function passives90(g){
  g.echoes=g.echoes.filter(a=>--a.t>0);
  for(const a of g.boons){
  if(a.group===6&&p.dash&&!g.lastDash)activate90(g,a,o);
- if([8,9].includes(a.group)&&t%(180+a.j*30)===0){g.ray(p.x,p.y-50,o,25+a.rank*8);activate90(g,a,o)}
+ if([8,9].includes(a.group)&&t%(180+a.j*30)===0){g.ray(p.x,p.y-50,o,Math.round((25+a.rank*8)*.90));activate90(g,a,o)}
  }
  g.lastDash=p.dash;
  if(g.rules90.includes(1)&&t%300===0)echo90(g,o,61)
@@ -177,7 +177,7 @@ function enemyRoll90(g){
 function mark90(g,o){
  o.rank90=true;
  const r=g.run;
- o.maxHP=o.life=Math.round((535+r.w*15)*[1,.88,1.10,1.14][r.d]*g.rating*(g.affixes.includes(7)?1.15:1)/Math.sqrt(g.leaders));
+ o.maxHP=o.life=Math.round((535+r.w*15)*[1,.968,1.265,1.24][r.d]*g.rating*(g.affixes.includes(7)?1.15:1)/Math.sqrt(g.leaders));
  o.giant=g.affixes.includes(7)
 }
 function elite90(g){

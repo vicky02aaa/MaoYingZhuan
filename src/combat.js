@@ -198,14 +198,14 @@ function nineStart(g,p,b,stage){
  const m=nineBooks[p.kind][row][stage].slice();
  m[5]=Math.round(m[5]*(p.boost?1.28:1.12));
  p.nine={row,stage,a,m,borrow:b.x===Math.sign(g.p[1-p.i].x-p.x)&&!!b.x};
- if(p.kind===7||p.kind===8)p.nine.aim=cap(g.p[1-p.i].x,Math.max(14,p.x-m[5]),Math.min(g.width-14,p.x+m[5]));
+ if(p.kind===7||p.kind===8)p.nine.aim=cap(forwardAim(g,p,m[5]),Math.max(14,p.x-m[5]),Math.min(g.width-14,p.x+m[5]));
  p.phase2=p.phase3=0;
  p.cd=stage===2?awakeCD(p,skillCooldown):0;p.ninePending=stage!==2;
- p.d=Math.sign(g.p[1-p.i].x-p.x)||p.d;
+ if(!manual(g,p))p.d=Math.sign(g.p[1-p.i].x-p.x)||p.d;
  if(p.kind===2||p.kind===3){
    p.nine.stock=p.meter;
    if(stage===2&&p.kind===2)m[5]+=p.meter*[10,7,17][row];
-   if(p.kind===3&&stage===2&&row===1)p.nine.aim=cap(g.p[1-p.i].x,Math.max(14,p.x-315),Math.min(g.width-14,p.x+315))
+   if(p.kind===3&&stage===2&&row===1)p.nine.aim=cap(forwardAim(g,p,m[5]),Math.max(14,p.x-315),Math.min(g.width-14,p.x+315))
  }
  if(p.kind===9){
    if(!stage&&row===2){p.stance=!p.stance;p.channel=1;m[5]+=p.stance?44:0}
@@ -220,7 +220,7 @@ function nineMotion(g,p,o,f){
  const {row,stage,m}=p.nine,d=p.d;
  if(row===2&&!stage&&f>=0)p.channel=0;
  if(f!==1)return 0;
- const from=p.x,sign=Math.sign(o.x-from)||d;
+ const from=p.x,sign=manual(g,p)?d:Math.sign(o.x-from)||d;
  const reach=m[5]+(p.bladeForm===2?45:0)+(stage===2?p.meter*10:0);
  const clamp=x=>cap(x,14,g.width-14);
  let left=from,right=clamp(from+sign*reach),rise=66,below=12;
@@ -328,6 +328,34 @@ function actor(i,kind,x){
 }
 // 猫侠的受击半宽 12。中心限位、墙反、投射物及墙面均以同一条内沿为准。
 const wallInset=2;
+// 位置与攻击方向分开。仅保存角色姿态，不存待执行的输入。
+const faceDefault=()=>Array.from({length:5},(_,i)=>[0,1].map(()=>({mode:[2,0,0,1,1][i],basic:true,skill:true,air:true,turn:false})));
+let faceConfig=faceDefault();
+try{const v=JSON.parse(localStorage.getItem('maoFacing10'));if(v?.length===5&&v.every(row=>row.length===2&&row.every(x=>[0,1,2].includes(x.mode))))faceConfig=v}catch{}
+function faceGroup(g){return g.run?4:g.rows?3:g.mode}
+function faceRule(g,p){return faceConfig[faceGroup(g)][p.i]}
+function manual(g,p){return (!p.i||g.mode===2)&&faceRule(g,p).mode!==0}
+function forwardAim(g,p,range=145){
+ const o=g.p[1-p.i];if(!manual(g,p))return o.x;
+ if(faceRule(g,p).mode===1){
+ const z=g.forwardTarget?.(p,p.d)||o;
+ if((z.x-p.x)*p.d>=0)return z.x
+ }
+ return cap(p.x+range*p.d,14,g.width-14)
+}
+function soulCopy(p){
+ const data={power:p.power||0,awake:p.awake||0};
+ if(p.awake)for(const key of ['school','meter','stance','snow','plates','rime','armor','bladeForm','aspect','fury','snowCD','forge','shards'])if(p[key]!=null)data[key]=p[key];
+ return data
+}
+function soulLoad(p,data){
+ if(!data)return;
+ p.power=cap(Number(data.power)||0,0,100);p.awake=cap(Math.floor(Number(data.awake)||0),0,900);
+ if(p.awake){p.power=0;
+ for(const key of Object.keys(soulCopy(p)))if(!['power','awake'].includes(key)&&Object.hasOwn(data,key)&&(typeof data[key]==='boolean'||Number.isFinite(data[key])&&data[key]>=0&&data[key]<=900))p[key]=data[key];
+ p.drawAt=0
+ }
+}
 class Arena{
  get wallLeft(){return wallInset+12}
  get wallRight(){return this.width-wallInset-12}
@@ -338,7 +366,12 @@ class Arena{
  reset(){
  this.p=this.kinds.map((k,i)=>actor(i,k,i?416:224));this.finalCut=null;this.t=0;this.left=5400;this.slow=0;this.slowOwner=null;this.reversal=null;this.freeze=0;this.seed=19;this.fields=[];this.shots=[];this.effects=[];this.shake=0;this.end=null;this.intro=this.mode?55:0;this.ai={};this.plan=0;this.feed=[];this.aiHold=0;if(this.stage)useStage(this,this.mapId,this.chaos);
  }
- next(){if(this.end.match){this.round=1;this.wins=[0,0]}else this.round++;this.reset()}
+ next(){
+ const carry=!this.end.match&&this.p.map(p=>[p,p.bench].filter(Boolean).map(o=>[o.kind,soulCopy(o)]));
+ if(!carry){this.round=1;this.wins=[0,0]}else this.round++;
+ this.reset();
+ if(carry)this.p.forEach((p,i)=>{for(const o of [p,p.bench])if(o)soulLoad(o,carry[i].find(x=>x[0]===o.kind)?.[1])})
+ }
  rand(){this.seed=(this.seed*1664525+1013904223)>>>0;return this.seed/4294967296}
  fx(type,x,y,d,color,txt='',n=20){this.effects.push({type,x,y,d,color,txt,n,max:n});if(this.sound)this.sound(type)}
  input(i,key,held={}){
@@ -350,7 +383,16 @@ class Arena{
  if(key==='escape'){if(p.stun||p.down||p.ice||p.toss||p.states.root)this.action(p,cmd);return}
  if(this.freeze||this.slow||p.stun&&!p.down||p.block||p.down&&key!=='k')return;
  if(p.down&&key==='k'&&p.down>=14){p.down=p.stun=0;p.inv=Math.max(p.inv,18);this.fx('notice',p.x,p.y-62,p.d,p.kind,'受身');return}
- if(this.reversal?.actor!==p)this.action(p,cmd)
+ if(this.reversal?.actor===p)return;
+ if(!manual(this,p))return this.action(p,cmd);
+ const opt=faceRule(this,p),old=p.d,a=p.a,oldF=p.f,dash=p.dash,dc=p.dc;
+ const canTurn=(p.ground||opt.air)&&(!a||(key==='j'?opt.basic:opt.skill));
+ const dir=canTurn&&cmd.x||p.facing||old;
+ p.d=dir;
+ this.action(p,cmd);
+ if(p.a!==a||p.f!==oldF||p.dash!==dash||p.dc!==dc||!a&&!dash){
+ p.facing=dir;p.d=dir
+ }else p.d=old
  }
  think(){
  const [a,b]=this.p,dx=a.x-b.x,d=Math.abs(dx),dy=a.y-b.y;
@@ -427,7 +469,7 @@ class Arena{
  if(specials.includes(a)){p.cd=awakeCD(p,skillCooldown);p.phase2=p.phase3=0;p.earned=false;p.soulRoom=24}
  if(a.startsWith('scroll')){
    // 起手锁定落点，留给对手走位时间。
-   p.sealX=this.p[1-p.i].x;
+   p.sealX=forwardAim(this,p);
    const buff={scroll0:'gust',scroll2:'stone',scroll3:'fleet'}[a];
    if(buff)applyState(p,buff,180);
    p.originX=p.x;p.impact=null;
@@ -435,7 +477,7 @@ class Arena{
    this.fx('notice',p.x,p.y-61,p.d,p.kind,scrolls[p.scroll][0],22)
  }
  if(a==='extra'){
-   const o=this.p[1-p.i];p.phase3=0;p.d=Math.sign(o.x-p.x)||p.d;
+   const o=this.p[1-p.i];p.phase3=0;if(!manual(this,p))p.d=Math.sign(o.x-p.x)||p.d;
    if(!nineBooks[p.kind])this.fx('notice',p.x,p.y-61,p.d,p.kind,extraSkills[p.kind][6],22)
  }
  if(a==='second'){
@@ -445,7 +487,7 @@ class Arena{
      const to=o.x+p.d*38;
      if(to>=14&&to<=(this.width-14))p.x=to
    }
-   p.d=Math.sign(o.x-p.x)||p.d;
+   if(!manual(this,p))p.d=Math.sign(o.x-p.x)||p.d;
    if(!nineBooks[p.kind])this.fx('notice',p.x,p.y-63,p.d,p.kind,arts[p.kind][0][6],22)
  }
  if(finishers.includes(a)){p.beans=Math.max(0,p.beans-4);p.ultPaid=false}
@@ -488,12 +530,12 @@ class Arena{
  }
  if(p.block||p.stun||p.down)return false;
  const o=this.p[1-p.i],dx=o.x-p.x,dist=Math.abs(dx),inDash=p.dash>0;
- if(k==='j'&&p.floorChase&&p.ground&&o.floorUsed&&o.stun&&!o.inv&&dist<128&&(!a||a==='dive'||monkGrab(p,a))){
-   p.floorChase=0;p.d=Math.sign(dx)||p.d;p.vx=p.d*Math.max(0,dist-34)*.3;
+ if((!manual(this,p)||dx*p.d>=0)&&k==='j'&&p.floorChase&&p.ground&&o.floorUsed&&o.stun&&!o.inv&&dist<128&&(!a||a==='dive'||monkGrab(p,a))){
+   p.floorChase=0;if(!manual(this,p))p.d=Math.sign(dx)||p.d;p.vx=p.d*Math.max(0,dist-34)*.3;
    this.start(p,'lift');return true
  }
- if(k==='j'&&p.pursue&&o.stun&&o.bounced&&dist<155&&(!a||['j5','second','grab'].includes(a))){
-   p.pursue=0;p.d=Math.sign(dx)||p.d;
+ if((!manual(this,p)||dx*p.d>=0)&&k==='j'&&p.pursue&&o.stun&&o.bounced&&dist<155&&(!a||['j5','second','grab'].includes(a))){
+   p.pursue=0;if(!manual(this,p))p.d=Math.sign(dx)||p.d;
    p.vx=p.d*Math.max(0,dist-40)*.31;
    if(p.kind===3){
      p.ground=false;p.jumps=1;p.vy=cap((o.y-p.y)/5+o.vy,-12,-3);
@@ -512,9 +554,9 @@ class Arena{
    if(nineBooks[p.kind])return nineStart(this,p,b,1);
    this.start(p,'second');return true
  }
- if(k==='uShot'&&b.s&&dist<=moveOf(p.kind,'grab')[5]+12&&p.ground&&!inDash&&!a){p.d=Math.sign(dx)||p.d;this.start(p,'grab');return true}
+ if(k==='uShot'&&b.s&&(!manual(this,p)||dx*p.d>=0)&&dist<=moveOf(p.kind,'grab')[5]+12&&p.ground&&!inDash&&!a){if(!manual(this,p))p.d=Math.sign(dx)||p.d;this.start(p,'grab');return true}
  if(a==='low'&&p.lowLink&&p.cancel&&k==='j'&&p.ground&&o.stun&&!o.inv&&!o.down){
-   p.d=Math.sign(dx)||p.d;
+   if(!manual(this,p))p.d=Math.sign(dx)||p.d;
    this.start(p,b.u?'lift':lowArts[p.kind][2]);return true
  }
  if(k==='i'&&(p.phase2||p.phase3||p.ninePending))return false;
@@ -532,7 +574,7 @@ class Arena{
  if((k==='i'&&p.cd)||(k==='extra'&&p.extraCD)||(k==='o'&&p.beans<4))return true;
  if(inDash){
    if(k==='lDash'||k!=='j'&&stride.length-p.dash<2)return false;
-   if(k!=='k'&&dist>1)p.d=Math.sign(dx)
+   if(!manual(this,p)&&k!=='k'&&dist>1)p.d=Math.sign(dx)
  }
  if(p.states.root&&(k==='k'||k==='lDash'))return true;
  if(k==='k'){
@@ -552,12 +594,14 @@ class Arena{
  
 
  if(p.qi<dashPrice(p))return true;
+ if(!manual(this,p)||dx*p.d>=0){
  if((p.kind===2||p.kind===3)&&elementStride(this,p,o,b))return true;
  if(p.kind<2&&twinStride(this,p,o,b))return true;
  if(p.kind===9&&vaultPalm(this,p,o,b))return true;
  if(p.kind===8&&shadowStep(this,p,o,b))return true;
  if(p.kind===6&&ironStep(this,p,b))return true;
- if(p.kind===4&&moonStep(this,p,o,b))return true;if(!p.ground)p.airDash=true;
+ if(p.kind===4&&moonStep(this,p,o,b))return true;}
+ if(!p.ground)p.airDash=true;
  p.qi-=dashPrice(p);p.gasTick=0;if(!p.qi)p.empty=90;
  if(a)p.evaded=true;
  p.snowStep=p.kind===7&&b.u&&p.meter>0;
@@ -572,7 +616,7 @@ class Arena{
  this.fx('dash',p.x,p.y,p.dd,p.kind,'',13);return true
  }
  if(k==='j'){
-   if(this.canNineLink(p))p.d=Math.sign(dx)||p.d;
+   if(this.canNineLink(p))if(!manual(this,p))p.d=Math.sign(dx)||p.d;
    let next;
    if(a==='lift'||(p.kind===5&&p.windLink&&p.cancel)||(a==='riposte'||a==='second'||a==='grab'||a==='rush'&&p.elementStep)&&p.kind===3){
      p.ground=false;p.jumps=1;p.vy=-9;p.vx=p.d*Math.max(0,dist-35)*.2;
@@ -582,8 +626,8 @@ class Arena{
    else if(b.u||b.s)next=b.u?'lift':'low';
    else if(inDash||p.slip)next='rush';
    // 只有起手可出裂门靠。朝向取自对手方位，左右输入均可。
-   else if(!a&&b.side&&p.closeFrames&&dist<=64){
-     p.d=Math.sign(dx)||p.d;next='breach'
+   else if(!a&&b.side&&p.closeFrames&&dist<=64&&(!manual(this,p)||dx*p.d>=0)){
+     if(!manual(this,p))p.d=Math.sign(dx)||p.d;next='breach'
    }
    else if(a==='j2'&&b.x===p.d)next='wheel';
    else next=follow[a]||'j1';
@@ -645,7 +689,12 @@ class Arena{
    if(p.a==='wheel')this.start(p,'heel');
    else {p.a='';p.cancel=0}
  }
- if(!p.stun&&!p.down&&!p.a&&!p.dash&&!p.block&&!p.hold&&Math.abs(o.x-p.x)>1)p.d=Math.sign(o.x-p.x);
+ if(!p.stun&&!p.down&&!p.a&&!p.dash&&!p.block&&!p.hold&&!p.ice&&!p.toss){
+ if(manual(this,p)){
+ const dir=(p.ground||faceRule(this,p).air)?x:0;
+ p.d=p.facing=dir||p.facing||p.d
+ }else if(Math.abs(o.x-p.x)>1)p.d=Math.sign(o.x-p.x)
+ }
  if(!p.broken&&p.guard===0&&!p.block)p.guard=50;
  if(!p.stun&&!p.down){p.grabbed=false;p.chain=p.damage=p.lifts=p.rebound=0;p.bounced=false;p.floorUsed=p.floorPending=false;o.floorChase=0;o.evaded=false}
  if(p.hold&&!k.s){p.lock=12;p.hold=false;p.parry=0}
@@ -668,7 +717,7 @@ class Arena{
    if(p.snowStep){speed*=1.22;p.vy=n<5?-7:1}
    else if(!p.ground)p.vy=-.56;
    if(p.dodge&&n>=2&&n<=5)p.inv=1;
-   if(!--p.dash)p.slip=4
+   if(!--p.dash){p.slip=4;if(manual(this,p)&&faceRule(this,p).turn)p.facing=p.d=Math.sign(o.x-p.x)||p.d}
  }
  if(p.a){
  let a=p.a,m=activeMove(p);
@@ -1111,7 +1160,7 @@ class Arena{
      p.gasTick+=(p.awake?8:p.i===0&&this.trial?.has('breath')?6:5);
      if(p.gasTick>=25){p.gasTick-=25;p.qi++}
    }
-   if(p.awake&&!--p.awake)p.fadeAt=this.t;
+   if(p.awake&&!this.king?.change&&!this.king?.dead&&!--p.awake)p.fadeAt=this.t;
    if(p.ultLock&&!p.stun&&!p.toss&&!p.down&&!p.ice)p.ultLock=0;
  }
  // 时缓只降战斗逻辑速率，秘籍时长及冷却继续按 60 Hz 计。
@@ -1157,6 +1206,7 @@ class Arena{
  let hits=[];
  const add=(p,a,d,source=p.kind,bolt)=>{
  let o=other(p);
+  if(!bolt&&manual(this,p)&&(o.x-p.x)*p.d<0&&(/^(j[1-5]|grab|breach|wheel|heel|lift|low|air[23]?|rush)$/.test(a)||finishers.includes(a)))return false;
   if(finishers.includes(a)&&!o.phaseTime){hits.push([p,o,a,Math.sign(o.x-p.x)||d,'',source,bolt]);return true}
   if(this.reversal?.actor===o)return true;
  if(tierOf(a,bolt)<2&&o.kind>=4&&o.channel>0&&(o.a==='down'+o.kind||o.nine?.row===2&&(o.a==='art5'||o.a==='art9'))&&!monkGrab(p,a)&&a!=='grab'&&!finishers.includes(a)){

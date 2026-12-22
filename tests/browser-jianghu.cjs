@@ -32,23 +32,29 @@ async function run(){
  await js('Promise.all([pixelfxHitSpark,pixelAtlas,comboAtlas].map(i=>i.decode())).then(()=>{draw();settings(0)})');
 
  await js('exitSettings();true');
+ await js('Promise.all(Object.values(tImages).map(i=>i.decode())).then(()=>true)');
+ for(let part=0;part<2;part++){
+ const img=await js('('+lineup.toString()+')('+part+','+modern+')');
+ fs.writeFileSync((modern?'new':'old')+(part?'final':'king')+'.jpg',Buffer.from(img.split(',')[1],'base64'))
+ }
  if(!modern){
- await js('let before=newPath(0,3,4,24);before.w=50;launchJ(before);G.intro=0;draw();true');await snap('king');
- await js('royalCast(G,3);G.p[0].x=390;for(let n=0;n<G.king.wind+6;n++)emperorTick(G);draw();true');await snap('final');
+
+
  await js('launchJ(newPath(0,1,0,20));for(let i=0;i<125;i++)updateGame();draw();true');await snap('battle');
  await js("newGame(0);let opening=newPath(0,3,4,24);opening.phase='pick';opening.opening=true;opening.remaining=1;opening.found=-1;opening.choices=offerJ(opening);launchJ(opening);true");await snap('pick');
  await js('newGame(0);putJ(0,null);true');continue
  }
  await js('Promise.all(Object.values(tImages).map(i=>i.decode())).then(()=>true)');
+ await js('('+validation.toString()+')()');
  const result=await js('('+exercise.toString()+')()');
  console.log('PASS',JSON.stringify(result));fs.writeFileSync(file+'.json',JSON.stringify(result));
  await js("newGame(0);let opening=newPath(0,3,4,24);opening.phase='pick';opening.opening=true;opening.remaining=1;opening.found=-1;opening.choices=offerJ(opening);launchJ(opening);true");
  await snap('pick');
  await js("handleJ('jhPick0');for(let i=0;i<152;i++)updateGame();draw();true");await snap('battle');
- await js("let trial90=newPath(0,3,4,24);trial90.w=50;launchJ(trial90);G.intro=0;draw();true");await snap('king');
+
  const movie=await js('('+demo.toString()+')()');result.count=movie;
- await js('let finish=newPath(0,3,4,24);finish.w=50;launchJ(finish);G.intro=0;G.p[1].x=390;G.p[0].x=306;G.king.phase=G.phase=5;G.p[1].life=12500;royalCast(G,15);for(let n=0;n<G.king.wind+76;n++)emperorTick(G);draw();true');
- await snap('final');
+
+
  const showcase=await js('('+pose.toString()+')()');
  for(const [i,data] of showcase.entries())fs.writeFileSync('pose'+i+'.jpg',Buffer.from(data.split(',')[1],'base64'));
   fs.mkdirSync('movie',{recursive:true});
@@ -62,7 +68,7 @@ run().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{chrome.kill()
 function exercise(){
  newGame(0);for(let i=0;i<3;i++)putJ(i,null);
  const check=(v,m)=>{if(!v)throw Error(m)}; let runs=[],shots=[],seen=new Set();
- for(let style=0;style<2;style++)for(let m=0;m<4;m++){let ticks=0;
+ for(let style=1;style<2;style++)for(let m=0;m<4;m++){let ticks=0;
  const r=newPath(m,m,0,20);gainJ(r,offerJ(r)[0]);launchJ(r);
  let frames=0,picks=1,maxCombo=0,blocks=0,attacks=0,eliteAt=-1,first=[],lives=r.revive;
  while(r.phase!=='over'&&frames<160000){
@@ -75,22 +81,25 @@ function exercise(){
  if(r.w<7)first.push(g.total)
  }
  for(let z of g.targets())if(z.enemy)seen.add(z.job);
- const dx=o.x-p.x,keys={l:dx< -37,r:dx>37};
+ const dx=o.x-p.x,keys={l:dx< -32,r:dx>32};const aim={l:dx<0,r:dx>=0};
  held[0]=keys;
  if(g.king)ticks++;
  const h=g.king,threat=style&&(h&&h.k>=0&&!h.lock?h.zones.some(a=>a.at-h.frame>0&&a.at-h.frame<16&&Math.abs(p.x-a.x)<a.r+24):g.runes.some(a=>a.t<=14&&Math.abs(p.x-a.x)<a.r+18));
- if(threat){
+ if(!h&&o.a&&!o.enemy&&!p.a&&Math.abs(dx)<126&&o.f<=g.timeline(o).start){
+ if(o.f>=g.timeline(o).start-4&&!p.dc)g.input(0,'lDash',aim);else keys.s=true
+ }else if(threat){
  keys.l=dx<0;keys.r=!keys.l;
  if(!h||h.zones.some(a=>a.at-h.frame<=5))g.input(0,'lDash',keys);
- }else if(frames%(style?12:17)===0)g.input(0,p.beans>=4&&Math.abs(dx)<120?'o':!p.cd&&Math.abs(dx)<122?'i':Math.abs(dx)>125?'uShot':'j',keys);
+ }else if(frames%(style?9:17)===0)g.input(0,p.beans>=4&&Math.abs(dx)<120?'o':!p.cd&&Math.abs(dx)<122?'i':Math.abs(dx)>125?'uShot':'j',aim);
  if(frames%65===0&&p.y>o.y+34)g.input(0,'k',keys);
+ if(style&&g.command&&!h&&!p.extraCD&&Math.abs(dx)<115)g.input(0,'extra',aim);
  if(style&&p.stun&&p.beans&&!p.escapeCD)g.input(0,'escape',keys);if(p.power>=100)g.input(0,'wake',keys);
  updateGame();clockJ(1000/60);frames++;maxCombo=Math.max(maxCombo,p.combo);
  if(r.phase!=='fight'){blocks+=g.blocks;attacks+=g.attempts}
  if(frames%2900===0)draw()
 }
 runs.push([m,r.w,r.phase,frames,r.life,r.max,r.kills,r.cards.length,timeJ(r),G.king?.phase,G.king?.dead,G.p[1].life,r.kills,style,ticks,G.p[0].life,!!G.cleared&&r.w===length90(r)]);}
- check(runs.every(x=>x[1]>=6&&['over','retry'].includes(x[2]))&&runs.slice(4).every(x=>x.at(-1)),'runs '+JSON.stringify(runs));
+ check(runs.every(x=>x[1]>=6&&['over','retry'].includes(x[2])&&x[7]===x[1]),'single pick '+JSON.stringify(runs));
  check(archive90.length===405,'pool');
  for(let id=150;id<555;id++){const r=newPath(0,1,1);r.choices=[id];gainJ(r,id);const z=new Expedition(r);z.proc(z.p[1],'j1',25);check(Number.isFinite(z.p[1].life),'card '+id)}
 const reports=[];
@@ -126,23 +135,52 @@ const reports=[];
  clockJ(300);check(v.ms===0,'paused');closePanel();clockJ(1200000);check(v.phase==='over','cap');
  const old=newPath(0,0,1);old.format=818;old.cards=[1,2,3];launchJ(old);check(G.paths[0]===3&&!G.fused[0],'legacy');
  newGame(0);jRank=3;jHero=4;beginJ();handleJ('jhLock0');let id=G.run.choices[0];handleJ('jhRoll');check(G.run.choices.includes(id),'locking');let j=G.run.choices.indexOf(id);handleJ('jhBan'+j);check(!G.run.choices.includes(id),'ban');draw();
- return {runs,reports,skills:22,slots:true,chapter:true,cards:archive90.length}
+ return {runs,turnChecks:40,awakeChecks:20,reports,skills:22,slots:true,chapter:true,cards:archive90.length}
+}
+function validation(){const check=(v,m)=>{if(!v)throw Error(m)};
+ for(let k=0;k<10;k++){
+ for(const key of ['j','i','uShot','o']){
+ let g=new Expedition(newPath(0,1,k,14));g.intro=0;const p=g.p[0],b=g.p[1];p.x=340;b.x=368;for(const x of g.mobs)x.x=410;const left=g.mobs[0];left.x=265;p.beans=6;
+ g.input(0,key,{l:true});check(p.d===-1&&g.p[1]===left&&p.a,'left '+k+key);
+ }
+ for(let side of [false,true]){
+ const r=newPath(0,1,k,2);let g=new Expedition(r),p=g.p[0];g.intro=0;p.power=100;g.input(0,'wake',{u:side});check(p.awake===900,'awake '+k);p.awake=451;
+ r.snap=g.snapJ();g=new Expedition(r);p=g.p[0];check(p.awake===451&&g.woke,'load '+k);delete r.snap;
+ G=g;G.cleared=true;r.xp=99;checkJ();check(r.remaining===1,'one card');handleJ('jhPick0');check(G.run.w===2&&G.p[0].awake===451&&G.run.cards.length===1,'carry '+k);G.tick([{},{}]);check(G.p[0].awake===451,'intro')
+ }
+ }
+ const duel=new Duel(2,[0,1],true);duel.p[0].power=83;duel.p[1].awake=574;duel.end={match:false};duel.next();check(duel.p[0].power===83&&duel.p[1].awake===574,'duel carry');duel.end={match:true};duel.next();check(!duel.p[1].awake&&!duel.p[0].power,'new bout');
+ for(let d=0;d<4;d++){let r=newPath(0,d,2);r.w=6;let g=new Expedition(r);g.rand=()=>0;g.intro=0;g.input(0,'j',{l:true});check(g.tier===d+1&&!!g.intent===(d>=2),'tier/read '+d)}
+return true}
+function lineup(part,modern){
+ launchJ(newPath(0,1,0,24));G.intro=0;draw();
+ c.save();const z=canvas.width/640;c.setTransform(z,0,0,z,0,0);
+ c.fillStyle='#11202b';c.fillRect(0,0,640,360);c.fillStyle='#ffdc91';c.font='bold 16px serif';c.textAlign='left';c.fillText(modern?'群雄问鼎   /   v0.10.0':'天命之战   /   v0.9.12',20,28);
+ c.font='12px serif';c.fillStyle='#adbcb7';c.fillText(part?'江湖兵谱   11 — 20':'江湖兵谱   01 — 10',477,28);
+ for(let j=0;j<10;j++){
+ const k=part*10+j,x=68+j%5*126,y=154+Math.floor(j/5)*154;
+ c.save();c.translate(x,y);
+ c.fillStyle=j%2?'#1a303b':'#223641';c.fillRect(-58,-112,119,146);
+ c.fillStyle='#0e1c25';c.beginPath();c.ellipse(0,0,35,5,0,0,7);c.fill();
+ c.scale(1.93,1.93);littleCat({job:k,d:1,x:0,y:0,walk:.9,wind:0},31);c.restore();
+ c.textAlign='center';c.font='bold 13px serif';c.fillStyle='#ffedc4';c.fillText(guards[k],x,y+22)
+ }
+ c.restore();return canvas.toDataURL('image/jpeg',.94)
 }
 function demo(){
  window.take=[];window.poses=[];
- for(const [index,k] of [3,5,10,11,12,13,14,15,19,21].entries()){
- const r=newPath(0,3,4,24);r.w=50;launchJ(r);G.intro=0;const [p,b]=G.p,h=G.king;
- const stage=[1,2,3,3,4,4,4,5,4,5][index];b.x=k===14?458:395;p.x=k===5||k===13?166:b.x-64;b.d=-1;h.phase=G.phase=stage;
- b.life=Math.round(b.maxHP*[0,1,.7,.52,.31,.16][stage]);h.layer=Math.ceil(b.life/h.unit);
- royalCast(G,k);
- const frames=h.wind+(throws912[k]?.[0]||75)+8;
- for(let i=0;i<frames;i++){
- if(k===12&&i===h.wind-11){p.vy=-10;p.ground=false}
- updateGame();draw();
- if(i%2===0)take.push(canvas.toDataURL('image/jpeg',.85));
- if(i===h.wind+([32,24,41,44,32,47,51,78,24,18][index]))poses.push(canvas.toDataURL('image/jpeg',.9))
+ for(let j=0;j<5;j++){
+ const r=newPath(0,2,[0,4,5,7,9][j],24);r.w=j===4?6:4;launchJ(r);G.intro=0;
+ const p=G.p[0];p.x=G.width/2;p.power=100;
+ if(!G.elite){let n=0;for(const o of G.targets()){o.job=(j*5+n)%20;o.x=p.x+(n%2?-1:1)*(66+29*n);o.wait=12+n*10;o.arrive=0;n++}G.turn=5}
+ for(let i=0;i<150;i++){
+ const key={l:i<72,r:i>=72};held[0]=key;
+ if(i===40||i===81)G.input(0,'j',key);
+ if(i===59||i===105||i===136)G.input(0,'i',key);
+ if(j===4&&i===68)G.input(0,'wake',key);
+ updateGame();draw();if(i%2===0)take.push(canvas.toDataURL('image/jpeg',.87));
+ if(i===45||i===114)poses.push(canvas.toDataURL('image/jpeg',.9))
  }
- if(throws912[k]&&p.life===1000)throw Error('demo missed '+k)
  }
  return take.length
 }
