@@ -1,0 +1,41 @@
+name: Verify published game and release v0.11.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-mobile.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.event.head_commit.message == '发布 v0.11.0 掌上江湖'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Verify source, ZIP and offline game
+        run: |
+          python3 build.py
+          cmp *v0.11.0.html dist/MaoYingZhuan-v0.11.0.html
+          node tests/soul.cjs
+          git archive -o MaoYingZhuan-v0.11.0.zip HEAD src assets tests index.html style.css client.js build.py README.md docs/preview docs/archive/CHANGELOG-v0.11.0.md docs/archive/QA-v0.11.0.md dist/MaoYingZhuan-v0.11.0.html
+          unzip -q MaoYingZhuan-v0.11.0.zip -d check
+          (cd check && python3 build.py)
+          cmp check/*v0.11.0.html dist/MaoYingZhuan-v0.11.0.html
+          cp dist/MaoYingZhuan-v0.11.0.html .
+          sha256sum MaoYingZhuan-v0.11.0.* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Check Pages
+        run: |
+          npm install --no-save playwright
+          npx playwright install chromium --only-shell
+          mkdir pics
+          node tests/mobile.cjs "https://vicky02aaa.github.io/MaoYingZhuan/?v=0.11.0"
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.11.0 --target "$GITHUB_SHA" --title '猫影传 · 八门 v0.11.0「掌上江湖」' --notes-file docs/archive/CHANGELOG-v0.11.0.md MaoYingZhuan-v0.11.0.zip MaoYingZhuan-v0.11.0.html SHA256SUMS.txt docs/archive/QA-v0.11.0.md docs/preview/phone.jpg docs/preview/tablet.jpg docs/preview/ten-heroes.svg
+          gh release view v0.11.0 --json url,assets --jq '[.url,(.assets[]|[.name,.state,.size])]'

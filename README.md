@@ -2,21 +2,43 @@
 
 # 猫影传 · 八门
 
-**十位猫侠，九式武学。一把键盘，两个人的江湖。**
+**十位猫侠，九式武学。一人闯关，两人过招。**
 
 东方武侠横版格斗游戏 · 单人闯关 · 本地双人对战 · 在线试玩 · 离线游玩
 
 <a href="https://vicky02aaa.github.io/MaoYingZhuan/"><img src="docs/preview/play.svg" width="520" alt="点击在线试玩《猫影传·八门》"></a>
 
-[**▶ 浏览器直接开玩**](https://vicky02aaa.github.io/MaoYingZhuan/)　·　推荐使用电脑键盘　·　A / D 移动，J 普攻，空格跳跃
+[**▶ 浏览器直接开玩**](https://vicky02aaa.github.io/MaoYingZhuan/)　·　手机和平板请横屏，电脑使用键盘或鼠标
 
-[**下载 v0.10.1 正式版 · 凝神追影**](https://github.com/vicky02aaa/MaoYingZhuan/releases/download/v0.10.1/MaoYingZhuan-v0.10.1.html)　｜　[高清实机演示](https://github.com/vicky02aaa/MaoYingZhuan/releases/download/v0.10.1/showcase.mp4)　｜　[反馈问题](https://github.com/vicky02aaa/MaoYingZhuan/issues/new)
+[**下载 v0.11.0 正式版 · 掌上江湖**](https://github.com/vicky02aaa/MaoYingZhuan/releases/download/v0.11.0/MaoYingZhuan-v0.11.0.html)　｜　[高清实机演示](https://github.com/vicky02aaa/MaoYingZhuan/releases/download/v0.10.1/showcase.mp4)　｜　[反馈问题](https://github.com/vicky02aaa/MaoYingZhuan/issues/new)
 
 <img src="docs/preview/crowd.gif" width="576" alt="江湖冒险实机动图，绯月姬在敌群中连续出招">
 
 </div>
 
 **离线游玩**　下载单个 HTML 文件，用桌面版 Chrome 或 Edge 打开即可游玩，无需安装。若浏览器直接显示代码，请右键点击下载链接，选择「链接另存为」，保留 `.html` 后缀。
+
+## 掌上江湖
+
+**v0.11.0 支持横屏触控。** 用手机或平板打开[在线试玩](https://vicky02aaa.github.io/MaoYingZhuan/)，将屏幕转为横向。触控优先的设备自动显示四向键和技能区。桌面端继续使用原来的键盘、鼠标和训练信息框。
+
+| 手机 · 四向键与技能区 | 平板 · 横屏训练 |
+| --- | --- |
+| ![手机触控实机](docs/preview/phone.jpg) | ![平板触控实机](docs/preview/tablet.jpg) |
+
+1. **移动与派生**　按住左右键移动，可直接滑动换向。下方向防御。按住上或下，再用另一根手指点普攻、远招或九式。跳跃有单独的按键。
+2. **技能状态**　九式按连段显示二、三段标记，冷却时显示剩余秒数。觉醒外圈显示进度，四豆时奥义点亮。
+3. **自定义布局**　战斗时点顶部「布局」，拖动按键，点选后调大小。「底色」调节按钮背景透明度。「移栏」让工具条换边，点「保存」生效。设备尺寸、单双人及队伍模式分别记录。重置后点保存可恢复默认布局。
+4. **同屏对战**　双人按键左右分区，建议使用平板。小屏可通过布局编辑适当缩小按键。触控操作即时执行，硬直期间的指令不会排队。
+
+<details>
+<summary>查看十名角色的 60 枚原创图标</summary>
+
+![十侠专属图标，普攻、远招、九式、奥义、觉醒、门派](docs/preview/ten-heroes.svg)
+
+跳跃、冲刺、替身、换人、援助与合击采用通用图标。
+
+</details>
 
 ## 十侠演武
 
@@ -114,10 +136,10 @@
 
 遇到异常时，请在 [Issues](https://github.com/vicky02aaa/MaoYingZhuan/issues) 中附上游戏版本、浏览器、模式与难度、使用角色和复现步骤。截图或短视频有助于定位问题。
 
-[正式版单文件](dist/MaoYingZhuan-v0.10.1.html) · [历史发行版](https://github.com/vicky02aaa/MaoYingZhuan/releases)
+[正式版单文件](dist/MaoYingZhuan-v0.11.0.html) · [历史发行版](https://github.com/vicky02aaa/MaoYingZhuan/releases)
 
 ### 从源码构建
 
 在仓库根目录执行 `python3 build.py` 生成离线 HTML。使用 Node.js 22 执行 `node tests/soul.cjs` 检查核心战斗逻辑。
 
-[PixelFX 许可与署名](assets/PixelFX-LICENSE.txt) · [发行附件及校验值](https://github.com/vicky02aaa/MaoYingZhuan/releases/tag/v0.10.1)
+[PixelFX 许可与署名](assets/PixelFX-LICENSE.txt) · [发行附件及校验值](https://github.com/vicky02aaa/MaoYingZhuan/releases/tag/v0.11.0)
