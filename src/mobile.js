@@ -1,6 +1,10 @@
 // Mobile HUD is opt-in on touch-first screens. The original keyboard handler stays in place.
 (()=>{
-if(!navigator.maxTouchPoints||(!matchMedia('(pointer:coarse)').matches&&matchMedia('(any-hover:hover)').matches))return;
+const touchUI=matchMedia('(pointer:coarse)').matches ||
+ /Android|iPhone|iPod|iPad/i.test(navigator.userAgent) ||
+ (navigator.maxTouchPoints>0&&(!matchMedia('(any-hover:hover)').matches||navigator.platform==='MacIntel')) ||
+ ('ontouchstart' in window&&!matchMedia('(pointer:fine)').matches);
+if(!touchUI)return;
 document.body.classList.add('hand');
 // Original silhouettes in a 48-unit square. Columns: basic, ranged, art, ultimate, awakening, school.
 const ink=[

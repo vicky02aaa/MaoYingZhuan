@@ -5,7 +5,8 @@ async function test(engine,full){
  try{
  for(const [width,height,mode] of [[844,390,'phone'],[1024,768,'tablet'],[1366,768,'desktop'],...(full?[[667,375,'small'],[1280,800,'wide']]:[])]){
  const touch=mode!=='desktop',errors=[];
- const page=await browser.newPage({viewport:{width,height},hasTouch:touch,isMobile:touch,deviceScaleFactor:1});
+ const device=engine===webkit&&touch?require('playwright').devices[mode==='tablet'?'iPad Pro 11':'iPhone 13']:null;
+ const page=await browser.newPage({...(device||{}),viewport:{width,height},hasTouch:touch,isMobile:touch,deviceScaleFactor:1});
  page.on('pageerror',e=>{errors.push(e.message);console.log('JSERR',e.message)});
  page.setDefaultTimeout(7000);
  const res=await page.goto(url);assert.equal(res.status(),200);
@@ -14,7 +15,7 @@ async function test(engine,full){
  const key=j=>page.locator('[data-key="0-'+j+'"]');
  const point=async j=>{let r=await key(j).boundingBox();return {x:r.x+r.width/2,y:r.y+r.height/2}};
  if(touch){
- await key(4).waitFor();console.log('READY',mode);
+ console.log('ENV',engine.name(),mode,await page.evaluate(()=>[navigator.userAgent,navigator.maxTouchPoints,matchMedia('(pointer:coarse)').matches]));await key(4).waitFor();console.log('READY',mode);
  await page.evaluate(()=>{G.p[0].power=65;G.p[0].beans=5});
  await page.waitForTimeout(130);
  if(full)await page.screenshot({path:'pics/'+mode+'.jpg',quality:90});
