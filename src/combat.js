@@ -380,7 +380,9 @@ class Arena{
  // 只传递到当前模拟步。停帧内除了即时替身，输入不跨帧。
  const cmd={key,side:!!(held.r||held.l),u:!!held.u,s:!!held.s,x:+!!held.r- +!!held.l,frame:this.t};
  if(key==='wake'){this.action(p,cmd);return}
- if(key==='escape'){if(p.stun||p.down||p.ice||p.toss||p.states.root)this.action(p,cmd);return}
+ if(key==='escape'){if(p.stun||p.down||p.ice||p.toss||p.states.root){
+ const cd=p.escapeCD;this.action(p,cmd);if(!cd&&p.escapeCD&&manual(this,p))p.facing=p.d=cmd.x||p.d
+ }return}
  if(this.freeze||this.slow||p.stun&&!p.down||p.block||p.down&&key!=='k')return;
  if(p.down&&key==='k'&&p.down>=14){p.down=p.stun=0;p.inv=Math.max(p.inv,18);this.fx('notice',p.x,p.y-62,p.d,p.kind,'受身');return}
  if(this.reversal?.actor===p)return;
@@ -766,11 +768,12 @@ class Arena{
    p.shotId=(p.shotId||0)+1;
    // 出手时锁定直线，之后可跳开。投射物只在碰撞或飞出擂台时消失。
    const v=p.kind>=4?roster[p.kind].velocity:[12.8,8.9,9.1,10.2][p.kind],x0=p.x+20*p.d,y0=p.y-30;
-   const vy=cap((o.y-p.y)*v/Math.max(40,Math.abs(o.x-x0)),-4.8,4.8);
-   const duration=Math.max(4,Math.abs(o.x-x0)/v);
+   const ranged=manual(this,p)&&(faceRule(this,p).mode===2||(o.x-p.x)*p.d<0)?{x:forwardAim(this,p,220),y:p.y}:o;
+   const vy=cap((ranged.y-p.y)*v/Math.max(40,Math.abs(ranged.x-x0)),-4.8,4.8);
+   const duration=Math.max(4,Math.abs(ranged.x-x0)/v);
    const lane=p.lane||0,empowered=lane===1&&p.kind===5&&p.meter>0;
    if(empowered){p.meter--;this.fx('notice',p.x,p.y-72,p.d,5,'剑意 · 裂空',20)}
-   this.shots.push(forgeRange(this,p,o,{owner:p,shotId:p.shotId,source:p.kind,x:x0,y:lane<0?Math.min(298,p.y-10):y0,v:p.d*v,vy:lane<0?0:vy,age:0,duration,trail:[],lane,mudra:p.kind===9&&p.boost,empowered,blizzard:p.kind===7&&p.boost,blood:p.kind===4&&p.boost}))
+   this.shots.push(forgeRange(this,p,ranged,{owner:p,shotId:p.shotId,source:p.kind,x:x0,y:lane<0?Math.min(298,p.y-10):y0,v:p.d*v,vy:lane<0?0:vy,age:0,duration,trail:[],lane,mudra:p.kind===9&&p.boost,empowered,blizzard:p.kind===7&&p.boost,blood:p.kind===4&&p.boost}))
  }
  if(a==='rise'||a==='fan'){p.vy=-6;p.ground=false;p.jumps=1}
  if(this.sound)this.sound(({j1:'claw',j2:'turn',j3:'sweep',j4:'knee',j5:'finish',breach:'crush',wheel:'turn',heel:'finish',dive:'finish',rush:'finish',shot:'wave'})[a]||'swish')}
@@ -800,9 +803,10 @@ class Arena{
    if(p.a==='snow'&&f>=-4&&f<1)speed=p.d*cap(gap-82,0,12);
    if(p.a==='second'&&f>=-3&&f<=0)speed=p.d*cap(gap-(p.kind?68:34),0,p.kind?12:20)
  }
- if((p.kind===2||p.kind===3)&&p.a&&p.nine?.a===p.a)speed=elementMotion(this,p,o,p.f-activeMove(p)[0]);
- if(p.kind<2&&p.nine?.a===p.a&&p.a)speed=moonMotion(this,p,o,p.f-activeMove(p)[0],k);
- if(p.kind>=4)speed=heroMotion(this,p,o,speed);
+ const motionTarget=p.a&&manual(this,p)&&(o.x-p.x)*p.d<0&&!p.hit?{...o,x:p.x+p.d*430,y:p.y,mark:0,stun:0,rime:0}:o;
+ if((p.kind===2||p.kind===3)&&p.a&&p.nine?.a===p.a)speed=elementMotion(this,p,motionTarget,p.f-activeMove(p)[0]);
+ if(p.kind<2&&p.nine?.a===p.a&&p.a)speed=moonMotion(this,p,motionTarget,p.f-activeMove(p)[0],k);
+ if(p.kind>=4)speed=heroMotion(this,p,motionTarget,speed);
  if(p.kind===4&&!p.a&&!p.dash&&p.fury&&!p.awake)speed*=1.18;
  // 有效帧内踏步追身，空挥不吸附，不改变原有攻击盒。
  if(/^j[1-5]$/.test(p.a)&&speed*p.d>0&&p.ground&&Math.abs(o.y-p.y)<44&&!p.hit){

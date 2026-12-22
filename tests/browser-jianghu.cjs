@@ -45,6 +45,7 @@ async function run(){
  await js('newGame(0);putJ(0,null);true');continue
  }
  await js('Promise.all(Object.values(tImages).map(i=>i.decode())).then(()=>true)');
+ await js("settings(4);true");await snap('controls');await js("exitSettings();true");
  await js('('+validation.toString()+')()');
  const result=await js('('+exercise.toString()+')()');
  console.log('PASS',JSON.stringify(result));fs.writeFileSync(file+'.json',JSON.stringify(result));
@@ -68,8 +69,8 @@ run().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{chrome.kill()
 function exercise(){
  newGame(0);for(let i=0;i<3;i++)putJ(i,null);
  const check=(v,m)=>{if(!v)throw Error(m)}; let runs=[],shots=[],seen=new Set();
- for(let style=1;style<2;style++)for(let m=0;m<4;m++){let ticks=0;
- const r=newPath(m,m,0,20);gainJ(r,offerJ(r)[0]);launchJ(r);
+ for(const [m,seed] of [[0,20],[1,20],[2,20],[3,20],[3,21]]){let style=1,ticks=0;
+ const r=newPath(m,m,0,seed);gainJ(r,offerJ(r)[0]);launchJ(r);
  let frames=0,picks=1,maxCombo=0,blocks=0,attacks=0,eliteAt=-1,first=[],lives=r.revive;
  while(r.phase!=='over'&&frames<160000){
  if(panel==='jPause'&&paused)closePanel();if(r.phase==='pick'){picks++;clockJ(2500);if(r.phase==='pick')handleJ('jhPick0');continue}
@@ -98,8 +99,9 @@ function exercise(){
  if(r.phase!=='fight'){blocks+=g.blocks;attacks+=g.attempts}
  if(frames%2900===0)draw()
 }
-runs.push([m,r.w,r.phase,frames,r.life,r.max,r.kills,r.cards.length,timeJ(r),G.king?.phase,G.king?.dead,G.p[1].life,r.kills,style,ticks,G.p[0].life,!!G.cleared&&r.w===length90(r)]);}
+runs.push([m,r.w,r.phase,frames,r.life,r.max,r.kills,r.cards.length,timeJ(r),G.king?.phase,G.king?.dead,G.p[1].life,r.kills,style,ticks,G.p[0].life,!!G.cleared&&r.w===length90(r),seed]);}
  check(runs.every(x=>x[1]>=6&&['over','retry'].includes(x[2])&&x[7]===x[1]),'single pick '+JSON.stringify(runs));
+ check([0,1,2,3].every(d=>runs.some(x=>x[0]===d&&x.at(-2))),'route wins '+JSON.stringify(runs));
  check(archive90.length===405,'pool');
  for(let id=150;id<555;id++){const r=newPath(0,1,1);r.choices=[id];gainJ(r,id);const z=new Expedition(r);z.proc(z.p[1],'j1',25);check(Number.isFinite(z.p[1].life),'card '+id)}
 const reports=[];
@@ -135,13 +137,18 @@ const reports=[];
  clockJ(300);check(v.ms===0,'paused');closePanel();clockJ(1200000);check(v.phase==='over','cap');
  const old=newPath(0,0,1);old.format=818;old.cards=[1,2,3];launchJ(old);check(G.paths[0]===3&&!G.fused[0],'legacy');
  newGame(0);jRank=3;jHero=4;beginJ();handleJ('jhLock0');let id=G.run.choices[0];handleJ('jhRoll');check(G.run.choices.includes(id),'locking');let j=G.run.choices.indexOf(id);handleJ('jhBan'+j);check(!G.run.choices.includes(id),'ban');draw();
- return {runs,turnChecks:40,awakeChecks:20,reports,skills:22,slots:true,chapter:true,cards:archive90.length}
+ return {runs,turnChecks:80,awakeChecks:20,reports,skills:22,slots:true,chapter:true,cards:archive90.length}
 }
 function validation(){const check=(v,m)=>{if(!v)throw Error(m)};
  for(let k=0;k<10;k++){
  for(const key of ['j','i','uShot','o']){
  let g=new Expedition(newPath(0,1,k,14));g.intro=0;const p=g.p[0],b=g.p[1];p.x=340;b.x=368;for(const x of g.mobs)x.x=410;const left=g.mobs[0];left.x=265;p.beans=6;
  g.input(0,key,{l:true});check(p.d===-1&&g.p[1]===left&&p.a,'left '+k+key);
+ }
+ for(const key of ['j','i','uShot','o']){
+ const g=new Duel(0,[k,2],true),[p,o]=g.p;p.x=310;o.x=380;p.beans=6;g.intro=0;g.input(0,key,{l:true});
+ for(let f=0;f<42;f++){g.tick([{},{}]);check(!p.a||p.d===-1,'involuntary turn '+k+key)}
+ check(o.life===o.maxHP,'back hit '+k+key)
  }
  for(let side of [false,true]){
  const r=newPath(0,1,k,2);let g=new Expedition(r),p=g.p[0];g.intro=0;p.power=100;g.input(0,'wake',{u:side});check(p.awake===900,'awake '+k);p.awake=451;
@@ -162,7 +169,7 @@ function lineup(part,modern){
  c.save();c.translate(x,y);
  c.fillStyle=j%2?'#1a303b':'#223641';c.fillRect(-58,-112,119,146);
  c.fillStyle='#0e1c25';c.beginPath();c.ellipse(0,0,35,5,0,0,7);c.fill();
- c.scale(1.93,1.93);littleCat({job:k,d:1,x:0,y:0,walk:.9,wind:0},31);c.restore();
+ c.translate(-7,0);c.scale(1.69,1.69);littleCat({job:k,d:1,x:0,y:0,walk:.9,wind:0},31);c.restore();
  c.textAlign='center';c.font='bold 13px serif';c.fillStyle='#ffedc4';c.fillText(guards[k],x,y+22)
  }
  c.restore();return canvas.toDataURL('image/jpeg',.94)

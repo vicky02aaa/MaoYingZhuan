@@ -819,7 +819,7 @@ function heroMotion(g,p,o,speed){
      if(p.iai){p.meter=Math.min(3,p.meter+1);g.note(p,'一闪 · 正时')}
 
      const stage=a==='second'||a==='down5'?1:a==='extra'?2:0;
-     const from=p.x,dir=Math.sign(o.x-from)||p.d,gap=Math.abs(o.x-from);
+     const from=p.x,dir=manual(g,p)?p.d:Math.sign(o.x-from)||p.d,gap=Math.abs(o.x-from);
      const still=p.bladeForm===2&&!p.returnCut;
      const max=(p.returnCut?300:[218+p.charge+16*p.meter,248,291][stage])+(p.boost?48:0),end=cap(from+dir*Math.min(max,gap+[72,91,106][stage]),14,g.width-14);
      const limit=still?cap(from+dir*([183+p.charge*2,148,290][stage]),14,g.width-14):end;
@@ -872,7 +872,7 @@ function heroMotion(g,p,o,speed){
    if(f>=0&&f<=2)return p.d*Math.min(stop,(p.bladeForm===2?[3,3,4,4,10]:[6,4,6,8,14])[n]);
  }
  if(k===5&&p.cut){
-   if(f===5)p.d=Math.sign(o.x-p.x)||p.d;
+   if(f===5&&!manual(g,p))p.d=Math.sign(o.x-p.x)||p.d;
    return 0
  }
  if(f>0&&f<=5){

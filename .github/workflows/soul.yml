@@ -45,6 +45,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           cp *v0.10.0.html evidence/game.html
+          base64 -w0 newcontrols.jpg > evidence/controls.txt
           base64 -w0 clip.gif > evidence/clip.txt
           base64 -w0 poses.jpg > evidence/poses.txt
           base64 -w0 mini.jpg > evidence/mini.txt
@@ -67,5 +68,5 @@ jobs:
           cp *v0.10.0.html MaoYingZhuan-v0.10.0.html
           cp *v0.10.0.html.json browser-v0.10.0.json
           if gh release view v0.10.0 >/dev/null 2>&1; then exit 0; fi
-          gh release create v0.10.0 --target "$GITHUB_SHA" --title "猫影传 · 八门 v0.10.0「群雄问鼎」" --notes-file CHANGELOG-v0.10.0.md MaoYingZhuan-v0.10.0.html MaoYingZhuan-v0.10.0.zip browser-v0.10.0.json comparison.jpg moves.jpg demo.gif highlights.mp4 QA-v0.10.0.md
+          gh release create v0.10.0 --target "$GITHUB_SHA" --title "猫影传 · 八门 v0.10.0「群雄问鼎」" --notes-file CHANGELOG-v0.10.0.md MaoYingZhuan-v0.10.0.html MaoYingZhuan-v0.10.0.zip browser-v0.10.0.json comparison.jpg newcontrols.jpg moves.jpg demo.gif highlights.mp4 QA-v0.10.0.md
           gh release view v0.10.0 --json url,assets,tagName
