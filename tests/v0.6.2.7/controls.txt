@@ -1,2 +1,0 @@
-40 single-press ground/launcher cases passed
-20 x 900 frames per tier, AI actions [ 144, 406, 875, 936, 949 ]

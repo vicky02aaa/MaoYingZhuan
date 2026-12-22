@@ -1,4 +1,0 @@
-round 1 {'phase': 'reward', 'life': [1494, 0], 'wn': True, 'frames': 341}
-round 2 {'phase': 'reward', 'life': [1348, 0], 'wn': True, 'frames': 701}
-round 3 {'phase': 'done', 'life': [857, 0], 'wn': True, 'frames': 1404}
-全程按键通关、分支、继承、三选一、失败、重开和退出通过

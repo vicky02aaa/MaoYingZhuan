@@ -1,1 +1,0 @@
-settings, persistence, timer, walls, wall jump, rematch, teams, trial and reset passed

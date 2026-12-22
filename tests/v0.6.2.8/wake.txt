@@ -1,3 +1,0 @@
-20 interactions, both sides + standard isolation and rematch reset passed
-20 awakenings, cooldown, movement falloff and 180 motion timings passed
-team and trial start beans passed
