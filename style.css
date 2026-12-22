@@ -309,3 +309,39 @@ body:not(.night) #stats{background:linear-gradient(90deg,#182826ea,#182826d9 70%
 #hud .throne .face,#hud .throne .meters,#hud .throne .skills{visibility:hidden}
 #hud .throne .hp i{background:linear-gradient(90deg,#ca2321,#ffbd53)}
 #hud .throne .identity{color:#ffd274}
+
+/* Touch-first devices only. Safe insets keep controls away from camera cutouts. */
+body.hand{--bar:clamp(32px,6dvh,48px);--T:env(safe-area-inset-top,0px);--B:env(safe-area-inset-bottom,0px);--L:env(safe-area-inset-left,0px);--R:env(safe-area-inset-right,0px);--play:calc(100dvh - var(--bar) - var(--T) - var(--B));overscroll-behavior:none;display:block;touch-action:manipulation;-webkit-touch-callout:none}
+.hand main{width:min(calc(100vw - var(--L) - var(--R)),calc(var(--play) * 1.77777));margin:calc(var(--bar) + var(--T)) auto 0}
+.hand header{position:fixed;left:var(--L);right:var(--R);top:var(--T);height:var(--bar);gap:0;padding:0 5px;z-index:9}
+.hand .brand,.hand footer,.hand #stats,.hand #chain,.hand #keys{display:none}
+.hand nav{flex:auto;justify-content:space-around;gap:0}
+.hand nav button,.hand .tools button,.hand .tools #settings{height:100%;width:auto;padding:0 .62vw;letter-spacing:0;font:bold clamp(10px,1.65vw,16px) sans-serif;white-space:nowrap}
+.hand .tools{width:auto;height:100%}.hand .tools svg{width:18px;height:18px}
+.hand #arrange{color:#8de6ca}.hand #stage{touch-action:manipulation}
+.hand #veil{touch-action:pan-y;z-index:5}.hand #card{overflow:auto;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.hand #card button{min-height:26px;font-size:max(10px,1.25cqw)}
+.hand #card .row{flex-wrap:wrap}.hand #card p{font-size:max(10px,1.15cqw)}
+.hand #quickSave{bottom:1cqw;right:40%}
+.hand #touch{position:fixed;inset:calc(var(--bar) + var(--T)) var(--R) var(--B) var(--L);display:block;pointer-events:none;z-index:7;user-select:none}
+.hand #touch[hidden],.hand #tune[hidden]{display:none}
+.hand #touch .finger{position:absolute;transform:translate(-50%,-50%);border:none;border-radius:50%;background:none;touch-action:none;pointer-events:auto;display:grid;place-items:center;margin:0;opacity:.9}
+.hand #touch .finger>*{pointer-events:none}
+.finger span{width:var(--size);height:var(--size);display:grid;place-items:center;position:relative;border-radius:50%;border:1.4px solid var(--ink);color:var(--ink);background:rgb(5 23 39 / var(--tone));box-shadow:0 1px 4px #00192055;filter:drop-shadow(0 1px 1px #17233588)}
+.hand #touch .direction span,.hand #touch .direction{border-radius:22%}
+.finger i{width:64%;height:64%;display:block}.finger svg{display:block;width:100%;height:100%}
+.finger span:has(small:not(:empty)) i{transform:translateY(-12%);width:56%;height:56%}
+.finger small{position:absolute;bottom:5%;color:#fff1d6;font:bold max(9px,calc(var(--size)*.21)) sans-serif;text-shadow:0 1px 2px black}
+.finger em{position:absolute;inset:-2px;border-radius:inherit;background:conic-gradient(var(--ink) var(--progress,0%),transparent 0);mask:radial-gradient(closest-side,transparent 85%,black 89%);-webkit-mask:radial-gradient(closest-side,transparent 85%,black 89%)}
+.finger strong{position:absolute;color:white;font:bold 17px sans-serif;text-shadow:0 1px 2px black}
+.finger.cool i,.finger.cool small{opacity:.3}
+.finger.lit span{box-shadow:0 0 9px var(--ink),inset 0 0 8px var(--ink)}
+.finger.pressed span,.finger.selectedKey span{background:#407975b8;transform:scale(.93);outline:2px solid #fff4ce}
+#readout{position:absolute;left:50%;top:19%;transform:translateX(-50%);white-space:nowrap;color:#ffefc5;font:bold clamp(11px,1.6vw,17px) sans-serif;text-shadow:1px 1px 2px #071c27,-1px -1px 2px #071c27}
+.hand #tune{position:fixed;top:var(--T);left:var(--L);right:var(--R);display:flex;align-items:center;justify-content:center;gap:1vw;padding:5px;background:#0c202df5;z-index:12;font:12px sans-serif;color:#fff0ce}
+.hand #tune.bottom{bottom:var(--B);top:auto}
+#tune input{width:10vw;accent-color:#72d5bf;vertical-align:middle}
+#tune button{padding:7px;background:#254454;border-radius:5px}#tune #keepPad{color:#102531;background:#94e8cd}
+.arranging header{visibility:hidden}.arranging .finger{cursor:move}
+#rotateHelp{display:none}
+@media(orientation:portrait){.hand #rotateHelp{display:grid;place-items:center;position:fixed;inset:0;background:radial-gradient(ellipse at top,#215257,#081822);z-index:50;color:#fbdca7;font:bold 18px serif}}

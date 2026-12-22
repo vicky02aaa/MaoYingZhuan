@@ -1141,6 +1141,7 @@ function render(g,debug,shake){
 
 // Training overlay in screen space, after world camera restoration.
 function drawPracticeLink(g,i=0){
+ if(window.paintPad)return;
  const p=g.p[i],o=g.p[1-i],step=p.phase3?2:p.phase2?1:0;
  if(g.intro||g.end||g.finalCut||g.p.some(h=>finishers.includes(h.a))||(g.mode!==2&&!step&&!p.a&&!p.show&&!p.stun))return;
  const flow=g.timeline(p),frozen=g.freeze||g.slow;

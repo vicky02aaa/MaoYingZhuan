@@ -275,7 +275,7 @@ function sound(t){
  else if(t==='ultimate'){tone(182,35,.68,.26,'triangle');tone(1080,95,.35,.055,'sawtooth');tone(72,29,.86,.18,'sine')}
  else tone(t==='dust'?175:560,63,.125,.048)
 }
-function clearInput(){mouseHeld.clear();held=[{},{}];for(let p of G.p){p.buf=[];p.retry=false}}
+function clearInput(){window.releasePad?.();mouseHeld.clear();held=[{},{}];for(let p of G.p){p.buf=[];p.retry=false}}
 function closePanel(){draft=null;paused=false;panel='';waitKey=null;$('veil').hidden=true;icon('pause');clearInput()}
 function dialog(name,title,content){
  if(name!=='settings')draft=null;
@@ -803,7 +803,7 @@ for(let b of $('touch').querySelectorAll('button')){
 }
 function write(id,s){if($(id).textContent!==s)$(id).textContent=s}
 function draw(){
- render(G,debug,shake);labPaint(G);
+ render(G,debug,shake);if(window.paintPad)window.paintPad();else labPaint(G);
  if(G.finalCut)execution(G);
  if(G.rows&&G.p.some((p,i)=>document.querySelectorAll('.identity')[i].textContent!==names[p.kind]))heads();
  showTeam();
