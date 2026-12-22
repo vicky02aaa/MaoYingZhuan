@@ -411,7 +411,7 @@ function heads(){
 }
 function guide(){
  let b=bind[0],kb=i=>'<kbd>'+keyName(b[i])+'</kbd>';
- $('guide').innerHTML='<span>'+kb(0)+kb(1)+' 移动</span>'+[4,5,6,3,7,14,9].map(i=>'<span>'+kb(i)+' '+labels[i]+'</span>').join('');
+ $('guide').innerHTML='<span>'+kb(0)+kb(1)+' 移动</span>'+[4,5,6,3,7,8,9].map(i=>'<span>'+kb(i)+' '+labels[i]+'</span>').join('');
  if(G.rows)$('guide').innerHTML=[4,5,6,10,11,12,13].map(i=>'<span>'+kb(i)+' '+labels[i]+'</span>').join('');
  if(G.run){$('options').innerHTML=button('行囊 · 暂停','jhPause');return}
  $('options').innerHTML=trial?button('试炼详情','trial')+button('暂停','trialPause'):G.mode?button('选择角色','select')+button('重新对决','reset'):button('贴身','near')+button('破防练习','shield')+button('拉远','far')+button('复位 T','reset')+button('连招表','routes')+button('训练设置','training')
@@ -508,7 +508,7 @@ function ultLabel(p){
 function routes(){
  actions.rangeGuide=()=>{
   const r=rangedArts[hero.kind];
-  dialog('rangeGuide',names[hero.kind]+' · 远招谱','<div class="routes">'+[key(7),key(2)+' ＋ '+key(7),key(3)+' ＋ '+key(7)].map((b,i)=>'<b>'+r[i]+'</b><span>'+b+'</span><small>'+r[i+3]+'</small>').join('')+'</div><p>每次耗气 15　·　贴身下＋远招优先抓取。落点在出手时确定，可提前离开预警区域。</p>'+row(button('返回连招表','routes'),button('继续训练','close','primary')))
+  dialog('rangeGuide',names[hero.kind]+' · 远招谱','<div class="routes">'+[key(7),key(2)+' ＋ '+key(7),key(3)+' ＋ '+key(7)].map((b,i)=>'<b>'+r[i]+'</b><span>'+b+'</span><small>'+r[i+3]+'</small>').join('')+'</div><p>每次耗气 15　·　贴身下＋远招优先抓取。出手时优先瞄准前方 220 范围内最近的对手，离开预警区可躲避。</p>'+row(button('返回连招表','routes'),button('继续训练','close','primary')))
  };
  const hero=G.p[0],zone=field({...hero,aspect:hero.awake?hero.school:0,a:finishers[hero.kind]},G.p[1]);
  const key=i=>'<kbd>'+keyName(bind[0][i])+'</kbd>',j=key(4),l=key(6),f='前';
@@ -795,7 +795,7 @@ for(const type of ['contextmenu','auxclick'])addEventListener(type,e=>{
 },true);
 addEventListener('keydown',key);addEventListener('keyup',key);
 addEventListener('blur',()=>{if(!paused)pauseMenu();clearInput()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&!paused)pauseMenu()});
+document.addEventListener('visibilitychange',()=>{last=0;acc=0;if(document.hidden){clearInput();if(!paused)pauseMenu()}});
 $('touch').innerHTML=[['◀','▶','↑','防'],['攻','跳','闪','远','技','奥','门','替','醒']].map((a,i)=>'<div>'+a.map((s,j)=>'<button data-j="'+(i&&j===8?13:i&&j>=6?j+8:i*4+j)+'">'+s+'</button>').join('')+'</div>').join('');
 for(let b of $('touch').querySelectorAll('button')){
  b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);unlock();input(0,+b.dataset.j,true)};
@@ -862,9 +862,9 @@ function updateGame(){
 }
 function frame(now){
  if(G.run&&last)clockJ(now-last);
- acc+=Math.min(80,now-last);last=now;
+ acc+=last?Math.min(80,now-last):0;last=now;
  while(acc>=1000/60){if(!paused){updateGame();if(G.end)showEnd()}acc-=1000/60}
- bookTick();draw();requestAnimationFrame(frame)
+ bookTick();if(!document.hidden)draw();requestAnimationFrame(frame)
 }
 newGame(0);loadKeys();draw();
 window.__omGame={runSelfTests:()=>runChecks(),state:()=>({g:G,paused,held}),ready:true};

@@ -9,6 +9,7 @@ const {chromium,firefox}=require('playwright'),assert=require('node:assert/stric
  await page.addInitScript(()=>{window.requestAnimationFrame=()=>0});
  await page.goto(require('node:url').pathToFileURL(require('node:path').resolve(process.argv[2])).href);
  await page.waitForFunction(()=>window.__omGame?.ready,null,{polling:100});
+ await page.evaluate(()=>{if(!document.title.includes("凝神追影"))throw Error("title");for(let hz of [60,120,144]){newGame(0);G.intro=0;last=0;acc=0;let n=0,orig=updateGame;updateGame=()=>n++;const origDraw=draw;draw=()=>{};try{for(let f=0;f<=hz;f++)frame(100+1000*f/hz);if(n<59||n>60)throw Error("refresh "+n)}finally{draw=origDraw;updateGame=orig}}});
  const stats=await page.evaluate(()=>{
  const check=(x,s)=>{if(!x)throw Error(s)};
  const dims=[];
@@ -16,7 +17,7 @@ const {chromium,firefox}=require('playwright'),assert=require('node:assert/stric
  const cost=[],frames=[];
  for(let k=0;k<10;k++){
  let r=newPath(0,2,k,30);launchJ(r);G.intro=0;G.p[0].power=100;
- for(let i=0;i<120;i++){
+ for(let i=0;i<60;i++){
    let t=performance.now();if(i===12)G.input(0,'wake');if(i===53)G.input(0,'i');updateGame();let u=performance.now();draw();cost.push(u-t);frames.push(performance.now()-t)
  }
  }

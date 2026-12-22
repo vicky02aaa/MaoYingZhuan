@@ -600,7 +600,7 @@ function hubJ(){
  '<p>'+['轻松割草','进阶试炼','三章远征','五章死斗'][jRank]+' · '+length90({m:jMode,d:jRank})+' 关　整局上限 20 分钟　初始气血 '+1000+'　复活 × '+[2,1,1,0][jRank]+'</p>'+
   '<div class="jHeroes">'+names.map((z,i)=>button('<img src="'+avatars[0][i]+'">'+z,'jhHero'+i,i===jHero?'selected':'')).join('')+'</div>'+
  group(['休闲 · 推荐','普通','困难','修罗'],jRank,'Rank')+
- '<h3>我的存档　<small>新游戏优先使用空位，继续游戏沿用已存设置</small></h3><div class="jSlots">'+cards+'</div></section>'+
+ '<h3>我的存档　<small>新游戏优先使用空位。更新前请先导出存档。</small></h3><div class="jSlots">'+cards+'</div></section>'+
  row(last>=0?button('继续上次冒险','jhPlay'+last,'primary'):'',button('新的冒险','jhNew',last<0?'primary':''),button('江湖志','jhBook'),button('导入存档','jhImport'),button('导出存档','jhExport'),button('返回','jhHome')))
 }
 function beginJ(){
