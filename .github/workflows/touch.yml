@@ -6,7 +6,7 @@ permissions:
   contents: write
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v5
@@ -21,7 +21,8 @@ jobs:
           cp *v0.11.0.html dist/MaoYingZhuan-v0.11.0.html
           mkdir -p pics
           npm install --no-save playwright
-          npx playwright install chromium webkit
+          npx playwright install --with-deps webkit
+          npx playwright install chromium --only-shell
           mkdir -p ~/.local/share/fonts
           curl -fsSL --retry 2 --max-time 45 https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf -o ~/.local/share/fonts/NotoSansSC-Regular.otf
           fc-cache -f ~/.local/share/fonts
