@@ -51,7 +51,7 @@ function layout(){
  const duo=side.includes('dual'),tab=side.includes('tablet');
  const width=duo?W/2:W;
  const u=Math.min(width/(duo?395:600),H/(duo?275:314),tab?1.45:1.16);
- const D=duo?36:48,L=1.64*D,B=H-L*u;
+ const D=duo?36:48,L=1.64*D;
  const coords=[[L-D,L],[L+D,L],[L,L+D],[L,L-D],[49,53,66],[121,32,48],[182,43,45],[113,100,50],[45,131,52],[34,205,48],[164,164,39],[205,128,39],[215,182,39],[33,L+D+67,46],[106,170,46],[100,L+D+39,44]];
  for(const b of nodes){
   const j=b.j,v=config.pos[b.key],c=coords[j];
@@ -115,7 +115,7 @@ function move(b,x,y,r){config.pos[b.key]=[clamp(x/pad.clientWidth,0,1),clamp(y/p
 pad.onpointerdown=e=>{
  const b=e.target.closest('.finger');if(!b||(!editing&&paused)||e.button!==0)return;
  e.preventDefault();e.stopPropagation();pad.setPointerCapture(e.pointerId);
- if(editing){selectButton(b);drag={id:e.pointerId,b,dx:parseFloat(b.style.left)-e.clientX,dy:parseFloat(b.style.top)-e.clientY};return}
+ if(editing){if(drag)return;selectButton(b);drag={id:e.pointerId,b,dx:parseFloat(b.style.left)-e.clientX,dy:parseFloat(b.style.top)-e.clientY};return}
  unlock();press(e,b)
 };
 pad.onpointermove=e=>{
@@ -132,8 +132,8 @@ function closeEditor(save){
  editing=false;drag=null;editor.hidden=true;document.body.classList.remove('arranging');
  paused=wasPaused;clearInput();layout();update()
 }
-menu.onclick=e=>{
- e.stopPropagation();if(editing||paused||G.end)return;wasPaused=paused;clearInput();paused=editing=true;
+menu.onpointerdown=menu.onclick=e=>{
+ e.stopPropagation();e.preventDefault();if(editing||paused||G.end)return;wasPaused=paused;clearInput();paused=editing=true;
  document.body.classList.add('arranging');editor.hidden=false;byId('alpha').value=config.alpha;selectButton(nodes[4]);update()
 };
 byId('alpha').oninput=e=>{config.alpha=+e.target.value;layout()};
@@ -143,9 +143,8 @@ byId('defaultPad').onclick=()=>{config=reset();byId('alpha').value=config.alpha;
 byId('cancelPad').onclick=()=>closeEditor(false);byId('keepPad').onclick=()=>closeEditor(true);
 addEventListener('keydown',e=>{if(editing){e.stopImmediatePropagation();if(e.code==='Escape')closeEditor(false)}},true);
 function resize(){
- clearInput();drag=null;
+ clearInput();drag=null;if(editing)closeEditor(false);
  if(innerHeight>innerWidth){
-  if(editing)closeEditor(false);
   if(!paused&&!G.end){portrait=true;paused=true}
  }else if(portrait){portrait=false;if($('veil').hidden)paused=false}
  update();layout()

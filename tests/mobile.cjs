@@ -33,7 +33,7 @@ async function test(engine,full){
  await page.waitForFunction(()=>held[0].r&&!held[0].l);
  await evt('touchEnd',[]);await page.waitForFunction(()=>!held[0].r);
  }
- await page.tap('#arrange');await page.waitForSelector('#tune');
+ await page.waitForTimeout(180);await page.tap('#arrange');console.log('EDITOR',await page.evaluate(()=>[paused,panel,document.getElementById('tune').hidden]));await page.waitForSelector('#tune');
  const prev=await point(4);
  await page.mouse.move(prev.x,prev.y);await page.mouse.down();await page.mouse.move(width*.61,height*.64,{steps:5});await page.mouse.up();
  await page.locator('#alpha').evaluate(b=>{b.value=22;b.dispatchEvent(new Event('input'))});
@@ -41,17 +41,17 @@ async function test(engine,full){
  assert(Math.abs((await point(4)).x-width*.61)<3,'drag persistence');
  assert.equal(await page.evaluate(()=>document.getElementById('touch').style.getPropertyValue('--tone')),'0.22');
  await page.setViewportSize({width:height,height:width});await page.waitForSelector('#rotateHelp');
- await page.setViewportSize({width,height});await key(4).waitFor();
+ await page.setViewportSize({width,height});await page.waitForTimeout(250);await key(4).waitFor();
  await page.tap('#arrange');await page.tap('#defaultPad');await page.tap('#keepPad');
  assert(Math.abs((await point(4)).x-prev.x)<3,'reset');
  if(mode==='phone'){
  await page.setViewportSize({width:1024,height:768});await page.waitForTimeout(200);assert((await point(4)).x>840);
  await page.setViewportSize({width,height});await page.waitForTimeout(240);
- await page.tap('[data-action=trial]');await page.getByText('新的冒险',{exact:true}).tap();await page.waitForFunction(()=>G.run?.phase==='pick');
+ console.log('HUB');await page.tap('[data-action=trial]');await page.getByText('新的冒险',{exact:true}).tap();await page.waitForFunction(()=>G.run?.phase==='pick');
  await page.locator('[data-action=jhPick0]').first().tap();await page.waitForFunction(()=>G.run?.phase==='fight'&&!G.intro);
  await key(4).tap();
  if(full)await page.screenshot({path:'pics/venture.jpg',quality:88});
- await page.reload();await page.tap('[data-action=trial]');await page.getByText('继续上次冒险',{exact:true}).tap();await page.waitForFunction(()=>G.run?.phase==='fight');
+ await page.reload();await page.waitForFunction(()=>window.__omGame?.ready);await page.tap('[data-action=trial]');await page.getByText('继续上次冒险',{exact:true}).tap();await page.waitForFunction(()=>G.run?.phase==='fight');
  }
  if(full&&mode==='tablet'){
  const count=await page.evaluate(()=>{
