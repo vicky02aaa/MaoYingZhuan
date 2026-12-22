@@ -4,7 +4,11 @@
 
 **十位猫侠，九式武学。一把键盘，两个人的江湖。**
 
-东方武侠横版格斗游戏 · 单人闯关 · 本地双人对战 · 离线游玩
+东方武侠横版格斗游戏 · 单人闯关 · 本地双人对战 · 在线试玩 · 离线游玩
+
+<a href="https://vicky02aaa.github.io/MaoYingZhuan/"><img src="docs/preview/play.svg" width="520" alt="点击在线试玩《猫影传·八门》"></a>
+
+[**▶ 浏览器直接开玩**](https://vicky02aaa.github.io/MaoYingZhuan/)　·　推荐使用电脑键盘　·　A / D 移动，J 普攻，空格跳跃
 
 [**下载 v0.10.1 正式版 · 凝神追影**](https://github.com/vicky02aaa/MaoYingZhuan/releases/download/v0.10.1/MaoYingZhuan-v0.10.1.html)　｜　[高清实机演示](https://github.com/vicky02aaa/MaoYingZhuan/releases/download/v0.10.1/showcase.mp4)　｜　[反馈问题](https://github.com/vicky02aaa/MaoYingZhuan/issues/new)
 
@@ -12,7 +16,7 @@
 
 </div>
 
-下载单个 HTML 文件，用桌面版 Chrome 或 Edge 打开即可游玩，无需安装。若浏览器直接显示代码，请右键点击下载链接，选择「链接另存为」，保留 `.html` 后缀。
+**离线游玩**　下载单个 HTML 文件，用桌面版 Chrome 或 Edge 打开即可游玩，无需安装。若浏览器直接显示代码，请右键点击下载链接，选择「链接另存为」，保留 `.html` 后缀。
 
 ## 十侠演武
 
@@ -97,6 +101,8 @@
 </details>
 
 ## 存档与更新
+
+网页版与离线版的本地存档相互独立。切换版本时，请从原版导出存档，再到另一版导入。
 
 在「江湖冒险」中选择「继续上次冒险」恢复进度。本地保存时会尝试保留上一份可读进度。备份与存档共用浏览器存储，更换浏览器、移动游戏文件或清除浏览数据前，请先备份。
 

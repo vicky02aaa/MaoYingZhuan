@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="116" viewBox="0 0 640 116" role="img" aria-label="在线试玩猫影传，点击进入江湖">
+<defs>
+<linearGradient id="bg" x2="1" y2=".25"><stop stop-color="#10222b"/><stop offset=".66" stop-color="#184449"/><stop offset="1" stop-color="#0c222c"/></linearGradient>
+<linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ffb56b"/><stop offset="1" stop-color="#cc4235"/></linearGradient>
+</defs>
+<rect width="640" height="116" rx="16" fill="url(#bg)"/>
+<circle cx="93" cy="55" r="40" fill="url(#sun)"/>
+<path fill="#091d25" d="M6 91l26-18 19 5 29-17 27 13 24-13 46 22 37-7 46 31H16Q6 107 6 91"/>
+<path fill="#0a1920" stroke="#efbb7a" stroke-width="1.5" d="M51 97l19-25 8-6-9-15 2-23 13 12 15-1 14-12 1 23-9 17 5 6 42-33-35 41 14 16z"/>
+<path fill="#ffeabc" d="M77 49l11 4-7 1zm29 0l-11 4 7 1z"/>
+<path fill="#d64b39" d="M110 63L75 67 37 53 21 57 40 58 72 75 108 70Z"/>
+<g fill="#8dbcb0" opacity=".5"><path d="M475 95l46-11 16 3 49-22 49 22v9zM448 98h158l-82 4z"/></g>
+<rect x="5" y="5" width="630" height="106" rx="12" fill="none" stroke="#e7c287" stroke-width="1.6"/>
+<g text-anchor="middle" font-family="Microsoft YaHei,PingFang SC,Noto Sans CJK SC,sans-serif">
+<text x="316" y="56" font-size="36" font-weight="bold" letter-spacing="7" fill="#ffe3ad">在线试玩</text>
+<text x="314" y="86" font-size="17" letter-spacing="2" fill="#e6fff5">点击进入江湖 · 无需下载</text>
+</g>
+<circle cx="540" cy="54" r="31" fill="#f6cf90"/><path fill="#14333a" d="M532 39l24 15-24 15z"/>
+</svg>
