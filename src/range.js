@@ -41,7 +41,7 @@ function flightArt(s,t,k){
  }else if(s.source===9)skySeal(0,0,14+Math.min(20,a),a*.09,k,12)
 }
 function rangeArt(s,t,debug){
- const {mode:m,dir:d,aim:X,base:B,ox:O,oy:Y}=s,k=scar[s.source],white='#fffde6',f=s.age-s.wait;
+ const {mode:m,dir:d,aim:X,base:B,ox:O,oy:Y}=s,k=s.bladeForm===2?'#ffac45':s.bladeForm===1?'#64ffec':scar[s.source],white='#fffde6',f=s.age-s.wait;
  const line=(pts,w=5)=>{skyStroke(pts,'#142037',w+2);skyStroke(pts,k,w);skyStroke(pts,white,w*.29)};
  c.save();c.lineCap='round';c.lineJoin='round';
  if(s.spent)c.globalAlpha=s.spent/8;
@@ -68,6 +68,8 @@ function rangeArt(s,t,debug){
    skyRing(x,b,r,6,white,2);break;
   case 'draw':case 'shear':case 'split':{
    const vert=m==='split',a=vert?[x,T,x,b]:[L,y,L+W,y];
+   if(s.bladeForm===2)for(let n of [-1,1])skyStroke(vert?[x+18*n,T,x+18*n,b]:[L,y+n*9,L+W,y+n*9],'#ef9228',2);
+   if(s.bladeForm===1)for(let n=1;n<=3;n++)skyStroke([x-n*d*17,y-18,x-n*d*17+12,y+12],'#83fff9',2);
    skyStroke(a,'#101427',13);skyStroke(a,k,7);skyStroke(a,white,2);
    for(let j of [-1,1])poly(k+'b8',...a,...(vert?[x+j*r,y+j*20]:[X+j*44,y+j*H*.45]));
    skyRing(vert?x:X,y,29,4,white,1.5,vert?.1:-.97);break

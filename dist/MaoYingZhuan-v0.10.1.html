@@ -9256,8 +9256,36 @@ treasure='照夜剑 玄甲印 归元玉 灵狐铃'.split(' '),
 medals=['初试锋芒','破境斩将','五式合流','问鼎江湖','十境皆破'];
 const jKey='mao.jianghu.812.',jMemory={};
 let jDisk=true,jSlot=0,jMode=0,jRank=1,jHero=0;
-function getJ(k){if(!jDisk&&k in jMemory)return structuredClone(jMemory[k]);try{return JSON.parse(localStorage.getItem(jKey+k))||jMemory[k]}catch{return jMemory[k]}}
-function putJ(k,v){jMemory[k]=structuredClone(v);try{localStorage.setItem(jKey+k,JSON.stringify(v))}catch{jDisk=false}}
+// Keep the last readable snapshot. A null slot is a deliberate deletion.
+function readableJ(k,v){
+ if(v===null)return true;
+ if(k==='book')return ['seen','boss','loot','won','stars'].every(n=>Array.isArray(v?.[n]));
+ return v?.version===812&&Number.isInteger(v.h)&&v.h>=0&&v.h<10&&Number.isInteger(v.m)&&v.m>=0&&v.m<5&&Number.isInteger(v.d)&&v.d>=0&&v.d<4&&Number.isInteger(v.w)&&v.w>0&&Array.isArray(v.cards)&&Array.isArray(v.items)&&['fight','retry','pick'].includes(v.phase)&&(v.phase!=='pick'||Array.isArray(v.choices))&&validSnapJ(v)
+}
+function getJ(k){
+ if(!jDisk&&k in jMemory)return structuredClone(jMemory[k]);
+ for(const suffix of ['','.bak']){
+  try{
+   const raw=localStorage.getItem(jKey+k+suffix);
+   if(raw===null)continue;
+   const v=JSON.parse(raw);
+   if(readableJ(k,v))return v
+  }catch{}
+ }
+ return structuredClone(jMemory[k])
+}
+function putJ(k,v){
+ jMemory[k]=structuredClone(v);
+ const key=jKey+k;
+ try{
+  if(v!==null){
+   const prev=localStorage.getItem(key);
+   if(prev&&prev!=='null')try{if(readableJ(k,JSON.parse(prev)))localStorage.setItem(key+'.bak',prev)}catch{}
+  }
+  localStorage.setItem(key,JSON.stringify(v));
+  if(v===null)localStorage.removeItem(key+'.bak')
+ }catch{jDisk=false}
+}
 function journal(){return getJ('book')||{seen:[],boss:[],loot:[],won:[],stars:[]}}
 function enterJ(group,id){const b=journal();if(!b[group].includes(id)){b[group].push(id);putJ('book',b)}}
 function newPath(m,d,h,seed=Date.now()>>>0){
