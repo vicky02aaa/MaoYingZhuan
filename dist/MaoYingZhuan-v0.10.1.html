@@ -11577,8 +11577,9 @@ function updateGame(){
 function frame(now){
  if(G.run&&last)clockJ(now-last);
  acc+=last?Math.min(80,now-last):0;last=now;
+ const redraw=acc>=1000/60;
  while(acc>=1000/60){if(!paused){updateGame();if(G.end)showEnd()}acc-=1000/60}
- bookTick();if(!document.hidden)draw();requestAnimationFrame(frame)
+ if(redraw&&!document.hidden){bookTick();draw()}requestAnimationFrame(frame)
 }
 newGame(0);loadKeys();draw();
 window.__omGame={runSelfTests:()=>runChecks(),state:()=>({g:G,paused,held}),ready:true};
