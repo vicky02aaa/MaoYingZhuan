@@ -147,11 +147,13 @@ byId('defaultPad').onclick=()=>{config=reset();byId('alpha').value=config.alpha;
 byId('cancelPad').onclick=()=>closeEditor(false);byId('keepPad').onclick=()=>closeEditor(true);
 addEventListener('keydown',e=>{if(editing){e.stopImmediatePropagation();if(e.code==='Escape')closeEditor(false)}},true);
 function resize(){
- clearInput();drag=null;if(editing&&(innerHeight>innerWidth||(Math.min(innerWidth,innerHeight)>=580)!==side.includes('tablet')))closeEditor(false);
- if(innerHeight>innerWidth){
+ const tall=(window.visualViewport?.height||innerHeight)>(window.visualViewport?.width||innerWidth)||matchMedia('(orientation:portrait)').matches;
+ hint.style.display=tall?'grid':'none';
+ clearInput();drag=null;if(editing&&(tall||(Math.min(innerWidth,innerHeight)>=580)!==side.includes('tablet')))closeEditor(false);
+ if(tall){
   if(!paused&&!G.end){portrait=true;paused=true}
  }else if(portrait){portrait=false;if($('veil').hidden)paused=false}
  update();layout()
 }
-addEventListener('resize',resize);resize();
+addEventListener('resize',resize);window.visualViewport?.addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,180));resize();
 })();

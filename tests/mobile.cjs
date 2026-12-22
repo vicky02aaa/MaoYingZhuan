@@ -6,7 +6,7 @@ async function test(engine,full){
  for(const [width,height,mode] of [[844,390,'phone'],[1024,768,'tablet'],[1366,768,'desktop'],...(full?[[667,375,'small'],[1280,800,'wide']]:[])]){
  const touch=mode!=='desktop',errors=[];
  const device=engine===webkit&&touch?require('playwright').devices[mode==='tablet'?'iPad Pro 11':'iPhone 13']:null;
- const page=await browser.newPage({...(device||{}),viewport:{width,height},hasTouch:touch,isMobile:touch,deviceScaleFactor:1});
+ const page=await browser.newPage({...(device||{}),screen:{width,height},viewport:{width,height},hasTouch:touch,isMobile:touch,deviceScaleFactor:1});
  page.on('pageerror',e=>{errors.push(e.message);console.log('JSERR',e.message)});
  page.setDefaultTimeout(7000);
  const res=await page.goto(url);assert.equal(res.status(),200);
@@ -41,7 +41,15 @@ async function test(engine,full){
  await page.tap('#keepPad');await page.waitForSelector('#tune',{state:'hidden'});await page.reload();await key(4).waitFor();
  assert(Math.abs((await point(4)).x-width*.61)<3,'drag persistence');
  assert.equal(await page.evaluate(()=>document.getElementById('touch').style.getPropertyValue('--tone')),'0.22');
- await page.setViewportSize({width:height,height:width});await page.waitForSelector('#rotateHelp');
+ await page.setViewportSize({width:height,height:width});await page.waitForTimeout(350);
+ const orientation=await page.evaluate(()=>[innerWidth,innerHeight,visualViewport.width,visualViewport.height,matchMedia('(orientation:portrait)').matches]);console.log('ORIENTATION',mode,orientation);
+ if(orientation[4]||orientation[3]>orientation[2])await page.waitForSelector('#rotateHelp');
+ else{
+  assert.equal(engine.name(),'webkit');
+  const vertical=await browser.newPage({...device,isMobile:true,hasTouch:true,screen:{width:height,height:width},viewport:{width:height,height:width},deviceScaleFactor:1});
+  await vertical.goto(url);await vertical.waitForSelector('#rotateHelp',{timeout:5000});await vertical.close();
+  console.log('WebKit used separate portrait context')
+ }
  await page.setViewportSize({width,height});await page.waitForTimeout(250);await key(4).waitFor();
  await page.waitForFunction(()=>!paused);await page.waitForTimeout(350);await page.tap('#arrange');console.log('RESET',mode,await page.evaluate(()=>[paused,panel,document.getElementById('tune').hidden]));await page.tap('#defaultPad');await page.tap('#keepPad');
  assert(Math.abs((await point(4)).x-prev.x)<3,'reset');
