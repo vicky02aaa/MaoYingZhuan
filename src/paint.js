@@ -1636,12 +1636,11 @@ function mutedResourceColor(color){
  return '#'+[r,g,b].map((v,i)=>Math.round(v*.58+[br,bg,bb][i]*.42).toString(16).padStart(2,'0')).join('')
 }
 function resourcePlate(x,y,w){
- rect(x-w/2,y-12,w,16,'#d7e2d28c');
- rect(x-w/2,y-12,w,1,'#fff6dd70')
+ rect(x-w/2,y-11,w,14,'#d7e2d278');
+ rect(x-w/2,y-11,w,1,'#fff6dd58')
 }
 function resourceLabel(text,x,y,color){
- c.save();c.shadowColor='#24372c66';c.shadowBlur=2;c.shadowOffsetY=1;
- c.font='bold 10px KaiTi, STKaiti, "Songti SC", serif';c.textAlign='center';c.lineWidth=2.2;c.lineJoin='round';c.strokeStyle='#f5f0dc9c';c.strokeText(text,x,y);c.fillStyle=mutedResourceColor(color);c.fillText(text,x,y);c.restore()
+ c.save();c.font='bold 10px KaiTi, STKaiti, "Songti SC", serif';c.textAlign='center';c.lineWidth=1.2;c.lineJoin='round';c.strokeStyle='#f5f0dc80';c.strokeText(text,x,y);c.fillStyle=mutedResourceColor(color);c.fillText(text,x,y);c.restore()
 }
 function resourcePip(x,y,color){
  const lit=!!color;poly(lit?mutedResourceColor(color):'#65736a70',x,y-4,x+5,y-9,x+10,y-4,x+5,y+1);
@@ -1652,11 +1651,11 @@ function resourceGauge(p,team){
  if(p.kind>=4){legendGauge(p,x,y);return}
  const s=p.kind===1,col=p.kind===0?'#ff9368':p.kind===1?'#a5efff':p.kind===2?'#ff9960':'#98f4ff';
  if(p.kind<2){
-  resourcePlate(x,y,104);resourceLabel(s?'雪意':'墨羽',x-28,y,col);
+  resourcePlate(x,y,s?84:96);resourceLabel(s?'雪意':'墨羽',x-28,y,col);
   for(let j=0;j<(s?2:3);j++)resourcePip(x+j*14,y,j<(s?p.snow:p.meter)?col:null);
   return
  }
- const fire=p.kind===2;resourcePlate(x,y,108);resourceLabel(fire?'炉心':'雷印',x-30,y,col);
+ const fire=p.kind===2;resourcePlate(x,y,96);resourceLabel(fire?'炉心':'雷印',x-30,y,col);
  for(let j=0;j<3;j++)resourcePip(x+j*14,y,j<p.meter?col:null);
  if(fire&&p.armor)glyph('护',x+47,y,'#ffdf98',9);
  if(fire&&p.a==='palm'&&!p.nine?.row&&p.f===4){
@@ -1667,17 +1666,17 @@ function resourceGauge(p,team){
 }
 function legendGauge(p,x,y){
  const h=roster[p.kind];
-  resourcePlate(x,y,114);
+  resourcePlate(x,y,104);
  const txt=p.kind===9?(p.stance?'柔 · 六印':'刚 · 六印'):p.kind===5&&p.a==='art5'&&p.f===4&&p.charge>=18&&p.charge<=26?'松手！':p.kind===5&&p.awake?(p.school===2?'断空流':'无影流'):p.kind===4&&p.awake?(p.school===2?'千刃':'妖姬'):p.kind===4&&p.fury?'暴走':p.charge&&p.f===4&&p.a===openers[p.kind]?'蓄力 '+Math.round(p.charge/45*100)+'%':p.stance?(p.kind===6?'守势':'柔劲'):h.resource;
   resourceLabel(txt,x-24,y,h.color);
  if(p.kind===5&&p.a==='art5'&&p.f===4){
-    rect(x-56,y+5,112,12,'#d7e2d278');
+    rect(x-52,y+5,104,12,'#d7e2d268');
     rect(x-52,y+10,104,3,'#71807870');rect(x-52+104*18/45,y+9,104*9/45,5,'#e7c76f');
    if(p.bladeForm===2)rect(x-52+104*27/45,y+10,104*18/45,3,'#ff7546');
    rect(x-52+104*p.charge/45,y+7,2,9,'#fff')
  }
  if(p.kind===6){
-    rect(x-57,y+4,114,13,'#d7e2d278');
+    rect(x-52,y+4,104,13,'#d7e2d268');
     resourceLabel(p.forge?'重铸 '+(p.forge/60).toFixed(1):p.awake?(p.school===2?'明王':'鬼神'):p.stance?'守势':'攻势',x-25,y+14,'#8c6240');
    for(let i=0;i<3;i++){
      const u=x+6+16*i;
