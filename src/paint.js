@@ -1124,8 +1124,8 @@ function render(g,debug,shake){
      rect(x+7,y+7,2,12,'#fff2ac');glyph(p.charge>=20?'松手破防':'蓄力 '+p.charge,x-15,y+17,'#fff9bf',9)
    }
  }else if(p.kind<2){
-   const x=p.i?433:207,y=g.rows?122:108,s=p.kind===1,col=s?'#a5efff':'#ff9368';
-   rect(x-52,y-12,104,16,'#070f20dc');glyph(s?'雪意':'墨羽',x-28,y,col,10);
+    const x=p.i?433:207,y=g.rows?122:108,s=p.kind===1,col=s?'#a5efff':'#ff9368',labelCol=s?'#245766':'#9a3a24';
+    rect(x-52,y-12,104,16,'#dce8d9d4');glyph(s?'雪意':'墨羽',x-28,y,labelCol,10);
    for(let j=0;j<(s?2:3);j++){
      const X=x+j*14;
      poly(j<(s?p.snow:p.meter)?col:'#536170',X,y-4,X+5,y-9,X+10,y-4,X+5,y+1)
@@ -1151,11 +1151,14 @@ function drawPracticeLink(g,i=0){
  const hint=frozen?'停帧 · 请稍候':p.stun?(p.ultLock?'奥义锁定':p.power===100?'可爆气':p.beans&&!p.escapeCD?'可替身':'受控中'):link?'可接普攻'+(g.canDashLink(p)&&!p.dc&&p.qi>=dashPrice(p)&&!p.states.root&&(p.ground||!p.airDash)?' / 冲刺':''):ready&&!p.cd?'远招命中 · 可接技能':p.a?flow.phase:'即时输入';
  c.save();c.setTransform(canvas.width/640,0,0,canvas.height/360,0,0);
  c.translate(i?428:8,307);c.scale(.74,.78);c.translate(-182,-134);c.textAlign='center';c.textBaseline='middle';
- rect(182,134,276,37,'#101e2ced');rect(182,134,3,37,tint);
- c.font='bold 12px sans-serif';c.fillStyle='#fff4d4';c.fillText((i?'2P ':'1P ')+title,241,146,108);
- c.fillStyle=tint;c.fillText(hint,375,146,145);
- c.font='10px sans-serif';c.fillStyle='#bdd1df';
- c.fillText('连击  '+(p.show?p.combo:0)+'      伤害  '+(p.show?p.sum:0)+'      对手硬直  '+o.stun+' F',320,160,258);
+  c.shadowColor='#14231dcc';c.shadowBlur=3;c.shadowOffsetY=1;
+  c.font='bold 11px sans-serif';c.fillStyle='#fff4d4';c.fillText((i?'2P ':'1P ')+title,241,144,108);
+  c.fillStyle=tint;c.fillText(hint,375,144,145);
+  c.shadowBlur=2;c.font='9px sans-serif';c.fillStyle='#e5eee8';
+  c.fillText('连击 '+(p.show?p.combo:0),231,158,72);
+  c.fillText('伤害 '+(p.show?p.sum:0),318,158,72);
+  c.fillText('对手硬直 '+o.stun+' F',405,158,100);
+  c.shadowColor='transparent';c.shadowBlur=0;c.shadowOffsetY=0;
  if(flow.total){
    const w=276/flow.total;
    for(const [l,h,col] of [[0,flow.start,'#e8b65f'],[flow.start,flow.last,'#f6765e'],[flow.last,flow.total,'#5986a6']])rect(182+l*w,169,(h-l)*w,2,col);

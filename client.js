@@ -610,9 +610,9 @@ function labTick(g){
 function labPaint(g){
  if(!g.lab||g.mode||g.rows||g.finalCut||!g.lab.attempts&&!g.lab.last)return;
  const q=g.lab;C.save();const z=canvas.width/640;C.setTransform(z,0,0,z,0,0);
- C.fillStyle='#0b1c2edd';C.fillRect(8,286,204,18);
- C.font='bold 9px sans-serif';C.textAlign='center';C.fillStyle='#fce0a5';
- C.fillText((g.dummy===5?'确认 '+q.success+'/'+q.attempts:'最高 '+q.best)+'　·　'+q.msg,110,298,195);C.restore()
+  C.shadowColor='#14231dcc';C.shadowBlur=3;C.shadowOffsetY=1;
+  C.font='bold 9px sans-serif';C.textAlign='center';C.fillStyle='#fff0c8';
+  C.fillText((g.dummy===5?'确认 '+q.success+'/'+q.attempts:'最高 '+q.best)+'　·　'+q.msg,110,298,195);C.restore()
 }
 
 function training(){
