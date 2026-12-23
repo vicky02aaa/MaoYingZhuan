@@ -345,3 +345,25 @@ body.hand{--bar:clamp(32px,6dvh,48px);--T:env(safe-area-inset-top,0px);--B:env(s
 .arranging header{visibility:hidden}.arranging .finger{cursor:move}
 #rotateHelp{display:none}
 @media(orientation:portrait){.hand #rotateHelp{display:grid;place-items:center;position:fixed;inset:0;background:radial-gradient(ellipse at top,#215257,#081822);z-index:50;color:#fbdca7;font:bold 18px serif}}
+
+.pcRead{display:none}
+ #chain{display:none}
+ .skills{transform:scale(.84);transform-origin:top left}
+ .right .skills{transform-origin:top right}
+ .ability:not(.execute):not([data-state=again]), .points{background:#0c1b2a99;box-shadow:none;border-color:#d3e8eb55}
+ .ability, .points{text-shadow:0 1px 2px #061319}
+body:not(.hand) #stage #stats{background:none;padding:0;font-size:.89cqw;line-height:1.25;white-space:nowrap;max-width:96%;overflow:hidden;text-overflow:ellipsis;color:#e6ebe9;text-shadow:0 1px 3px #071823,0 0 3px #071823}
+ .pcRead:not([hidden]){position:absolute;bottom:3.25cqw;display:grid;grid-template-columns:auto auto auto;gap:.18cqw 1cqw;align-items:baseline;pointer-events:none;font:600 1.02cqw/1.28 "Microsoft YaHei",sans-serif;color:#fff6de;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #06121e,0 0 3px #06121e,0 0 5px #06121e;white-space:nowrap}
+.pcRead.side0{left:2cqw}.pcRead.side1{right:2cqw;text-align:right}
+.pcRead .best,.pcRead .state,.pcRead .move{font-size:.94cqw;color:#e8ebee}
+.pcRead .hits{color:#ffda87;font-size:1.24cqw;font-weight:750}
+.pcRead .stun,.pcRead .state{color:#9ff6e2}
+.pcRead span:empty{height:0;line-height:0}
+
+.hand .pcRead:not([hidden]){left:50%;right:auto;bottom:1.35cqw;transform:translateX(-50%);font-size:clamp(10px,1.55cqw,16px);column-gap:1.3cqw}
+.hand .pcRead :is(.best,.move,.state){font-size:clamp(9px,1.44cqw,15px)}
+.hand .pcRead .hits{font-size:clamp(12px,1.83cqw,18px)}
+.hand .pcRead.pair{top:20%;bottom:auto;transform:none}
+.hand .pcRead.pair.side0{left:4%;right:auto}
+.hand .pcRead.pair.side1{right:4%;left:auto}
+.hand #quickSave{bottom:8cqw;right:46%}

@@ -1134,35 +1134,11 @@ function render(g,debug,shake){
  if(g.king)c.restore();
  for(const p of g.p)if(finishers.includes(p.a))skyBanner(p);
  for(const p of g.p)if(p.kind===5||crimsonNames[p.kind])roninPanel(p,t);
- if(!debug&&!g.king?.lock){drawPracticeLink(g,0);if(g.mode===2)drawPracticeLink(g,1)}
+
  if(debug&&!g.mode)drawFlowPanel(g);
  c.restore()
 }
 
-// Training overlay in screen space, after world camera restoration.
-function drawPracticeLink(g,i=0){
- if(window.paintPad)return;
- const p=g.p[i],o=g.p[1-i],step=p.phase3?2:p.phase2?1:0;
- if(g.intro||g.end||g.finalCut||g.p.some(h=>finishers.includes(h.a))||(g.mode!==2&&!step&&!p.a&&!p.show&&!p.stun))return;
- const flow=g.timeline(p),frozen=g.freeze||g.slow;
- const title=p.stun?'受击 '+p.stun+'F':p.a?activeMove(p)?.[6]||'':step?'可续'+(step===1?'二式':'三式'):p.show?'收势':'待机';
- const link=g.canNineLink(p),ready=p.shotLink&&p.cancel;
- const tint=frozen?'#ffc580':link||ready?'#88efd6':'#eee2bb';
- const hint=frozen?'停帧 · 请稍候':p.stun?(p.ultLock?'奥义锁定':p.power===100?'可爆气':p.beans&&!p.escapeCD?'可替身':'受控中'):link?'可接普攻'+(g.canDashLink(p)&&!p.dc&&p.qi>=dashPrice(p)&&!p.states.root&&(p.ground||!p.airDash)?' / 冲刺':''):ready&&!p.cd?'远招命中 · 可接技能':p.a?flow.phase:'即时输入';
- c.save();c.setTransform(canvas.width/640,0,0,canvas.height/360,0,0);
- c.translate(i?428:8,307);c.scale(.74,.78);c.translate(-182,-134);c.textAlign='center';c.textBaseline='middle';
- rect(182,134,276,37,'#101e2ced');rect(182,134,3,37,tint);
- c.font='bold 12px sans-serif';c.fillStyle='#fff4d4';c.fillText((i?'2P ':'1P ')+title,241,146,108);
- c.fillStyle=tint;c.fillText(hint,375,146,145);
- c.font='10px sans-serif';c.fillStyle='#bdd1df';
- c.fillText('连击  '+(p.show?p.combo:0)+'      伤害  '+(p.show?p.sum:0)+'      对手硬直  '+o.stun+' F',320,160,258);
- if(flow.total){
-   const w=276/flow.total;
-   for(const [l,h,col] of [[0,flow.start,'#e8b65f'],[flow.start,flow.last,'#f6765e'],[flow.last,flow.total,'#5986a6']])rect(182+l*w,169,(h-l)*w,2,col);
-   rect(182+Math.min(p.f,flow.total)*w-1,167,2,5,'#ffffff')
- }
- c.restore()
-}
 function drawFlowPanel(g){
  c.save();c.textAlign='left';c.textBaseline='middle';
  const p=g.p[0],o=g.p[1],t=g.timeline(p);
