@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>猫影传 · 八门 · 掌上江湖 v0.11.0</title><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>猫影传 · 八门 · 轻影无痕 v0.11.1</title><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{color-scheme:dark;--paper:#ffedcd;--muted:#9aafbb;--gold:#eec27e;--line:#35414c}
 body{margin:0;min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at center,#172a35,#090f17 80%);color:var(--paper);display:grid;place-items:center;font-family:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif;user-select:none;overflow:hidden}
 main{width:min(100vw,153.85dvh,1720px);container-type:inline-size}
@@ -346,6 +346,28 @@ body.hand{--bar:clamp(32px,6dvh,48px);--T:env(safe-area-inset-top,0px);--B:env(s
 .arranging header{visibility:hidden}.arranging .finger{cursor:move}
 #rotateHelp{display:none}
 @media(orientation:portrait){.hand #rotateHelp{display:grid;place-items:center;position:fixed;inset:0;background:radial-gradient(ellipse at top,#215257,#081822);z-index:50;color:#fbdca7;font:bold 18px serif}}
+
+.pcRead{display:none}
+ #chain{display:none}
+ .skills{transform:scale(.84);transform-origin:top left}
+ .right .skills{transform-origin:top right}
+ .ability:not(.execute):not([data-state=again]), .points{background:#0c1b2a99;box-shadow:none;border-color:#d3e8eb55}
+ .ability, .points{text-shadow:0 1px 2px #061319}
+body:not(.hand) #stage #stats{background:none;padding:0;font-size:.89cqw;line-height:1.25;white-space:nowrap;max-width:96%;overflow:hidden;text-overflow:ellipsis;color:#e6ebe9;text-shadow:0 1px 3px #071823,0 0 3px #071823}
+ .pcRead:not([hidden]){position:absolute;bottom:3.25cqw;display:grid;grid-template-columns:auto auto auto;gap:.18cqw 1cqw;align-items:baseline;pointer-events:none;font:600 1.02cqw/1.28 "Microsoft YaHei",sans-serif;color:#fff6de;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #06121e,0 0 3px #06121e,0 0 5px #06121e;white-space:nowrap}
+.pcRead.side0{left:2cqw}.pcRead.side1{right:2cqw;text-align:right}
+.pcRead .best,.pcRead .state,.pcRead .move{font-size:.94cqw;color:#e8ebee}
+.pcRead .hits{color:#ffda87;font-size:1.24cqw;font-weight:750}
+.pcRead .stun,.pcRead .state{color:#9ff6e2}
+.pcRead span:empty{height:0;line-height:0}
+
+.hand .pcRead:not([hidden]){left:50%;right:auto;bottom:1.35cqw;transform:translateX(-50%);font-size:clamp(10px,1.55cqw,16px);column-gap:1.3cqw}
+.hand .pcRead :is(.best,.move,.state){font-size:clamp(9px,1.44cqw,15px)}
+.hand .pcRead .hits{font-size:clamp(12px,1.83cqw,18px)}
+.hand .pcRead.pair{top:20%;bottom:auto;transform:none}
+.hand .pcRead.pair.side0{left:4%;right:auto}
+.hand .pcRead.pair.side1{right:4%;left:auto}
+.hand #quickSave{bottom:8cqw;right:46%}
 </style><!-- PixelFX
 MIT License
 
@@ -375,7 +397,7 @@ SOFTWARE.
 <body>
 <main id="shell">
 <header>
-<div class="brand"><b>猫影传</b><i>八门</i><span>掌上江湖 v0.11.0</span></div>
+<div class="brand"><b>猫影传</b><i>八门</i><span>轻影无痕 v0.11.1</span></div>
 <nav><button data-mode="0">训练场</button><button data-mode="1">人机对决</button><button data-mode="2">双人对战</button><button data-action="party">队伍战</button><button data-action="trial">江湖冒险</button></nav>
 <div class="tools"><button id="settings" aria-label="游戏设置" title="游戏设置">设置</button><button id="sound" title="声音" aria-label="声音"></button><button id="keys" title="招式与改键" aria-label="招式与改键"></button><button id="full" title="全屏" aria-label="全屏"></button><button id="pause" title="暂停 Esc" aria-label="暂停"></button></div>
 </header>
@@ -4506,35 +4528,11 @@ function render(g,debug,shake){
  if(g.king)c.restore();
  for(const p of g.p)if(finishers.includes(p.a))skyBanner(p);
  for(const p of g.p)if(p.kind===5||crimsonNames[p.kind])roninPanel(p,t);
- if(!debug&&!g.king?.lock){drawPracticeLink(g,0);if(g.mode===2)drawPracticeLink(g,1)}
+
  if(debug&&!g.mode)drawFlowPanel(g);
  c.restore()
 }
 
-// Training overlay in screen space, after world camera restoration.
-function drawPracticeLink(g,i=0){
- if(window.paintPad)return;
- const p=g.p[i],o=g.p[1-i],step=p.phase3?2:p.phase2?1:0;
- if(g.intro||g.end||g.finalCut||g.p.some(h=>finishers.includes(h.a))||(g.mode!==2&&!step&&!p.a&&!p.show&&!p.stun))return;
- const flow=g.timeline(p),frozen=g.freeze||g.slow;
- const title=p.stun?'受击 '+p.stun+'F':p.a?activeMove(p)?.[6]||'':step?'可续'+(step===1?'二式':'三式'):p.show?'收势':'待机';
- const link=g.canNineLink(p),ready=p.shotLink&&p.cancel;
- const tint=frozen?'#ffc580':link||ready?'#88efd6':'#eee2bb';
- const hint=frozen?'停帧 · 请稍候':p.stun?(p.ultLock?'奥义锁定':p.power===100?'可爆气':p.beans&&!p.escapeCD?'可替身':'受控中'):link?'可接普攻'+(g.canDashLink(p)&&!p.dc&&p.qi>=dashPrice(p)&&!p.states.root&&(p.ground||!p.airDash)?' / 冲刺':''):ready&&!p.cd?'远招命中 · 可接技能':p.a?flow.phase:'即时输入';
- c.save();c.setTransform(canvas.width/640,0,0,canvas.height/360,0,0);
- c.translate(i?428:8,307);c.scale(.74,.78);c.translate(-182,-134);c.textAlign='center';c.textBaseline='middle';
- rect(182,134,276,37,'#101e2ced');rect(182,134,3,37,tint);
- c.font='bold 12px sans-serif';c.fillStyle='#fff4d4';c.fillText((i?'2P ':'1P ')+title,241,146,108);
- c.fillStyle=tint;c.fillText(hint,375,146,145);
- c.font='10px sans-serif';c.fillStyle='#bdd1df';
- c.fillText('连击  '+(p.show?p.combo:0)+'      伤害  '+(p.show?p.sum:0)+'      对手硬直  '+o.stun+' F',320,160,258);
- if(flow.total){
-   const w=276/flow.total;
-   for(const [l,h,col] of [[0,flow.start,'#e8b65f'],[flow.start,flow.last,'#f6765e'],[flow.last,flow.total,'#5986a6']])rect(182+l*w,169,(h-l)*w,2,col);
-   rect(182+Math.min(p.f,flow.total)*w-1,167,2,5,'#ffffff')
- }
- c.restore()
-}
 function drawFlowPanel(g){
  c.save();c.textAlign='left';c.textBaseline='middle';
  const p=g.p[0],o=g.p[1],t=g.timeline(p);
@@ -11358,14 +11356,39 @@ function labTick(g){
  }
  q.active=!!b.chain;q.cd=b.escapeCD
 }
-function labPaint(g){
- if(!g.lab||g.mode||g.rows||g.finalCut||!g.lab.attempts&&!g.lab.last)return;
- const q=g.lab;C.save();const z=canvas.width/640;C.setTransform(z,0,0,z,0,0);
- C.fillStyle='#0b1c2edd';C.fillRect(8,286,204,18);
- C.font='bold 9px sans-serif';C.textAlign='center';C.fillStyle='#fce0a5';
- C.fillText((g.dummy===5?'确认 '+q.success+'/'+q.attempts:'最高 '+q.best)+'　·　'+q.msg,110,298,195);C.restore()
-}
+// One readout per player, shared by touch and desktop. No input processing.
+const drawCombatText=(()=>{
+ const stage=$('stage');
+ const sides=[0,1].map(i=>{
+  const el=document.createElement('div');el.className='pcRead side'+i;stage.insertBefore(el,$('veil'));
+  const nodes=['best','move','state','hits','damage','stun'].map(n=>{const b=document.createElement('span');b.className=n;el.append(b);return b});
+  return {el,nodes}
+ });
+ function refresh(){
+  
+  const off=paused||debug||G.intro||G.end||G.king?.lock||G.finalCut||G.p.some(v=>finishers.includes(v.a));
+  sides.forEach(({el,nodes},i)=>{
+   const p=G.p[i],o=G.p[1-i],lab=!G.mode&&!G.rows&&!G.run&&i===0?G.lab:null;
+   const show=!!(p.show&&p.combo),detail=(!G.mode||G.mode===2)&&!G.run;
+   if(off||(i&&G.mode!==2)||!(show||p.a||p.stun||p.phase2||p.phase3||lab?.active||lab?.wait)){el.hidden=true;return}
+   const t=detail&&p.a?G.timeline(p):null;
+   const note=p.stun?'受击 '+p.stun+'F':p.phase3?'可接三式':p.phase2?'可接二式':t?t.phase:'';
+   const best=lab?.best?'最高 '+lab.best:'';
+   const action=detail&&p.a?(activeMove(p)?.[6]||''):'';
+   const status=lab&&G.dummy===5?lab.msg.split(' · ')[0]:detail?[lab&&show&&o.stun?'命中':'',note].filter(Boolean).join(' · '):'';
+   const training=lab&&G.dummy===5;
+   const fields=[best,action?(i?'2P ':'1P ')+action:'',status,show?p.combo+' 连击':'',show?'伤害 '+p.sum:'',show&&o.stun>0&&!G.run?'硬直 '+o.stun+'F':''];
+   if(training)fields[0]='确认 '+lab.success+'/'+lab.attempts;
+   el.classList.toggle('pair',G.mode===2);
+   if(!fields.some(Boolean)){el.hidden=true;return}
+   el.hidden=false;
+   el.style.opacity=show&&!p.a?Math.min(1,p.show/14):1;
+   fields.forEach((v,j)=>{if(nodes[j].textContent!==v)nodes[j].textContent=v})
+  })
+ }
 
+ return refresh
+})();
 function training(){
  dialog('train','训练设置','<p>陪练行为</p>'+row(...['木人','自动格挡','2P 接管','随机格挡','两击替身','命中确认'].map((s,i)=>button(s,'dummy'+i,G.dummy===i?'selected':'')))+
  row(button('武学图鉴','book'),button('调节资源','meters'))+
@@ -11554,7 +11577,7 @@ for(let b of $('touch').querySelectorAll('button')){
 }
 function write(id,s){if($(id).textContent!==s)$(id).textContent=s}
 function draw(){
- render(G,debug,shake);if(window.paintPad)window.paintPad();else labPaint(G);
+ render(G,debug,shake);if(window.paintPad)window.paintPad();drawCombatText();
  if(G.finalCut)execution(G);
  if(G.rows&&G.p.some((p,i)=>document.querySelectorAll('.identity')[i].textContent!==names[p.kind]))heads();
  showTeam();
@@ -11591,11 +11614,6 @@ function draw(){
  if(crowd)$('troops').innerHTML='本波击败　'+G.defeated+' / '+G.total+'<small>'+guards[b.job]+'　'+b.life+' / '+b.maxHP+'</small>'
  }
  write('stats',(record?'● 录制 '+(tape.length/60).toFixed(1)+'s　':loop?'循环回放　':'')+(panel==='step'?'逐帧　. 前进　Esc 继续　│　':'')+s);
- let p=a.show>=b.show?a:b;
- let html=p.show?'<span class="total">'+p.combo+'</span> 连击<br>'+p.sum+' 伤害':'';
- if(G.p.some(v=>finishers.includes(v.a)))html='';
- if($('chain').innerHTML!==html)$('chain').innerHTML=html;
- $('chain').style.left=p.i?'82cqw':'7cqw';
  write('intro',G.intro>18?(G.run?G.title:trial?trial.path.at(-1)?.name||'江湖试炼':'第 '+G.round+' 回合'):G.intro?'开战':'')
 }
 let last=0,acc=0;
@@ -11727,9 +11745,7 @@ function update(){
   const lit=j===9&&p.beans>=4||j===13&&p.power>=100||j===8&&(p.phase2||p.phase3);
   if(lit!==b.lit){b.lit=lit;b.classList.toggle('lit',!!lit)}
  }
- const [p,o]=G.p,a=p.show>=o.show?p:o,t=G.p[1-a.i];
- const info=editing?'拖动按键 · 点选调大小':G.intro?'':a.show?((G.mode===2?(a.i+1)+'P　':'')+a.combo+' 连击　'+a.sum+' 伤害'+(t.stun?'　硬直 '+t.stun+'F':'')):!G.mode&&p.a?G.timeline(p).phase+(G.lab?.best?'　最高 '+G.lab.best:''):'';
- write('readout',info);
+ write('readout',editing?'拖动按键 · 点选调大小':'');
 }
 window.paintPad=update;
 function release(id){
