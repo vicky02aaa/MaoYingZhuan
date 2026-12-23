@@ -1110,27 +1110,7 @@ function render(g,debug,shake){
  if(g.run)g.paintWorld();
  if(g.stage){foreground(g);c.restore()}else {if(!g.king)boundaryWalls(g);c.restore()}
  if(g.king){c.save();c.translate(-132,0)}
- if(!g.p.some(h=>h.a==='thunder'||h.a==='blaze'))for(const p of g.p.filter(o=>!o.crown&&!o.enemy))if(p.kind>=4)legendGauge(p,g.rows);else if(p.kind===2||p.kind===3){
-   const x=p.i?433:207,y=g.rows?122:108,fire=p.kind===2,col=fire?'#ff9960':'#98f4ff';
-   rect(x-54,y-12,108,16,'#070f20ed');glyph(fire?'炉心':'雷印',x-30,y,col,10);
-   for(let j=0;j<3;j++){
-     const X=x+j*14;
-     poly(j<p.meter?col:'#536170',X,y-4,X+5,y-9,X+10,y-4,X+5,y+1)
-   }
-   if(fire&&p.armor)glyph('护',x+47,y,'#ffdf98',9);
-   if(fire&&p.a==='palm'&&!p.nine?.row&&p.f===4){
-     rect(x-54,y+6,108,14,'#070f20ed');
-     rect(x-52,y+8,104*p.charge/35,10,p.charge>=20?'#cf5121':'#8c3727');
-     rect(x+7,y+7,2,12,'#fff2ac');glyph(p.charge>=20?'松手破防':'蓄力 '+p.charge,x-15,y+17,'#fff9bf',9)
-   }
- }else if(p.kind<2){
-    const x=p.i?433:207,y=g.rows?122:108,s=p.kind===1,col=s?'#a5efff':'#ff9368';
-    rect(x-52,y-12,104,16,'#070f20dc');glyph(s?'雪意':'墨羽',x-28,y,col,10);
-   for(let j=0;j<(s?2:3);j++){
-     const X=x+j*14;
-      poly(j<(s?p.snow:p.meter)?col:'#536170',X,y-4,X+5,y-9,X+10,y-4,X+5,y+1)
-   }
- }
+  if(!g.p.some(h=>h.a==='thunder'||h.a==='blaze'))for(const p of g.p.filter(o=>!o.crown&&!o.enemy))resourceGauge(p,g.rows)
  if(g.king)c.restore();
  for(const p of g.p)if(finishers.includes(p.a))skyBanner(p);
  for(const p of g.p)if(p.kind===5||crimsonNames[p.kind])roninPanel(p,t);
@@ -1650,30 +1630,65 @@ function legendBody(p,t,ghost,alt){
  }
  c.restore()
 }
-function legendGauge(p,team){
- const x=p.i?433:207,y=team?122:108,h=roster[p.kind];
- rect(x-57,y-12,114,16,'#070f20dc');
+function mutedResourceColor(color){
+ if(!/^#[\da-f]{6}$/i.test(color))return color;
+ const n=parseInt(color.slice(1),16),r=n>>16,g=n>>8&255,b=n&255,[br,bg,bb]=[72,91,79];
+ return '#'+[r,g,b].map((v,i)=>Math.round(v*.58+[br,bg,bb][i]*.42).toString(16).padStart(2,'0')).join('')
+}
+function resourcePlate(x,y,w){
+ rect(x-w/2,y-12,w,16,'#d7e2d28c');
+ rect(x-w/2,y-12,w,1,'#fff6dd70')
+}
+function resourceLabel(text,x,y,color){
+ c.save();c.shadowColor='#24372c66';c.shadowBlur=2;c.shadowOffsetY=1;
+ c.font='bold 10px KaiTi, STKaiti, "Songti SC", serif';c.textAlign='center';c.lineWidth=2.2;c.lineJoin='round';c.strokeStyle='#f5f0dc9c';c.strokeText(text,x,y);c.fillStyle=mutedResourceColor(color);c.fillText(text,x,y);c.restore()
+}
+function resourcePip(x,y,color){
+ const lit=!!color;poly(lit?mutedResourceColor(color):'#65736a70',x,y-4,x+5,y-9,x+10,y-4,x+5,y+1);
+ if(lit){c.strokeStyle='#fff4d866';c.lineWidth=.7;c.beginPath();c.moveTo(x,y-4);c.lineTo(x+5,y-9);c.lineTo(x+10,y-4);c.stroke()}
+}
+function resourceGauge(p,team){
+ const x=p.i?433:207,y=team?122:108;
+ if(p.kind>=4){legendGauge(p,x,y);return}
+ const s=p.kind===1,col=p.kind===0?'#ff9368':p.kind===1?'#a5efff':p.kind===2?'#ff9960':'#98f4ff';
+ if(p.kind<2){
+  resourcePlate(x,y,104);resourceLabel(s?'雪意':'墨羽',x-28,y,col);
+  for(let j=0;j<(s?2:3);j++)resourcePip(x+j*14,y,j<(s?p.snow:p.meter)?col:null);
+  return
+ }
+ const fire=p.kind===2;resourcePlate(x,y,108);resourceLabel(fire?'炉心':'雷印',x-30,y,col);
+ for(let j=0;j<3;j++)resourcePip(x+j*14,y,j<p.meter?col:null);
+ if(fire&&p.armor)glyph('护',x+47,y,'#ffdf98',9);
+ if(fire&&p.a==='palm'&&!p.nine?.row&&p.f===4){
+  rect(x-54,y+6,108,14,'#d7e2d278');
+  rect(x-52,y+8,104*p.charge/35,10,p.charge>=20?'#b85c39':'#9a684c');
+  rect(x+7,y+7,2,12,'#fff2ac');glyph(p.charge>=20?'松手破防':'蓄力 '+p.charge,x-15,y+17,'#fff9bf',9)
+ }
+}
+function legendGauge(p,x,y){
+ const h=roster[p.kind];
+  resourcePlate(x,y,114);
  const txt=p.kind===9?(p.stance?'柔 · 六印':'刚 · 六印'):p.kind===5&&p.a==='art5'&&p.f===4&&p.charge>=18&&p.charge<=26?'松手！':p.kind===5&&p.awake?(p.school===2?'断空流':'无影流'):p.kind===4&&p.awake?(p.school===2?'千刃':'妖姬'):p.kind===4&&p.fury?'暴走':p.charge&&p.f===4&&p.a===openers[p.kind]?'蓄力 '+Math.round(p.charge/45*100)+'%':p.stance?(p.kind===6?'守势':'柔劲'):h.resource;
- glyph(txt,x-24,y,h.color,10);
+  resourceLabel(txt,x-24,y,h.color);
  if(p.kind===5&&p.a==='art5'&&p.f===4){
-   rect(x-56,y+5,112,12,'#091526');
-   rect(x-52,y+10,104,3,'#536982');rect(x-52+104*18/45,y+9,104*9/45,5,'#ffda6d');
+    rect(x-56,y+5,112,12,'#d7e2d278');
+    rect(x-52,y+10,104,3,'#71807870');rect(x-52+104*18/45,y+9,104*9/45,5,'#e7c76f');
    if(p.bladeForm===2)rect(x-52+104*27/45,y+10,104*18/45,3,'#ff7546');
    rect(x-52+104*p.charge/45,y+7,2,9,'#fff')
  }
  if(p.kind===6){
-   rect(x-57,y+4,114,13,'#181224e8');
-   glyph(p.forge?'重铸 '+(p.forge/60).toFixed(1):p.awake?(p.school===2?'明王':'鬼神'):p.stance?'守势':'攻势',x-25,y+14,'#ffdb91',9);
+    rect(x-57,y+4,114,13,'#d7e2d278');
+    resourceLabel(p.forge?'重铸 '+(p.forge/60).toFixed(1):p.awake?(p.school===2?'明王':'鬼神'):p.stance?'守势':'攻势',x-25,y+14,'#8c6240');
    for(let i=0;i<3;i++){
      const u=x+6+16*i;
-     poly(i<p.plates?'#ffc568':'#553945',u,y+6,u+12,y+6,u+10,y+13,u+5,y+15,u,y+12)
+      poly(i<p.plates?'#d8a95e':'#65736a70',u,y+6,u+12,y+6,u+10,y+13,u+5,y+15,u,y+12)
    }
  }
  if(p.kind===9){
-   for(let i=0;i<6;i++)dot(x+5+i*8,y-4,3.3,i<p.meter?p.meter===6?'#fff6b1':'#ffbc43':'#536170');
+    for(let i=0;i<6;i++)dot(x+5+i*8,y-4,3.3,i<p.meter?p.meter===6?'#eee0a5':mutedResourceColor('#ffbc43'):'#65736a70');
    return
  }
- for(let i=0;i<3;i++)poly(i<p.meter?h.color:'#536170',x+9+i*15,y-4,x+14+i*15,y-9,x+19+i*15,y-4,x+14+i*15,y+1)
+  for(let i=0;i<3;i++)resourcePip(x+9+i*15,y,i<p.meter?h.color:null)
 }
 function legendField(e,t){
  if(e.storm){
