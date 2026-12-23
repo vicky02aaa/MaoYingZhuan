@@ -193,12 +193,17 @@ nav button{padding:0 1.15cqw}
 body:not(.night) :is(header,footer,#guide){background:#192828;color:#f3e4c5;border-color:#73684e}
 body:not(.night) #card{background:linear-gradient(127deg,#293939,#132223 75%);border-color:#c7ad80}
 body:not(.night) .brand b,body:not(.night) #card h2{font-family:KaiTi,STKaiti,serif}
-body:not(.night) #hud{background:linear-gradient(#192628f5,#172826b0 56%,transparent)}
+body:not(.night) #hud{background:linear-gradient(#29413bb8,#29413b78 56%,transparent)}
+body:not(.night) .ability,body:not(.night) .points{background:#29413b88;border-color:#a9b8a266;box-shadow:0 .1cqw .25cqw #07141238}
+body:not(.night) .ability[data-state=again]{background:#795d3578;border-color:#ffe0a077}
+body:not(.night) .points i{background:#d6e3df52;border-color:#e7f1eb73}
+body:not(.night) .points .lit{background:linear-gradient(135deg,#fffbd1,#ffad44);border-color:#ffe3a8;box-shadow:0 0 .35cqw #ffa13c77}
 body:not(.night) .brand i{background:#9a3526;color:#ffefd7}
 .brand{width:23%;gap:.55cqw}
 .brand b,.brand span{white-space:nowrap}
 .brand span{letter-spacing:.035cqw}
-body:not(.night) #stats{background:linear-gradient(90deg,#182826ea,#182826d9 70%,#182826bf);padding:.32cqw .7cqw;color:#fff5dc;text-shadow:none}
+body:not(.night) #stats{background:linear-gradient(90deg,#d8e3d89c,#d8e3d86b 70%,#d8e3d800);padding:.25cqw .55cqw;color:#fffbe9;text-shadow:0 1px 2px #152823a6}
+#reserve div{background:#dce8d98c;color:#fff7dc;text-shadow:0 1px 2px #1729239c}
 .hp{position:relative}.hp:after{content:"";position:absolute;inset:-12% auto -12% 25%;width:.25cqw;background:#ef4937;box-shadow:0 0 0 1px #321318}
 .ability.execute{border-color:#ff6e54;background:#822717;box-shadow:0 0 .8cqw #ed4439}
 .ability.execute:before{content:"斩";position:absolute;right:-.2em;top:-.5em;color:#fff5bc;background:#bf3326;border-radius:50%;padding:.08em .35em}
@@ -310,6 +315,7 @@ body:not(.night) #stats{background:linear-gradient(90deg,#182826ea,#182826d9 70%
 #hud .throne .face,#hud .throne .meters,#hud .throne .skills{visibility:hidden}
 #hud .throne .hp i{background:linear-gradient(90deg,#ca2321,#ffbd53)}
 #hud .throne .identity{color:#ffd274}
+body:not(.night) #chain{color:#fff7df;text-shadow:0 1px 3px #182824cc}
 
 /* Touch-first devices only. Safe insets keep controls away from camera cutouts. */
 body.hand{--bar:clamp(32px,6dvh,48px);--T:env(safe-area-inset-top,0px);--B:env(safe-area-inset-bottom,0px);--L:env(safe-area-inset-left,0px);--R:env(safe-area-inset-right,0px);--play:calc(100dvh - var(--bar) - var(--T) - var(--B));overscroll-behavior:none;display:block;touch-action:manipulation;-webkit-touch-callout:none}
