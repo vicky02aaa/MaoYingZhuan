@@ -1124,15 +1124,11 @@ function render(g,debug,shake){
      rect(x+7,y+7,2,12,'#fff2ac');glyph(p.charge>=20?'松手破防':'蓄力 '+p.charge,x-15,y+17,'#fff9bf',9)
    }
  }else if(p.kind<2){
-    const x=p.i?433:207,y=g.rows?122:108,s=p.kind===1,col=s?'#72c9c4':'#d18a53',labelCol=s?'#28616a':'#8b442e';
-    rect(x-52,y-12,104,16,'#dbe8d5bd');
-    rect(x-52,y-12,104,1,'#fff7df8c');rect(x-52,y+3,104,1,'#536e6252');
-    c.save();c.shadowColor='#f3f1d899';c.shadowBlur=2;c.font='bold 10px KaiTi, STKaiti, "Songti SC", serif';c.textAlign='center';c.lineWidth=2.4;c.lineJoin='round';c.strokeStyle='#f4eed9b8';c.strokeText(s?'雪意':'墨羽',x-28,y);c.fillStyle=labelCol;c.fillText(s?'雪意':'墨羽',x-28,y);c.restore();
+    const x=p.i?433:207,y=g.rows?122:108,s=p.kind===1,col=s?'#a5efff':'#ff9368';
+    rect(x-52,y-12,104,16,'#070f20dc');glyph(s?'雪意':'墨羽',x-28,y,col,10);
    for(let j=0;j<(s?2:3);j++){
      const X=x+j*14;
-      const lit=j<(s?p.snow:p.meter);
-      poly(lit?col:'#71807870',X,y-4,X+5,y-9,X+10,y-4,X+5,y+1);
-      if(lit){c.strokeStyle='#fff4d866';c.lineWidth=.7;c.beginPath();c.moveTo(X,y-4);c.lineTo(X+5,y-9);c.lineTo(X+10,y-4);c.stroke()}
+      poly(j<(s?p.snow:p.meter)?col:'#536170',X,y-4,X+5,y-9,X+10,y-4,X+5,y+1)
    }
  }
  if(g.king)c.restore();
