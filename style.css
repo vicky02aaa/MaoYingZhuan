@@ -202,8 +202,9 @@ body:not(.night) .brand i{background:#9a3526;color:#ffefd7}
 .brand{width:23%;gap:.55cqw}
 .brand b,.brand span{white-space:nowrap}
 .brand span{letter-spacing:.035cqw}
-body:not(.night) #stats{background:linear-gradient(90deg,#d8e3d89c,#d8e3d86b 70%,#d8e3d800);padding:.25cqw .55cqw;color:#fffbe9;text-shadow:0 1px 2px #152823a6}
-#reserve div{background:#dce8d98c;color:#fff7dc;text-shadow:0 1px 2px #1729239c}
+body:not(.night) #stats{background:none;padding:0;color:#fffbe9;text-shadow:0 1px 2px #152823d9}
+#reserve div{background:#dce8d9c7;color:#573c2a;text-shadow:0 1px 1px #f4f7e8a8}
+#reserve div+div{color:#265462}
 .hp{position:relative}.hp:after{content:"";position:absolute;inset:-12% auto -12% 25%;width:.25cqw;background:#ef4937;box-shadow:0 0 0 1px #321318}
 .ability.execute{border-color:#ff6e54;background:#822717;box-shadow:0 0 .8cqw #ed4439}
 .ability.execute:before{content:"斩";position:absolute;right:-.2em;top:-.5em;color:#fff5bc;background:#bf3326;border-radius:50%;padding:.08em .35em}
