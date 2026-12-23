@@ -607,14 +607,39 @@ function labTick(g){
  }
  q.active=!!b.chain;q.cd=b.escapeCD
 }
-function labPaint(g){
- if(!g.lab||g.mode||g.rows||g.finalCut||!g.lab.attempts&&!g.lab.last)return;
- const q=g.lab;C.save();const z=canvas.width/640;C.setTransform(z,0,0,z,0,0);
-  C.shadowColor='#14231dcc';C.shadowBlur=3;C.shadowOffsetY=1;
-  C.font='bold 9px sans-serif';C.textAlign='center';C.fillStyle='#fff0c8';
-  C.fillText((g.dummy===5?'确认 '+q.success+'/'+q.attempts:'最高 '+q.best)+'　·　'+q.msg,110,298,195);C.restore()
-}
+// One readout per player, shared by touch and desktop. No input processing.
+const drawCombatText=(()=>{
+ const stage=$('stage');
+ const sides=[0,1].map(i=>{
+  const el=document.createElement('div');el.className='pcRead side'+i;stage.insertBefore(el,$('veil'));
+  const nodes=['best','move','state','hits','damage','stun'].map(n=>{const b=document.createElement('span');b.className=n;el.append(b);return b});
+  return {el,nodes}
+ });
+ function refresh(){
+  
+  const off=paused||debug||G.intro||G.end||G.king?.lock||G.finalCut||G.p.some(v=>finishers.includes(v.a));
+  sides.forEach(({el,nodes},i)=>{
+   const p=G.p[i],o=G.p[1-i],lab=!G.mode&&!G.rows&&!G.run&&i===0?G.lab:null;
+   const show=!!(p.show&&p.combo),detail=(!G.mode||G.mode===2)&&!G.run;
+   if(off||(i&&G.mode!==2)||!(show||p.a||p.stun||p.phase2||p.phase3||lab?.active||lab?.wait)){el.hidden=true;return}
+   const t=detail&&p.a?G.timeline(p):null;
+   const note=p.stun?'受击 '+p.stun+'F':p.phase3?'可接三式':p.phase2?'可接二式':t?t.phase:'';
+   const best=lab?.best?'最高 '+lab.best:'';
+   const action=detail&&p.a?(activeMove(p)?.[6]||''):'';
+   const status=lab&&G.dummy===5?lab.msg.split(' · ')[0]:detail?[lab&&show&&o.stun?'命中':'',note].filter(Boolean).join(' · '):'';
+   const training=lab&&G.dummy===5;
+   const fields=[best,action?(i?'2P ':'1P ')+action:'',status,show?p.combo+' 连击':'',show?'伤害 '+p.sum:'',show&&o.stun>0&&!G.run?'硬直 '+o.stun+'F':''];
+   if(training)fields[0]='确认 '+lab.success+'/'+lab.attempts;
+   el.classList.toggle('pair',G.mode===2);
+   if(!fields.some(Boolean)){el.hidden=true;return}
+   el.hidden=false;
+   el.style.opacity=show&&!p.a?Math.min(1,p.show/14):1;
+   fields.forEach((v,j)=>{if(nodes[j].textContent!==v)nodes[j].textContent=v})
+  })
+ }
 
+ return refresh
+})();
 function training(){
  dialog('train','训练设置','<p>陪练行为</p>'+row(...['木人','自动格挡','2P 接管','随机格挡','两击替身','命中确认'].map((s,i)=>button(s,'dummy'+i,G.dummy===i?'selected':'')))+
  row(button('武学图鉴','book'),button('调节资源','meters'))+
@@ -803,7 +828,7 @@ for(let b of $('touch').querySelectorAll('button')){
 }
 function write(id,s){if($(id).textContent!==s)$(id).textContent=s}
 function draw(){
- render(G,debug,shake);if(window.paintPad)window.paintPad();else labPaint(G);
+ render(G,debug,shake);if(window.paintPad)window.paintPad();drawCombatText();
  if(G.finalCut)execution(G);
  if(G.rows&&G.p.some((p,i)=>document.querySelectorAll('.identity')[i].textContent!==names[p.kind]))heads();
  showTeam();
@@ -840,11 +865,6 @@ function draw(){
  if(crowd)$('troops').innerHTML='本波击败　'+G.defeated+' / '+G.total+'<small>'+guards[b.job]+'　'+b.life+' / '+b.maxHP+'</small>'
  }
  write('stats',(record?'● 录制 '+(tape.length/60).toFixed(1)+'s　':loop?'循环回放　':'')+(panel==='step'?'逐帧　. 前进　Esc 继续　│　':'')+s);
- let p=a.show>=b.show?a:b;
- let html=p.show?'<span class="total">'+p.combo+'</span> 连击<br>'+p.sum+' 伤害':'';
- if(G.p.some(v=>finishers.includes(v.a)))html='';
- if($('chain').innerHTML!==html)$('chain').innerHTML=html;
- $('chain').style.left=p.i?'82cqw':'7cqw';
  write('intro',G.intro>18?(G.run?G.title:trial?trial.path.at(-1)?.name||'江湖试炼':'第 '+G.round+' 回合'):G.intro?'开战':'')
 }
 let last=0,acc=0;

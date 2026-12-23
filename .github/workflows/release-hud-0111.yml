@@ -1,0 +1,26 @@
+name: Publish game v0.11.1
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-hud-0111.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.event.head_commit.message == '发布 v0.11.1 轻影无痕'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Package release
+        run: |
+          cp dist/MaoYingZhuan-v0.11.1.html .
+          git archive --format=zip -o MaoYingZhuan-v0.11.1.zip HEAD AGENTS.md README.md build.py index.html style.css client.js src assets design tests tools docs/preview docs/archive/CHANGELOG-v0.11.1.md dist/MaoYingZhuan-v0.11.1.html
+          sha256sum MaoYingZhuan-v0.11.1.html MaoYingZhuan-v0.11.1.zip > SHA256SUMS.txt
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.11.1 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title '猫影传 · 八门 v0.11.1「轻影无痕」' --notes-file docs/archive/CHANGELOG-v0.11.1.md MaoYingZhuan-v0.11.1.html MaoYingZhuan-v0.11.1.zip SHA256SUMS.txt

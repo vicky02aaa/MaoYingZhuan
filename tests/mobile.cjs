@@ -10,7 +10,7 @@ async function test(engine,full){
  page.on('pageerror',e=>{errors.push(e.message);console.log('JSERR',e.message)});
  page.setDefaultTimeout(7000);
  const res=await page.goto(url);assert.equal(res.status(),200);
- assert((await res.body()).equals(fs.readFileSync('dist/MaoYingZhuan-v0.11.0.html')));
+ assert((await res.body()).equals(fs.readFileSync('dist/MaoYingZhuan-v0.11.1.html')));
  await page.waitForFunction(()=>window.__omGame?.ready&&!G.intro);
  const key=j=>page.locator('[data-key="0-'+j+'"]');
  const point=async j=>{let r=await key(j).boundingBox();return {x:r.x+r.width/2,y:r.y+r.height/2}};

@@ -101,9 +101,7 @@ function update(){
   const lit=j===9&&p.beans>=4||j===13&&p.power>=100||j===8&&(p.phase2||p.phase3);
   if(lit!==b.lit){b.lit=lit;b.classList.toggle('lit',!!lit)}
  }
- const [p,o]=G.p,a=p.show>=o.show?p:o,t=G.p[1-a.i];
- const info=editing?'拖动按键 · 点选调大小':G.intro?'':a.show?((G.mode===2?(a.i+1)+'P　':'')+a.combo+' 连击　'+a.sum+' 伤害'+(t.stun?'　硬直 '+t.stun+'F':'')):!G.mode&&p.a?G.timeline(p).phase+(G.lab?.best?'　最高 '+G.lab.best:''):'';
- write('readout',info);
+ write('readout',editing?'拖动按键 · 点选调大小':'');
 }
 window.paintPad=update;
 function release(id){

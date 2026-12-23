@@ -10,7 +10,7 @@
 
 [**▶ 浏览器直接开玩**](https://vicky02aaa.github.io/MaoYingZhuan/)　·　手机和平板请横屏，电脑使用键盘或鼠标
 
-[**下载 v0.11.0 正式版 · 掌上江湖**](https://github.com/vicky02aaa/MaoYingZhuan/releases/download/v0.11.0/MaoYingZhuan-v0.11.0.html)　｜　[高清实机演示](https://github.com/vicky02aaa/MaoYingZhuan/releases/download/v0.10.1/showcase.mp4)　｜　[反馈问题](https://github.com/vicky02aaa/MaoYingZhuan/issues/new)
+[**下载 v0.11.1 · 轻影无痕**](dist/MaoYingZhuan-v0.11.1.html)　｜　[高清实机演示](https://github.com/vicky02aaa/MaoYingZhuan/releases/download/v0.10.1/showcase.mp4)　｜　[反馈问题](https://github.com/vicky02aaa/MaoYingZhuan/issues/new)
 
 <img src="docs/preview/crowd.gif" width="576" alt="江湖冒险实机动图，绯月姬在敌群中连续出招">
 
@@ -18,9 +18,13 @@
 
 **离线游玩**　下载单个 HTML 文件，用桌面版 Chrome 或 Edge 打开即可游玩，无需安装。若浏览器直接显示代码，请右键点击下载链接，选择「链接另存为」，保留 `.html` 后缀。
 
+## 轻影无痕 · v0.11.1
+
+电脑、手机和平板统一使用轻量战斗提示。连击、伤害与硬直以独立小字显示，不再叠加大底框和重复计数。键鼠和触控布局保留，输入不排队。
+
 ## 掌上江湖
 
-**v0.11.0 支持横屏触控。** 用手机或平板打开[在线试玩](https://vicky02aaa.github.io/MaoYingZhuan/)，将屏幕转为横向。触控优先的设备自动显示四向键和技能区。桌面端继续使用原来的键盘、鼠标和训练信息框。
+**v0.11.0 支持横屏触控。** 用手机或平板打开[在线试玩](https://vicky02aaa.github.io/MaoYingZhuan/)，将屏幕转为横向。触控优先的设备自动显示四向键和技能区。桌面端继续使用原来的键盘和鼠标操作。
 
 | 手机 · 四向键与技能区 | 平板 · 横屏训练 |
 | --- | --- |
@@ -136,10 +140,10 @@
 
 遇到异常时，请在 [Issues](https://github.com/vicky02aaa/MaoYingZhuan/issues) 中附上游戏版本、浏览器、模式与难度、使用角色和复现步骤。截图或短视频有助于定位问题。
 
-[正式版单文件](dist/MaoYingZhuan-v0.11.0.html) · [历史发行版](https://github.com/vicky02aaa/MaoYingZhuan/releases)
+[正式版单文件](dist/MaoYingZhuan-v0.11.1.html) · [历史发行版](https://github.com/vicky02aaa/MaoYingZhuan/releases)
 
 ### 从源码构建
 
 在仓库根目录执行 `python3 build.py` 生成离线 HTML。使用 Node.js 22 执行 `node tests/soul.cjs` 检查核心战斗逻辑。
 
-[PixelFX 许可与署名](assets/PixelFX-LICENSE.txt) · [发行附件及校验值](https://github.com/vicky02aaa/MaoYingZhuan/releases/tag/v0.11.0)
+[PixelFX 许可与署名](assets/PixelFX-LICENSE.txt) · [发行附件及校验值](https://github.com/vicky02aaa/MaoYingZhuan/releases/latest)
